@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CampaignState } from "@bluewave/campaign";
+import { submarinePolicyOf, type CampaignState } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { createEnvelope } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
@@ -84,11 +84,11 @@ describe("diplomacy submarine warfare policy", () => {
     runtime = ManagedRuntime.make(desktopMainLayer());
   });
 
-  const submit = (command: unknown) =>
+  const submit = (command: unknown, transportRequestId = "req-1") =>
     runProgram<DiplomacyCommandOutcome>(submitDiplomacyCommandProgram, {
       sessionId: SESSION,
       expectedRevision: 0,
-      transportRequestId: "req-1",
+      transportRequestId,
       command,
     });
 
@@ -133,6 +133,29 @@ describe("diplomacy submarine warfare policy", () => {
     if (projection.outcome !== "success") return;
     expect(projection.value.submarinePolicy).toBe("UNRESTRICTED");
   });
+
+  it.each([
+    { sequence: ["UNRESTRICTED", "PRIZE_RULES", "UNRESTRICTED"], expected: "UNRESTRICTED" },
+    { sequence: ["UNRESTRICTED", "PRIZE_RULES"], expected: "PRIZE_RULES" },
+  ] as const)(
+    "applies the last of $sequence chosen in one turn",
+    async ({ sequence, expected }) => {
+      for (const [index, policy] of sequence.entries()) {
+        const result = await submit({ type: "SetSubmarinePolicy", policy }, `req-${index + 1}`);
+        expect(result.outcome).toBe("success");
+      }
+
+      const committed = await runProgram<CommitMonthResponse>(commitMonthProgram, {
+        sessionId: SESSION,
+        expectedRevision: 0,
+        transportRequestId: "commit-1",
+      });
+      expect(committed.outcome).toBe("success");
+      const uk = getCampaignSession(SESSION)?.state.snapshot.nations.get("uk");
+      if (!uk) throw new Error("uk missing");
+      expect(submarinePolicyOf(uk)).toBe(expected);
+    },
+  );
 
   it("rejects an unknown policy at the schema boundary", async () => {
     const result = await submit({ type: "SetSubmarinePolicy", policy: "SINK_ON_SIGHT" });
