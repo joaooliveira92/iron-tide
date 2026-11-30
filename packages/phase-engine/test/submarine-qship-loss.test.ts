@@ -19,9 +19,15 @@ const threat = {
   qShipReductionBp: 5000,
 };
 
-const rulesWith = (qShipLoss?: { sunkBp: number; revealedBp: number }): TradeProtectionRules => ({
+const rulesWith = (
+  qShipLoss?: { sunkBp: number; revealedBp: number },
+  qShipReductionBp = threat.qShipReductionBp,
+): TradeProtectionRules => ({
   ...TRADE_RULES,
-  submarineThreat: qShipLoss === undefined ? threat : { ...threat, qShipLoss },
+  submarineThreat:
+    qShipLoss === undefined
+      ? { ...threat, qShipReductionBp }
+      : { ...threat, qShipReductionBp, qShipLoss },
 });
 
 const DESIGNS = [
@@ -60,17 +66,25 @@ describe("#1098: Q-ship sunk or revealed draw", () => {
     expect(ids(result.finalSnapshot)).toContain("e1");
   });
 
-  it("sinks one Q-ship per drawn loss in id order and no more than exist", () => {
+  it("sinks the Q-ship first in id order when one attack lands", () => {
+    const result = runTrade(
+      snapshot([escort, q("q2"), q("q1")], [sub("s1")]),
+      [],
+      rulesWith({ sunkBp: 10_000, revealedBp: 0 }, 0),
+    );
+    expect(lossDraws(result).map((d) => d.outcome)).toEqual(["SUNK"]);
+    expect(ids(result.finalSnapshot).filter((id) => id.startsWith("q"))).toEqual(["q2"]);
+  });
+
+  it("sinks no more Q-ships than exist when every attack lands", () => {
     const result = runTrade(
       snapshot([escort, q("q2"), q("q1")], [sub("s1"), sub("s2"), sub("s3")]),
       [],
-      rulesWith({ sunkBp: 10_000, revealedBp: 0 }),
+      rulesWith({ sunkBp: 10_000, revealedBp: 0 }, 0),
     );
-    const survivors = ids(result.finalSnapshot).filter((id) => id.startsWith("q"));
-    const sunk = lossDraws(result).filter((d) => d.outcome === "SUNK").length;
-    expect(sunk).toBe(Math.min(2, sunk));
-    expect(survivors).toHaveLength(2 - sunk);
-    if (sunk === 1) expect(survivors).toEqual(["q2"]);
+    expect(attackDraws(result).map((d) => d.outcome)).toEqual(["HIT", "HIT", "HIT"]);
+    expect(lossDraws(result).map((d) => d.outcome)).toEqual(["SUNK", "SUNK"]);
+    expect(ids(result.finalSnapshot).filter((id) => id.startsWith("q"))).toEqual([]);
   });
 
   it("keeps a revealed Q-ship but drops its reduction for the later boats that month", () => {
@@ -85,16 +99,20 @@ describe("#1098: Q-ship sunk or revealed draw", () => {
     const second = attackDraws(revealed)[1];
     const plain = attackDraws(withoutQ);
     expect(first?.inputHash).not.toBe(plain[0]?.inputHash);
-    if (first?.outcome === "HIT") {
-      expect(lossDraws(revealed)[0]?.outcome).toBe("REVEALED");
-      expect(second?.inputHash).toBe(plain[1]?.inputHash);
-    }
+    expect(first?.outcome).toBe("HIT");
+    expect(lossDraws(revealed).map((d) => d.outcome)).toEqual(["REVEALED"]);
+    expect(second?.inputHash).toBe(plain[1]?.inputHash);
   });
 
-  it("does not draw or remove anything without the block", () => {
-    const result = runTrade(snapshot([escort, q("q1")], [sub("s1")]), [], rulesWith());
+  it("does not draw, remove or shift anything without the block", () => {
+    const fleet = () => snapshot([escort, q("q1")], [sub("s1")]);
+    const result = runTrade(fleet(), [], rulesWith());
+    const withBlock = runTrade(fleet(), [], rulesWith({ sunkBp: 0, revealedBp: 0 }));
     expect(lossDraws(result)).toEqual([]);
     expect(ids(result.finalSnapshot)).toContain("q1");
+    expect(result.randomLedger.all).toEqual(
+      withBlock.randomLedger.all.filter((d) => d.reasonCode !== "SUBMARINE_QSHIP_LOSS"),
+    );
   });
 
   it("does not draw without a Q-ship on trade protection duty", () => {
