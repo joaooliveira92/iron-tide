@@ -17,12 +17,13 @@ All thresholds live in `scripts/data/agent-context-policy.json`; hooks, tests an
 | Screen map | owners, tests and e2e per screen, generated from `git ls-files` | `pnpm agent:map --screen` |
 | Quiet gates | one line on pass, the failing tail and log path on failure | `pnpm preflight:quiet`, `pnpm check:quiet` |
 | Gate | policy, hooks, templates, agents and docs stay coherent | `pnpm check:agent-context` |
+| Hook timeouts | every command hook sets `timeout` (10-120 s) | `pnpm check:agent-context` |
 
 Override a Bash block with `# agent-guard: allow <reason>` (logged to `~/.claude/tools/ctx-audit/guard-overrides.log`). Override a context block with `ctx-override: <reason>` in the prompt.
 
 ## Housekeeping
 
-`pnpm worktrees merge <slug>` checks, without changing anything, that the worktree is clean, the main checkout is on `dev` with no tracked changes, no untracked file would be overwritten, and the merge has no conflicts. `--execute` then performs the `--no-ff` merge. Follow with `pnpm worktrees prune --check`; plain `prune` deletes, so read the check first.
+`pnpm worktrees merge <slug>` only checks: clean worktree, no tracked changes on `dev`, no overwritten untracked files, no conflicts. `--execute` performs the `--no-ff` merge. Then run `pnpm worktrees prune --check`; plain `prune` deletes.
 
 ## Session protocol
 

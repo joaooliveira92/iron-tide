@@ -25,6 +25,8 @@
   "guardStateDirEnv": "AGENT_GUARD_STATE_DIR",
   "telemetryDirEnv": "CLAUDE_TELEMETRY_DIR",
   "hookStderrMaxChars": 600,
+  "hookTimeoutMinSeconds": 10,
+  "hookTimeoutMaxSeconds": 120,
   "resumeContextMaxChars": 600,
   "resumeHandoffMaxAgeMinutes": 720,
   "quietFailTailLines": 40,
