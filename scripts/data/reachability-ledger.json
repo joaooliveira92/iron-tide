@@ -482,7 +482,7 @@
       ],
       "main_commands": ["submitDiplomacyCommand"],
       "renderer_screen": "screens/diplomacy/components/SubmarinePolicyPanel.tsx",
-      "evidence_test": "apps/desktop/src/renderer/screens/diplomacy/components/SubmarinePolicyPanel.test.tsx",
+      "evidence_test": "apps/desktop/src/main/commands/diplomacySubmarinePolicy.test.ts",
       "decision": null
     },
     {
