@@ -22,6 +22,8 @@ const NUMERIC_POLICY_KEYS = [
   "handoffMaxWords",
   "taskPromptMaxWords",
   "hookStderrMaxChars",
+  "hookTimeoutMinSeconds",
+  "hookTimeoutMaxSeconds",
   "resumeContextMaxChars",
   "resumeHandoffMaxAgeMinutes",
   "quietFailTailLines",
@@ -217,6 +219,34 @@ function checkSettings(root, failures) {
   }
 }
 
+function checkHookTimeouts(root, policy, failures) {
+  const raw = readText(root, ".claude/settings.json");
+  if (raw === null) return;
+  let settings;
+  try {
+    settings = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  const { hookTimeoutMinSeconds: min, hookTimeoutMaxSeconds: max } = policy;
+  for (const [event, groups] of Object.entries(settings.hooks ?? {})) {
+    for (const group of Array.isArray(groups) ? groups : []) {
+      for (const hook of group.hooks ?? []) {
+        if (hook.type !== "command") continue;
+        const script = /hooks\/([\w.-]+)/u.exec(hook.command ?? "")?.[1] ?? "unknown";
+        const label = `${event}${group.matcher === undefined ? "" : `:${group.matcher}`} ${script}`;
+        if (!Number.isInteger(hook.timeout)) {
+          failures.push(`.claude/settings.json: ${label} has no explicit timeout`);
+        } else if (hook.timeout < min || hook.timeout > max) {
+          failures.push(
+            `.claude/settings.json: ${label} timeout ${hook.timeout}s is outside ${min}-${max}s`,
+          );
+        }
+      }
+    }
+  }
+}
+
 function checkAgents(root, failures) {
   const tracked = new Set(trackedPaths(root, ".claude/agents"));
   for (const name of REQUIRED_AGENTS) {
@@ -382,6 +412,7 @@ export function checkRepo(root = ROOT) {
     checkTemplates(root, policy, failures);
     checkNoDuplicatedThresholds(root, policy, failures);
     checkDocsMatchPolicy(root, policy, failures);
+    checkHookTimeouts(root, policy, failures);
     checkAlwaysOnBudget(root, policy, failures);
   }
   return failures;

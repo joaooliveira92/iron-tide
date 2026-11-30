@@ -107,6 +107,22 @@ void describe("checkRepo", () => {
       /SessionStart does not run scripts\/hooks\/session-start-resume\.mjs/u,
     );
   });
+  void test("fails when a command hook has no explicit timeout", () => {
+    const dir = copyTree();
+    mutate(dir, ".claude/settings.json", (t) => t.replace(/,\s*"timeout": 10/u, ""));
+    assert.match(
+      checkRepo(dir).join("\n"),
+      /SessionStart:compact\|resume session-start-resume\.mjs has no explicit timeout/u,
+    );
+  });
+  void test("fails when a command hook timeout is outside the policy bounds", () => {
+    const dir = copyTree();
+    mutate(dir, ".claude/settings.json", (t) => t.replace('"timeout": 10', '"timeout": 1'));
+    mutate(dir, ".claude/settings.json", (t) => t.replace('"timeout": 30', '"timeout": 600'));
+    const text = checkRepo(dir).join("\n");
+    assert.match(text, /session-start-resume\.mjs timeout 1s is outside 10-120s/u);
+    assert.match(text, /stop-gate\.mjs timeout 600s is outside 10-120s/u);
+  });
   void test("fails when an agent lacks a model or is missing", () => {
     const dir = copyTree();
     mutate(dir, ".claude/agents/grep.md", (t) => t.replace(/^model:.*$/mu, ""));
