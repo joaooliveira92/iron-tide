@@ -1,3 +1,4 @@
+import type { SubmarinePolicy } from "@bluewave/campaign";
 import type { DiplomacyPeaceTermRef } from "@bluewave/campaign-engine";
 import type {
   DiplomacyScreenProjection,
@@ -52,9 +53,12 @@ export type DiplomacyActionKind =
   | "BreakNonAggressionPact"
   | "DeclareBlockade";
 
+export type DiplomacyDraftKind = DiplomacyActionKind | "SetSubmarinePolicy";
+
 export interface DiplomacyDraftCommand {
-  readonly kind: DiplomacyActionKind;
+  readonly kind: DiplomacyDraftKind;
   readonly partnerNationId: string;
+  readonly policy?: SubmarinePolicy;
   readonly warId?: string;
   readonly areaId?: string;
   readonly term?: DiplomacyPeaceTermRef;
@@ -88,6 +92,22 @@ export function diplomacyBeginAction(
     ...(kind === "DeclareBlockade" ? { areaId: state.projection.areas[0]?.areaId } : {}),
   };
   return { ...state, draftCommand: draft, notice: null };
+}
+
+export function diplomacyBeginPolicy(
+  state: DiplomacyScreenState,
+  policy: SubmarinePolicy,
+): DiplomacyScreenState {
+  if (state.kind !== "loaded" && state.kind !== "submitted") return state;
+  return {
+    ...state,
+    draftCommand: {
+      kind: "SetSubmarinePolicy",
+      partnerNationId: state.projection.playerNationId,
+      policy,
+    },
+    notice: null,
+  };
 }
 
 export function diplomacyBeginPeace(
@@ -253,6 +273,10 @@ export function diplomacyDraftToCommand(draft: DiplomacyDraftCommand): Diplomacy
             targetNationId: draft.partnerNationId,
             areaId: draft.areaId,
           }
+        : null;
+    case "SetSubmarinePolicy":
+      return draft.policy !== undefined
+        ? { type: "SetSubmarinePolicy", policy: draft.policy }
         : null;
   }
 }

@@ -171,6 +171,14 @@ const DIPLOMACY_COMMANDS: {
       areaId: command.areaId,
     }),
   }),
+  SetSubmarinePolicy: planWith<"SetSubmarinePolicy">({
+    discriminator: (command) => command.policy,
+    toEngineBody: (command, playerSlotId) => ({
+      type: "SetSubmarinePolicy",
+      nationId: playerSlotId,
+      policy: command.policy,
+    }),
+  }),
 };
 
 function planDiplomacyCommand(

@@ -32,6 +32,7 @@ function projection(wars: War[]): DiplomacyScreenProjection {
     wars,
     blockades: [],
     areas: [{ areaId: "med_corsica", name: "Corsica" }],
+    submarinePolicy: "PRIZE_RULES",
     revision: 3,
     month: { month: 1, year: 1880 },
   };

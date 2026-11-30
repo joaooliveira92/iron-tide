@@ -1,3 +1,4 @@
+import type { SubmarinePolicy } from "@bluewave/campaign";
 import type { DiplomacyPeaceTermRef } from "@bluewave/campaign-engine";
 import { useCallback, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { useScreenHeaderHost } from "../../../shell/screen-header.js";
@@ -60,6 +61,7 @@ export interface DiplomacyWorkspace {
   readonly setPlotView: (view: PlotView) => void;
   readonly toggleChartLayer: (layer: PlotLayer) => void;
   readonly setRowAction: (partnerNationId: string, kind: DiplomacyActionKind) => void;
+  readonly setSubmarinePolicy: (policy: SubmarinePolicy) => void;
   readonly setBlockadeArea: (areaId: string) => void;
   readonly clearDraft: () => void;
   readonly submit: () => void;
@@ -77,6 +79,7 @@ export function useDiplomacyWorkspace(sessionId: string): DiplomacyWorkspaceResu
     state,
     loadError,
     setRowAction,
+    setSubmarinePolicy,
     setPeaceAction,
     setPeaceTerms,
     setBlockadeArea,
@@ -205,6 +208,7 @@ export function useDiplomacyWorkspace(sessionId: string): DiplomacyWorkspaceResu
     setPlotView,
     toggleChartLayer,
     setRowAction,
+    setSubmarinePolicy,
     setBlockadeArea,
     clearDraft,
     submit,
