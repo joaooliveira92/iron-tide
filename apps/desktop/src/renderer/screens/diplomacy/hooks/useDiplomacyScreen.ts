@@ -1,3 +1,4 @@
+import type { SubmarinePolicy } from "@bluewave/campaign";
 import type { DiplomacyPeaceTermRef } from "@bluewave/campaign-engine";
 import { useCallback, useRef } from "react";
 import { envelopeOf } from "../../../lib/command-envelope.js";
@@ -15,6 +16,7 @@ import {
   diplomacyBeginAction,
   diplomacyBeginPeace,
   diplomacyBeginPeaceTerms,
+  diplomacyBeginPolicy,
   diplomacyBeginSubmit,
   diplomacyClearDraft,
   diplomacyDraftToCommand,
@@ -31,6 +33,7 @@ export interface UseDiplomacyScreenReturn {
   readonly state: DiplomacyScreenState;
   readonly loadError: string | null;
   readonly setRowAction: (partnerNationId: string, kind: DiplomacyActionKind) => void;
+  readonly setSubmarinePolicy: (policy: SubmarinePolicy) => void;
   readonly setPeaceAction: (warId: string) => void;
   readonly setPeaceTerms: (warId: string, term: DiplomacyPeaceTermRef) => void;
   readonly setBlockadeArea: (areaId: string) => void;
@@ -68,6 +71,13 @@ export function useDiplomacyScreen(sessionId: string): UseDiplomacyScreenReturn 
   const setRowAction = useCallback(
     (partnerNationId: string, kind: DiplomacyActionKind) => {
       updateState((current) => diplomacyBeginAction(current, partnerNationId, kind));
+    },
+    [updateState],
+  );
+
+  const setSubmarinePolicy = useCallback(
+    (policy: SubmarinePolicy) => {
+      updateState((current) => diplomacyBeginPolicy(current, policy));
     },
     [updateState],
   );
@@ -131,6 +141,7 @@ export function useDiplomacyScreen(sessionId: string): UseDiplomacyScreenReturn 
     state,
     loadError: workflow.loadError,
     setRowAction,
+    setSubmarinePolicy,
     setPeaceAction,
     setPeaceTerms,
     setBlockadeArea,

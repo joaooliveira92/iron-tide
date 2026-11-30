@@ -19,6 +19,7 @@ import {
   OverviewSummary,
   PlotStage,
   RailFooter,
+  SubmarinePolicyPanel,
   WarFront,
 } from "./components/index.js";
 import { foreignReadouts } from "./diplomacy-readouts.js";
@@ -57,7 +58,21 @@ function InspectorBody({ workspace }: { readonly workspace: DiplomacyWorkspace }
   }
   if (tab.id === "dispatches") return <BattleHistorySection state={battleHistory} />;
   if (tab.id === "gaps") return <NotModelled />;
-  return <OverviewSummary vm={vm} onSelect={workspace.selectNation} />;
+  return (
+    <div className="space-y-3">
+      <OverviewSummary vm={vm} onSelect={workspace.selectNation} />
+      <SubmarinePolicyPanel
+        current={state.projection.submarinePolicy}
+        drafted={
+          state.draftCommand?.kind === "SetSubmarinePolicy"
+            ? (state.draftCommand.policy ?? null)
+            : null
+        }
+        busy={busy}
+        onSelect={workspace.setSubmarinePolicy}
+      />
+    </div>
+  );
 }
 
 export function DiplomacyScreen({ sessionId }: { readonly sessionId: string }) {

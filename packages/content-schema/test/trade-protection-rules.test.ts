@@ -395,3 +395,38 @@ describe("submarine warship attack block (#1158)", () => {
     ).toBe(false);
   });
 });
+
+const qShipLoss = { sunkBp: 1000, revealedBp: 2000 };
+
+const withQShipLoss = (block: unknown) =>
+  rules({ submarineThreat: { ...submarine, qShipReductionBp: 1000, qShipLoss: block } });
+
+describe("submarine Q-ship loss block (#1098)", () => {
+  it("keeps the block absent without it and decodes a complete block unchanged", () => {
+    expect(decodeTradeProtectionRules(rules({ submarineThreat: submarine }))).toEqual({
+      ok: true,
+      value: rules({ submarineThreat: submarine }),
+    });
+    expect(decodeTradeProtectionRules(withQShipLoss(qShipLoss))).toEqual({
+      ok: true,
+      value: withQShipLoss(qShipLoss),
+    });
+  });
+
+  it.each([
+    ["extra", 1, "extra"],
+    ["sunkBp", -1, "sunkBp"],
+    ["sunkBp", 10_001, "sunkBp"],
+    ["revealedBp", 1.5, "revealedBp"],
+  ])("rejects %s of %j", (key, value, field) => {
+    const result = decodeTradeProtectionRules(withQShipLoss({ ...qShipLoss, [key]: value }));
+    expect(result.ok).toBe(false);
+    expect(result.ok ? "" : result.field).toContain(field);
+  });
+
+  it("rejects outcome shares that sum above 10000", () => {
+    expect(decodeTradeProtectionRules(withQShipLoss({ sunkBp: 6000, revealedBp: 5000 })).ok).toBe(
+      false,
+    );
+  });
+});

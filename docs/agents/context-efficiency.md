@@ -1,6 +1,6 @@
 # Context efficiency
 
-Sessions are limited by the 5-hour usage window, and cost grows with context length: every call re-reads the whole prefix.
+Sessions are limited by the 5-hour usage window; every call re-reads the whole prefix.
 ## Limits
 
 Thresholds live in `scripts/data/agent-context-policy.json`; hooks, tests and the gate read it.
@@ -36,4 +36,4 @@ Override a Bash block with `# agent-guard: allow <reason>` (logged to `~/.claude
 
 ## Measuring
 
-`python3 ~/.claude/tools/ctx-audit/ctx_audit.py --hours 40` reports the audit KPIs from local transcripts; baseline in its README.
+`python3 ~/.claude/tools/ctx-audit/ctx_audit.py --hours 40` reports KPIs from transcripts. The `alwaysOnMaxBytes` ratchet in the policy caps always-on context; lower it as it shrinks.
