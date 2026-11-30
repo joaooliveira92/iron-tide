@@ -5,6 +5,7 @@ import {
   countEnemySubmarines,
   countQShips,
   qShipAttackChanceBp,
+  qShipLossOutcome,
   shortfallPrestigeLossBp,
   submarineAttackChanceBp,
   submarineQuotaTerm,
@@ -258,5 +259,27 @@ describe("Q-ships", () => {
 
   it("removes the chance entirely at a full reduction", () => {
     expect(qShipAttackChanceBp({ ...submarineThreat, qShipReductionBp: 10_000 }, 3000, 1)).toBe(0);
+  });
+});
+
+describe("Q-ship loss draw (#1098)", () => {
+  const loss = { qShipLoss: { sunkBp: 1000, revealedBp: 2000 } };
+
+  it("is unharmed without a block", () => {
+    expect(qShipLossOutcome(submarineThreat, 0)).toBe("UNHARMED");
+    expect(qShipLossOutcome(submarineThreat, 9999)).toBe("UNHARMED");
+  });
+
+  it("bands the draw as sunk, then revealed, then unharmed", () => {
+    expect(qShipLossOutcome(loss, 0)).toBe("SUNK");
+    expect(qShipLossOutcome(loss, 999)).toBe("SUNK");
+    expect(qShipLossOutcome(loss, 1000)).toBe("REVEALED");
+    expect(qShipLossOutcome(loss, 2999)).toBe("REVEALED");
+    expect(qShipLossOutcome(loss, 3000)).toBe("UNHARMED");
+    expect(qShipLossOutcome(loss, 9999)).toBe("UNHARMED");
+  });
+
+  it("never sinks or reveals at zero shares", () => {
+    expect(qShipLossOutcome({ qShipLoss: { sunkBp: 0, revealedBp: 0 } }, 0)).toBe("UNHARMED");
   });
 });

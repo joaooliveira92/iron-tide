@@ -70,6 +70,22 @@ export const WarshipAttackRulesSchema = Schema.Struct({
   screenHullTypes: hullTypes,
 });
 
+const outcomeShareBp = Schema.Finite.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: 0, maximum: 10_000 }),
+);
+
+export const QShipLossRulesSchema = Schema.Struct({
+  sunkBp: outcomeShareBp,
+  revealedBp: outcomeShareBp,
+}).check(
+  Schema.makeFilter((block) =>
+    block.sunkBp + block.revealedBp <= 10_000
+      ? undefined
+      : "sunkBp + revealedBp must not exceed 10000",
+  ),
+);
+
 export const SubmarineThreatRulesSchema = Schema.Struct({
   hullType,
   quotaPerBoatBp: bp,
@@ -78,6 +94,7 @@ export const SubmarineThreatRulesSchema = Schema.Struct({
   blockadeReductionBp: bp,
   aswEscortReductionBp: Schema.optional(bp),
   qShipReductionBp: Schema.optional(bp),
+  qShipLoss: Schema.optional(QShipLossRulesSchema),
   unrestricted: Schema.optional(UnrestrictedWarfareRulesSchema),
   fleetSupport: Schema.optional(FleetSupportRulesSchema),
   warshipAttack: Schema.optional(WarshipAttackRulesSchema),

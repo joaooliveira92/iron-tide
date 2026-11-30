@@ -1,4 +1,5 @@
 import { SafeInt } from "@bluewave/contracts";
+import { compareCodePoints } from "@bluewave/deterministic";
 import type { SubmarinePolicy } from "./submarinePolicy.js";
 import type { WarshipAttackRules } from "./submarineWarshipAttack.js";
 import type { TradeDutyDesign, TradeDutyShip } from "./tradeProtection.js";
@@ -13,9 +14,15 @@ export interface SubmarineThreatRules {
   readonly blockadeReductionBp: number;
   readonly aswEscortReductionBp?: number | undefined;
   readonly qShipReductionBp?: number | undefined;
+  readonly qShipLoss?: QShipLossRules | undefined;
   readonly unrestricted?: UnrestrictedWarfareRules | undefined;
   readonly fleetSupport?: FleetSupportRules | undefined;
   readonly warshipAttack?: WarshipAttackRules | undefined;
+}
+
+export interface QShipLossRules {
+  readonly sunkBp: number;
+  readonly revealedBp: number;
 }
 
 export interface FleetSupportRules {
@@ -187,6 +194,22 @@ export function countQShips(
   return count;
 }
 
+export function qShipIds(
+  rules: { readonly amcHullType: string },
+  ships: readonly (TradeDutyShip & { readonly id: string })[],
+  designs: ReadonlyMap<string, TradeDutyDesign>,
+): readonly string[] {
+  return ships
+    .filter(
+      (ship) =>
+        ship.stationAssignment === "TRADE_PROTECTION" &&
+        ship.readiness === "ACTIVE" &&
+        designs.get(ship.designVersionId)?.hullType === rules.amcHullType,
+    )
+    .map((ship) => ship.id)
+    .sort(compareCodePoints);
+}
+
 function compoundReduction(chanceBp: number, reductionBp: number, ships: number): number {
   const remaining = SafeInt.sub(BP_DENOMINATOR, SafeInt(reductionBp));
   let chance = SafeInt(chanceBp);
@@ -212,6 +235,19 @@ export function qShipAttackChanceBp(
 ): number {
   if (rules.qShipReductionBp === undefined || qShips <= 0) return chanceBp;
   return compoundReduction(chanceBp, rules.qShipReductionBp, qShips);
+}
+
+export type QShipLossOutcome = "SUNK" | "REVEALED" | "UNHARMED";
+
+export function qShipLossOutcome(
+  rules: Pick<SubmarineThreatRules, "qShipLoss">,
+  drawBp: number,
+): QShipLossOutcome {
+  const loss = rules.qShipLoss;
+  if (loss === undefined) return "UNHARMED";
+  if (drawBp < loss.sunkBp) return "SUNK";
+  if (drawBp < SafeInt.add(SafeInt(loss.sunkBp), SafeInt(loss.revealedBp))) return "REVEALED";
+  return "UNHARMED";
 }
 
 export function shortfallPrestigeLossBp(

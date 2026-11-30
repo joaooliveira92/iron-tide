@@ -30,7 +30,14 @@ import {
   opposingSubmarines,
 } from "./tradeSubmarines.js";
 import { applyRaiderInterceptionForMonth } from "./raiderInterceptionMonth.js";
-import { activeWars, byId, designMap, shipsOf, tradeAttackersOf } from "./tradeWarContext.js";
+import {
+  activeWars,
+  byId,
+  designMap,
+  shipsOf,
+  tradeAttackersOf,
+  withoutShips,
+} from "./tradeWarContext.js";
 import { applyUnrestContributions } from "./unrestApplication.js";
 
 const TRADE_EVENT_VERSION = "0.1.0" as const;
@@ -221,9 +228,9 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
       }
     }
 
-    const submarineHits =
+    const { hits: submarineHits, sunkQShips } =
       threat === undefined
-        ? 0
+        ? { hits: 0, sunkQShips: [] as readonly string[] }
         : drawSubmarineAttacks({
             ctx,
             engine,
@@ -304,7 +311,10 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
         entityId: victimId,
       });
     const step = Result.isSuccess(stepResult) ? stepResult.success : 0;
-    updated.set(victimId, { ...nation, tradeProtection: next });
+    updated.set(victimId, {
+      ...withoutShips(nation, sunkQShips),
+      tradeProtection: next,
+    });
     const delta = step > 0 ? applyUnrestDelta(nation.unrest, step) - unrestOf(nation) : 0;
     if (delta !== 0) unrestRises.push([victimId, delta]);
     if (isPlayer && rules.shortfallPrestige !== undefined) {
