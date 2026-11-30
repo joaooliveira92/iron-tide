@@ -45,6 +45,8 @@ describe("SubmarinePolicyPanel", () => {
     );
     expect(option(/Unrestricted warfare/).getAttribute("aria-pressed")).toBe("true");
     expect(option(/Prize rules/).getAttribute("aria-pressed")).toBe("false");
+    expect(option(/^Prize rules\s*In force$/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Unrestricted warfare\s*In force/ })).toBeNull();
     fireEvent.click(option(/Prize rules/));
     expect(onSelect).toHaveBeenCalledWith("PRIZE_RULES");
   });

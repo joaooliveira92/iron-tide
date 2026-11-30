@@ -36,7 +36,7 @@ export function SubmarinePolicyPanel({
             <button
               key={policy}
               type="button"
-              aria-label={brief.label}
+              aria-labelledby={`${descriptionId}-${policy}-label`}
               aria-describedby={`${descriptionId}-${policy}`}
               aria-pressed={selected}
               disabled={busy}
@@ -46,7 +46,10 @@ export function SubmarinePolicyPanel({
                 selected ? "border-primary bg-accent" : "hover:bg-accent/50",
               )}
             >
-              <span className="flex items-center justify-between gap-2 text-sm font-medium">
+              <span
+                id={`${descriptionId}-${policy}-label`}
+                className="flex items-center justify-between gap-2 text-sm font-medium"
+              >
                 {brief.label}
                 {current === policy && (
                   <span className="text-xs font-normal text-muted-foreground">In force</span>
