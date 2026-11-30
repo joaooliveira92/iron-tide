@@ -1,4 +1,9 @@
-import { CANONICAL_SCENARIO_IDS, FLEET_SIZE_IDS, RESEARCH_IDS } from "@bluewave/campaign";
+import {
+  CANONICAL_SCENARIO_IDS,
+  FLEET_SIZE_IDS,
+  RESEARCH_IDS,
+  SUBMARINE_POLICIES,
+} from "@bluewave/campaign";
 import { CANONICAL_RESEARCH_FIELD_IDS } from "@bluewave/campaign-engine";
 import { MAX_CLASS_NAME_LENGTH } from "@bluewave/ship-design";
 import { Schema } from "effect";
@@ -161,6 +166,10 @@ export const DiplomacyCommandBodySchema = Schema.Union([
     type: Schema.Literal("DeclareBlockade"),
     targetNationId: nonEmptyString,
     areaId: nonEmptyString,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("SetSubmarinePolicy"),
+    policy: Schema.Literals(SUBMARINE_POLICIES),
   }),
 ]);
 
