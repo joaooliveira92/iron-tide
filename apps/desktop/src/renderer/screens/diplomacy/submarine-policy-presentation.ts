@@ -23,14 +23,14 @@ export const SUBMARINE_POLICY_BRIEFS: Readonly<Record<SubmarinePolicy, Submarine
   FLEET_SUPPORT: {
     label: "Fleet support",
     brief: "Hunt enemy warships alongside the battle fleet",
-    effect: "Boats favour warships over merchants, so they hurt enemy trade far less.",
+    effect: "Boats hunt warships and leave merchant shipping alone.",
     tensionCost: "No tension cost: neutral nations are not provoked.",
   },
   UNRESTRICTED: {
     label: "Unrestricted warfare",
     brief: "Sink merchant ships on sight",
     effect:
-      "Boats hit enemy merchant shipping harder but give up warship hunting, so fleet support suffers.",
+      "Boats hit enemy merchant shipping harder but hunt fewer warships, so fleet support suffers.",
     tensionCost:
       "Each month you have an active submarine, every neutral or trade-agreement partner may gain one tension with you. A partner at maximum tension can declare war on you.",
   },
