@@ -41,6 +41,7 @@ const projection: DiplomacyScreenProjection = {
   ],
   blockades: [],
   areas: [],
+  submarinePolicy: "PRIZE_RULES",
 };
 
 describe("NationRail", () => {

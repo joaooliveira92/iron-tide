@@ -93,13 +93,8 @@ describe("warScoreSplit", () => {
 });
 
 describe("DEFERRED_WAR_ITEMS", () => {
-  it("lists the four unsupported RTW3 items, each with a stated reason and a unique id", () => {
-    expect(DEFERRED_WAR_ITEMS.map((i) => i.id)).toEqual([
-      "trade-protection",
-      "asw",
-      "submarine-policy",
-      "invasion",
-    ]);
+  it("lists the three unsupported RTW3 items, each with a stated reason and a unique id", () => {
+    expect(DEFERRED_WAR_ITEMS.map((i) => i.id)).toEqual(["trade-protection", "asw", "invasion"]);
     expect(DEFERRED_WAR_ITEMS.every((i) => i.reason.length > 20)).toBe(true);
   });
 });

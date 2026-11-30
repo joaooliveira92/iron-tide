@@ -471,7 +471,7 @@
     {
       "id": "submarine-policy",
       "player_verb": "Set submarine warfare policy",
-      "status": "dormant-by-decision",
+      "status": "reachable",
       "engine_package": "phase-engine",
       "engine_modules": [],
       "engine_symbols": [
@@ -480,10 +480,10 @@
         "applySubmarineWarshipAttacksForMonth",
         "applySubmarineNeutralEntryForMonth"
       ],
-      "main_commands": [],
-      "renderer_screen": null,
-      "evidence_test": null,
-      "decision": "#1097"
+      "main_commands": ["submitDiplomacyCommand"],
+      "renderer_screen": "screens/diplomacy/components/SubmarinePolicyPanel.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/diplomacy/components/SubmarinePolicyPanel.test.tsx",
+      "decision": null
     },
     {
       "id": "presence-revolt-pressure",
