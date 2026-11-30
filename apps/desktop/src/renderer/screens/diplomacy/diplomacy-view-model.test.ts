@@ -60,6 +60,7 @@ function fixtureProjection(
       },
     ],
     areas: [{ areaId: "med_gibraltar", name: "Gibraltar" }],
+    submarinePolicy: "PRIZE_RULES",
     revision: 0,
     month: { month: 1, year: 1880 },
     ...overrides,

@@ -34,6 +34,17 @@ export function shipsOf(nation: NationState): readonly Ship[] {
   return nation.fleets.flatMap((fleet) => fleet.ships).sort((a, b) => byId(a.id, b.id));
 }
 
+export function withoutShips(nation: NationState, shipIds: readonly string[]): NationState {
+  if (shipIds.length === 0) return nation;
+  return {
+    ...nation,
+    fleets: nation.fleets.map((fleet) => ({
+      ...fleet,
+      ships: fleet.ships.filter((ship) => !shipIds.includes(ship.id)),
+    })),
+  };
+}
+
 export function tradeAttackersOf(
   nations: ReadonlyMap<string, NationState>,
   wars: readonly WarDeclaration[],
