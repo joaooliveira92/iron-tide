@@ -22,6 +22,37 @@ const manualGrowthBandProvenance = {
   note: "PROVISIONAL (#1115, Discussion 1118). The manual states one band for every nation. Maddison Project 2023 real GDP 1880-1913 falls inside 3-5% robustly only for the USA (3.5%, every window); Germany is borderline (3.1% in 1880-1913, 2.5% in 1880-1914) and the other twelve measure 0.9-2.3%, so reaching the band would need a rescale or a per-nation window choice that would be invented. The midpoint is a uniform Bluewave balance choice inside the manual band, not a nation-specific measurement.",
 } as const;
 
+const usaMaddisonGrowthProvenance = {
+  sourceStatus: "DERIVED",
+  confidence: "MEDIUM",
+  kind: "historical_fact",
+  sources: [
+    {
+      title: "Maddison Project Database 2023",
+      author: "Bolt, J. and van Zanden, J. L.",
+      year: 2023,
+      section: "Full data: United States, gdppc x pop, 2011 prices, 1880-1913",
+      archiveOrUrl: "https://doi.org/10.34894/INZBF2",
+    },
+    {
+      title: "Rule the Waves 3 manual",
+      author: "Naval War Simulations / Matrix Games",
+      year: 2023,
+      page: "12",
+      section: "The Budget: base resources increase steadily at about 3-5% a year",
+    },
+  ],
+  derivation: {
+    sourceValue: "3.51% a year compound real GDP growth, 1880-1913",
+    sourceUnit: "percent a year",
+    conversion:
+      "percent to basis points, no rescaling; the figure is inside the manual band as measured",
+    gameValue: "351 bp",
+    roundingRule: "round to the nearest integer bp",
+  },
+  note: "#1124, Discussion 1118. The only nation whose measured real GDP growth sits inside 3-5% in every window tested (1880-1914 3.15%, 1880-1970 3.10%, 3.66% with 5-year-averaged endpoints). Germany (3.10%, 2.52% to 1914) is not robust and keeps the 400 bp midpoint, as do the twelve nations measured at 0.9-2.3%.",
+} as const;
+
 export default list(RulesetManifestSchema, [
   // The 1880 core ruleset. The prestige value set (S-2, ADR-0239) is authored here, not defaulted in
   // code. Grounded rules (a sacking threshold of 16 or below, proportional loss, final prestige as the
@@ -71,7 +102,7 @@ export default list(RulesetManifestSchema, [
       nations: {
         uk: { annualGrowthBp: 400, provenance: manualGrowthBandProvenance },
         germany: { annualGrowthBp: 400, provenance: manualGrowthBandProvenance },
-        usa: { annualGrowthBp: 400, provenance: manualGrowthBandProvenance },
+        usa: { annualGrowthBp: 351, provenance: usaMaddisonGrowthProvenance },
         japan: { annualGrowthBp: 400, provenance: manualGrowthBandProvenance },
         france: { annualGrowthBp: 400, provenance: manualGrowthBandProvenance },
         italy: { annualGrowthBp: 400, provenance: manualGrowthBandProvenance },
