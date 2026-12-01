@@ -28,6 +28,13 @@ content codemod stages canonical JSON instead of YAML.
 | `.github/workflows/**`, `.github/dependabot.yml` | GitHub | workflows and Dependabot config are only read as YAML | never, unless CI moves off GitHub |
 | `.agents/**` | vendored third-party skill packages | upstream ships `agents/openai.yaml` and its own `.github` templates | when a skill is upgraded upstream |
 
+Dependabot reads `.github/dependabot.yml` from the repository default branch
+(`main`), not from `dev`. `target-branch: "dev"` on `dev` takes effect only once
+that file reaches `main`. Until then Dependabot PRs open against `main`; retarget
+each with `gh api repos/joaooliveira92/iron-tide/pulls/<n> -X PATCH -f base=dev`.
+`gate:dependabot-target` in `pnpm preflight` keeps the `dev` copy correct. Open
+decision: #1032, #1181.
+
 ## Rules
 
 1. **No new foreign YAML.** A tracked `.yaml`/`.yml` path outside the two allowed
