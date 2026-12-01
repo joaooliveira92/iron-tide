@@ -103,7 +103,7 @@ function world(options: WorldOptions = {}): Snapshot {
       })),
       shells: {},
     },
-  } as unknown as Snapshot;
+  } as never as Snapshot;
 }
 
 const engaged = { engaged: true };
