@@ -34,6 +34,8 @@ export type {
   HoldFleetExerciseCommand,
   SetTradeDutyCommand,
   SetSubmarinePolicyCommand,
+  SelectInvasionTargetCommand,
+  CancelInvasionTargetCommand,
   ClearForeignStationCommand,
   ResumeConstructionCommand,
   AssignOfficerCommand,
