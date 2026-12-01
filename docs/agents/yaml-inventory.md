@@ -33,7 +33,7 @@ Dependabot reads `.github/dependabot.yml` from the repository default branch
 that file reaches `main`. Until then Dependabot PRs open against `main`; retarget
 each with `gh api repos/joaooliveira92/iron-tide/pulls/<n> -X PATCH -f base=dev`.
 `gate:dependabot-target` in `pnpm preflight` keeps the `dev` copy correct. Open
-decision: #1032, #1181.
+decision: #1199.
 
 ## Rules
 
