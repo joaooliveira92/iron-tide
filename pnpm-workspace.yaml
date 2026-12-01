@@ -9,7 +9,7 @@ allowBuilds:
   electron-winstaller: false
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.4.0
-  vite-plus: 1.4.0
+  vite-plus: 1.5.1
 minimumReleaseAgeExclude:
   - "@effect/tsgo-darwin-arm64@0.67.5"
   - "@effect/tsgo-darwin-x64@0.67.5"
