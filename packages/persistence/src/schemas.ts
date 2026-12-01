@@ -3,6 +3,7 @@ import {
   DeclineCounterEntrySchema,
 } from "@bluewave/campaign/decline-records";
 import { PeaceOfferSchema } from "@bluewave/campaign/peace-offer";
+import { InvasionTargetSchema } from "@bluewave/campaign/invasion-target";
 import { Effect, Schema } from "effect";
 
 type Mutable<T> =
@@ -202,6 +203,7 @@ const StorableSnapshotSchema = Schema.Struct({
     declinedBattles: Schema.optional(Schema.Array(DeclinedBattleRecordSchema)),
     declineCounters: Schema.optional(Schema.Array(DeclineCounterEntrySchema)),
     peaceOffers: Schema.optional(Schema.Array(PeaceOfferSchema)),
+    invasionTargets: Schema.optional(Schema.Array(InvasionTargetSchema)),
   }),
   politics: Schema.Struct({
     relations: Schema.Array(Schema.Unknown),
