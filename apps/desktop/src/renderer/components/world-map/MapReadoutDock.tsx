@@ -10,7 +10,7 @@ import type { MapCamera } from "./useMapCamera.js";
 
 const ORDER_NOTES = [
   "Foreign fleet positions are not known: intelligence is not modelled yet.",
-  "Invasion range is not modelled yet.",
+  "Invasion range is measured but not drawn on the map yet.",
 ];
 
 export interface MapReadoutDockProps {

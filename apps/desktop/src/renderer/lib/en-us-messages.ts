@@ -179,7 +179,7 @@ export const EN_US_MESSAGES = {
   "map.blockade.none": "No blockade involves you.",
   "map.blockade.row": "{blockader} blockades {blockaded} in {area}",
   "map.legend.notModelled":
-    "Foreign fleet positions are not known: intelligence is not modelled yet. Invasion range is not modelled yet.",
+    "Foreign fleet positions are not known: intelligence is not modelled yet. Invasion range is measured but not drawn on the map yet.",
   "map.orders.from": "In {area}",
   "map.orders.sailTo": "Sail to",
   "map.orders.ships": "{count} ships",

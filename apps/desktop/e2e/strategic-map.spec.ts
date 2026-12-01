@@ -33,7 +33,9 @@ test("the Map reads the compiled campaign and states what it does not model", as
     await tabs.getByRole("button", { name: /^Intelligence/ }).click();
     const intelligence = e2e.page.getByRole("dialog", { name: "Intelligence" });
     await expect(intelligence.getByText(/Foreign fleet positions are not known/)).toBeVisible();
-    await expect(intelligence.getByText(/Invasion range is not modelled yet/)).toBeVisible();
+    await expect(
+      intelligence.getByText(/Invasion range is measured but not drawn on the map yet/),
+    ).toBeVisible();
 
     await tabs.getByRole("button", { name: /^Foreign stations/ }).click();
     const stations = e2e.page.getByRole("dialog", { name: "Foreign stations" });

@@ -23,6 +23,7 @@ import { compileProductionCampaignFromArtifact } from "../compiler.js";
 import { projectCommandExit } from "../runtime/bridgeResult.js";
 import { programFor, type AnyCommandHandler } from "../commandProgramFixtures.js";
 import { desktopMainLayer } from "../runtime/desktopMainLayer.js";
+import { loadInvasionRules } from "../shipBuildingContent.js";
 import { inspectBattleHistoryProgram } from "./inspectBattleHistory.js";
 import { inspectCampaignProgram } from "./inspectCampaign.js";
 import { inspectMapProgram } from "./inspectMap.js";
@@ -163,7 +164,12 @@ describe("inspect commands (Effect programs)", () => {
       expect(value.revision).toBe(0);
       expect(value.month).toEqual({ month: 1, year: 1880 });
       expect(value.playerNationId).toBe("uk");
-      expect(value.strategic).toEqual(buildStrategicMapView(compiled.state.snapshot, "uk"));
+      const invasion = loadInvasionRules();
+      expect(invasion).toBeDefined();
+      expect(value.strategic).toEqual(
+        buildStrategicMapView(compiled.state.snapshot, "uk", { invasion }),
+      );
+      expect(value.strategic.invasion).toEqual([]);
     });
 
     it("reports UNKNOWN_PLAYER_SLOT for a session whose player slot is not in the snapshot", async () => {

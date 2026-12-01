@@ -349,7 +349,9 @@ describe("strategic map: fleet orders", () => {
     expect(container.textContent).toContain(
       "Foreign fleet positions are not known: intelligence is not modelled yet.",
     );
-    expect(container.textContent).toContain("Invasion range is not modelled yet.");
+    expect(container.textContent).toContain(
+      "Invasion range is measured but not drawn on the map yet.",
+    );
   });
 
   it("marks blockaded areas the player is party to", () => {
