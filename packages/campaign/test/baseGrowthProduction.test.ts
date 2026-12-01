@@ -56,4 +56,30 @@ describe("production baseGrowth section (S-3 D7, #1115)", () => {
       expect(manual?.page, nationId).toBe("12");
     }
   });
+
+  it("moves a nation off the uniform manual midpoint only with a cited non-manual historical rate", () => {
+    const moved = Object.entries(rules.nations).filter(([, rate]) => rate.annualGrowthBp !== 400);
+    expect(moved.length).toBeGreaterThan(0);
+    for (const [nationId, rate] of moved) {
+      expect(rate.provenance.kind, nationId).toBe("historical_fact");
+      expect(rate.provenance.derivation?.sourceValue, nationId).toBeDefined();
+      expect(
+        rate.provenance.sources.some((s) => !s.title.includes("Rule the Waves 3 manual")),
+        nationId,
+      ).toBe(true);
+    }
+  });
+
+  it("carries the Maddison Project 2023 real GDP rate for the USA", () => {
+    const usa = rules.nations["usa"];
+    expect(usa?.annualGrowthBp).toBe(351);
+    expect(usa?.provenance.sources.map((s) => s.title).join(" ")).toContain("Maddison Project");
+    expect(usa?.provenance.derivation?.sourceValue).toContain("3.51");
+  });
+
+  it("keeps the manual midpoint for every nation without a cited rate in band", () => {
+    for (const [nationId, rate] of Object.entries(rules.nations)) {
+      if (nationId !== "usa") expect(rate.annualGrowthBp, nationId).toBe(400);
+    }
+  });
 });
