@@ -225,11 +225,11 @@ describe("commitMonth", () => {
         algorithm: "sha256",
         artifactKind: "campaign-snapshot",
         compatibilityVersion: CURRENT_COMPATIBILITY_VERSION,
-        bodyHash: "08aed7563750d2bf0f4c4c59a1c9250eeba0e20fa52007dfc43e06c97028390d",
-        bodyLength: 213927,
+        bodyHash: "afda2e7978adfabce8159578f2d728137de460da5f1c312f14b6b6db01453aab",
+        bodyLength: 214132,
       });
       expect(updated.state.rawHash).toBe(
-        "2bedc90300619deb7bc2c7cf055a81a4fcc66be573c4babf89400bd3fb568528",
+        "32670a0bed192a876d3579b20212400e0e92818cb19f0e35ff1f968ab332323a",
       );
       const expectedActiveWars = updated.state.snapshot.wars.wars.filter(
         (w) => w.status !== "ENDED",

@@ -128,9 +128,27 @@ describe("submarine trade report explanation", () => {
           },
         ],
         nations: new Map([
-          ["GBR", { fleets: [{ ships: [ship("e1", "dd", "TRADE_PROTECTION")] }] }],
-          ["FRA", { fleets: [{ ships: [ship("s1", "ss"), ship("s2", "ss")] }] }],
-          ["ITA", { fleets: [{ ships: [ship("t1", "ss")] }] }],
+          [
+            "GBR",
+            {
+              fleets: [{ ships: [ship("e1", "dd", "TRADE_PROTECTION")] }],
+              research: { technologies: [], discoveredTechs: [] },
+            },
+          ],
+          [
+            "FRA",
+            {
+              fleets: [{ ships: [ship("s1", "ss"), ship("s2", "ss")] }],
+              research: { technologies: [], discoveredTechs: [] },
+            },
+          ],
+          [
+            "ITA",
+            {
+              fleets: [{ ships: [ship("t1", "ss")] }],
+              research: { technologies: [], discoveredTechs: [] },
+            },
+          ],
         ]),
         blockades: [{ blockaderId: "ITA", blockadedNationId: "GBR" }],
         randomDecisions,

@@ -39,7 +39,9 @@ const noQShips = rules({});
 const DESIGNS = [
   tradeDesign("d-dd", "destroyer"),
   tradeDesign("d-ss", "submarine"),
-  tradeDesign("d-amc", "armed_merchant_cruiser", { aswLevel: 1 }),
+  tradeDesign("d-amc", "armed_merchant_cruiser", {
+    capabilities: [{ kind: "asw_attack", level: 1 }],
+  }),
 ];
 
 const ships = (): { gbr: Ship[]; boats: Ship[] } => ({
