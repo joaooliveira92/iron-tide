@@ -55,6 +55,7 @@ const attacker = (
 const base = {
   rules,
   victimId: "GBR",
+  victimUnlockedTechIds: new Set<string>(),
   victimShortfallBp: 4000,
   victimShips: [ship("e1", "dd", true), ship("e2", "dd", true), ship("q1", "amc", true)],
   blockades: [],

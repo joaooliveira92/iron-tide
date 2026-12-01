@@ -5,6 +5,7 @@ import type {
   TradeProtectionRules,
   WarDeclaration,
 } from "@bluewave/campaign";
+import { unlockedTechnologyIds } from "@bluewave/campaign";
 import {
   explainSubmarineTrade,
   submarineTradeAttackers,
@@ -28,6 +29,7 @@ export interface SubmarineTradeReportInput {
     {
       readonly fleets: readonly { readonly ships: readonly SubmarineTradeShip[] }[];
       readonly submarinePolicy?: SubmarinePolicy | undefined;
+      readonly research: Parameters<typeof unlockedTechnologyIds>[0];
     }
   >;
   readonly wars: readonly Pick<
@@ -63,6 +65,7 @@ export function submarineTradeExplanation(
   const explained = explainSubmarineTrade({
     rules: input.rules,
     victimId: input.playerNationId,
+    victimUnlockedTechIds: unlockedTechnologyIds(victim.research),
     victimShortfallBp: input.shortfallBp,
     victimShips: victim.fleets.flatMap((fleet) => fleet.ships),
     attackers,

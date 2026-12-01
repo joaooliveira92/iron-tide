@@ -38,10 +38,13 @@ const ruleset = (id: string, tradeProtection?: unknown): Record<string, unknown>
   ...(tradeProtection === undefined ? {} : { tradeProtection }),
 });
 
-function validate(rulesets: unknown[]): DiagnosticCollector {
+function validate(rulesets: unknown[], technologies: unknown[] = []): DiagnosticCollector {
   const input: ParseOutput = {
     manifest: { name: "test-pack", version: "0.1.0", type: "fixture", files: {} },
-    collectionDocs: new Map<string, unknown[]>([["rulesets", rulesets]]),
+    collectionDocs: new Map<string, unknown[]>([
+      ["rulesets", rulesets],
+      ["technologies", technologies],
+    ]),
     sourcePaths: new Map(),
     objectDocs: new Map(),
     objectSourcePaths: new Map(),
@@ -97,6 +100,41 @@ describe("tradeProtection ruleset section validation", () => {
     expect(
       collector.all.find((d) => d.code === "TRADE_PROTECTION_AMC_NOT_RAIDER")?.message,
     ).toContain("core");
+  });
+
+  it("rejects a Q-ship gating technology that the catalogue does not define", () => {
+    const section = {
+      ...FIXTURE_TRADE_PROTECTION,
+      submarineThreat: {
+        hullType: "submarine",
+        quotaPerBoatBp: 2500,
+        attackBp: 800,
+        lossPerHitBp: 120,
+        blockadeReductionBp: 8000,
+        qShipReductionBp: 1000,
+        qShipTechId: "q_ship_decoy_tactics",
+      },
+    };
+    const missing = validate([ruleset("core", section)]);
+    expect(codes(missing)).toContain("TRADE_PROTECTION_QSHIP_TECH_UNKNOWN");
+    expect(
+      missing.all.find((d) => d.code === "TRADE_PROTECTION_QSHIP_TECH_UNKNOWN")?.message,
+    ).toContain("q_ship_decoy_tactics");
+    const defined = validate(
+      [ruleset("core", section)],
+      [
+        {
+          id: "q_ship_decoy_tactics",
+          name: "Q-Ship Decoy Tactics",
+          category: "PRE_WAR",
+          researchFieldId: "MINES_AND_ASW",
+          cost: 1,
+          discoveryWeight: 1,
+          year: 1914,
+        },
+      ],
+    );
+    expect(codes(defined)).not.toContain("TRADE_PROTECTION_QSHIP_TECH_UNKNOWN");
   });
 
   it("rejects two rulesets that both carry the section", () => {

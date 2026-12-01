@@ -1,4 +1,9 @@
-import { tradeDutyDesigns, type Ship, type SubmarinePolicy } from "@bluewave/campaign";
+import {
+  tradeDutyDesigns,
+  unlockedTechnologyIds,
+  type Ship,
+  type SubmarinePolicy,
+} from "@bluewave/campaign";
 import { explainSubmarineTrade, submarineTradeAttackers } from "@bluewave/campaign-engine";
 import type { TradeProtectionRules } from "@bluewave/content-schema";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
@@ -63,6 +68,7 @@ describe("#1143: the submarine trade explanation equals the chance the monthly d
         const explained = explainSubmarineTrade({
           rules: RULES,
           victimId: "GBR",
+          victimUnlockedTechIds: unlockedTechnologyIds(gbr.research),
           victimShortfallBp: Number(gbr.tradeProtection!.shortfallBp),
           victimShips: gbr.fleets.flatMap((fleet) => fleet.ships),
           attackers: submarineTradeAttackers(final.wars.wars, final.nations, "GBR"),
@@ -81,5 +87,58 @@ describe("#1143: the submarine trade explanation equals the chance the monthly d
         expect(gbr.tradeProtection!.quota).toBeGreaterThan(0);
       });
     }
+  }
+});
+
+describe("#1190: the explanation follows the Q-ship technology gate", () => {
+  const TECH = "q_ship_decoy_tactics";
+  const GATED: TradeProtectionRules = {
+    ...RULES,
+    submarineThreat: { ...RULES.submarineThreat!, qShipTechId: TECH },
+  };
+
+  for (const unlocked of [false, true]) {
+    it(unlocked ? "reproduces the draws with the node" : "reproduces the draws without it", () => {
+      const from = tradeSnapshot({
+        gbrShips: [onDuty("e1", "d-dd-asw"), onDuty("q1", "d-amc")],
+        frashipsRaiders: [tradeShip("s1", "d-ss", {}, "FRA")],
+        designs: DESIGNS,
+        gbr: unlocked
+          ? {
+              research: {
+                nationId: "GBR",
+                technologies: [],
+                fieldPriorities: {},
+                researchBudget: 0 as never,
+                activeCandidates: new Map(),
+                discoveredTechs: [TECH],
+              },
+            }
+          : {},
+      });
+      const result = runTrade(from, [], GATED);
+      const final = result.finalSnapshot;
+      const gbr = final.nations.get("GBR")!;
+      const explained = explainSubmarineTrade({
+        rules: GATED,
+        victimId: "GBR",
+        victimUnlockedTechIds: unlockedTechnologyIds(gbr.research),
+        victimShortfallBp: Number(gbr.tradeProtection!.shortfallBp),
+        victimShips: gbr.fleets.flatMap((fleet) => fleet.ships),
+        attackers: submarineTradeAttackers(final.wars.wars, final.nations, "GBR"),
+        blockades: final.wars.blockadeState,
+        designs: tradeDutyDesigns(final.designs),
+      });
+      const chanceBp = explained!.chancesBp.get("FRA")!;
+      const draws = result.randomLedger.all.filter((d) => d.reasonCode === SUBMARINE_DRAW_REASON);
+      expect(draws).toHaveLength(1);
+      expect(draws[0]!.inputHash).toBe(
+        sha256Hex(canonicalSerialize({ entityKey: draws[0]!.entityKey, chanceBp })),
+      );
+      const qShipStage = explained!.tree.children
+        ?.find((c) => c.formulaId.endsWith("attacker.FRA"))
+        ?.children?.find((c) => c.formulaId.endsWith("q_ship"));
+      expect(qShipStage?.inputs["reductionBp"]).toBe(unlocked ? 3000 : 0);
+    });
   }
 });

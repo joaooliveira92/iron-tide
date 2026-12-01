@@ -95,6 +95,7 @@ export const SubmarineThreatRulesSchema = Schema.Struct({
   aswEscortReductionBp: Schema.optional(bp),
   qShipReductionBp: Schema.optional(bp),
   qShipLoss: Schema.optional(QShipLossRulesSchema),
+  qShipTechId: Schema.optional(hullType),
   unrestricted: Schema.optional(UnrestrictedWarfareRulesSchema),
   fleetSupport: Schema.optional(FleetSupportRulesSchema),
   warshipAttack: Schema.optional(WarshipAttackRulesSchema),
