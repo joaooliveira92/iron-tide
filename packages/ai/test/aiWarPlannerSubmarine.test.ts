@@ -63,7 +63,7 @@ const snapshot = {
   ]),
   designs: new Map([["sub", { hullType: "submarine", normalizedSpeedUms: 1 }]]),
   politics: { relations: [], shells: {} },
-} as CampaignSnapshot;
+} as never as CampaignSnapshot;
 
 function run() {
   const generator = new AiCommandGenerator({
@@ -71,13 +71,13 @@ function run() {
     turnNumber: 1 as never,
     expectedSnapshotHash: "a".repeat(64),
   });
-  const lifecycle = { process: () => ({ type: "success" }) } as CommandLifecycle;
+  const lifecycle = { process: () => ({ type: "success" }) } as never as CommandLifecycle;
   return planWar(
     generator,
     snapshot,
     lifecycle,
     {} as CampaignSlot,
-    new Map() as CommandIdempotencyMap,
+    new Map() as never as CommandIdempotencyMap,
     "FRA",
     {
       rules: {} as WarDeclarationRules,
