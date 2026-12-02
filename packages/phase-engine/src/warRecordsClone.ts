@@ -16,7 +16,6 @@ export const WAR_RECORD_FIELDS = {
     "count",
     "decayAnchorMonth",
   ),
-  InvasionTarget: fields<InvasionTarget>()("warId", "invaderId", "areaId", "month"),
   PeaceOffer: fields<PeaceOffer>()(
     "warId",
     "proposerId",
@@ -44,7 +43,7 @@ export function cloneDeclineCounters(
 export function cloneInvasionTargets(
   targets: readonly InvasionTarget[] | undefined,
 ): InvasionTarget[] | undefined {
-  return targets?.map((target) => copyFields(target, WAR_RECORD_FIELDS.InvasionTarget));
+  return targets?.map((target) => ({ ...target }));
 }
 
 export function clonePeaceOffers(
