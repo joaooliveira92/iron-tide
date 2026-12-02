@@ -9,8 +9,6 @@ import type {
   CampaignWeatherState,
   CompiledDesignVersion,
   DeclinedBattleRecord,
-  DeclineCounterEntry,
-  PeaceOffer,
   ConstructionMonthUsage,
   ConstructionDelay,
   ConstructionOverrun,
@@ -50,7 +48,7 @@ import {
 } from "./cloneFields.js";
 import { PhaseEngineError } from "./errors.js";
 import { cloneBudgetModifiers, cloneEventHistory } from "./eventStateClone.js";
-import { WAR_RECORD_FIELDS, cloneDeclineCounters, clonePeaceOffers } from "./warRecordsClone.js";
+import { WAR_OPTIONAL_RECORD_CLONES, WAR_RECORD_FIELDS } from "./warRecordsClone.js";
 
 type AreaData = WorldState["areas"][number];
 type RouteData = WorldState["routes"][number];
@@ -415,6 +413,7 @@ const F = {
     "declinedBattles",
     "declineCounters",
     "peaceOffers",
+    "invasionTargets",
   ),
   CampaignSlot: fields<CampaignSlot>()("nationId", "type"),
   CompiledDesignVersion: COMPILED_DESIGN_VERSION_FIELDS,
@@ -757,9 +756,7 @@ export function cloneSnapshot(snapshot: CampaignSnapshot): CampaignSnapshot {
                 : (records as DeclinedBattleRecord[]).map((r) =>
                     recordClone(r, F.DeclinedBattleRecord),
                   ),
-            declineCounters: (entries) =>
-              cloneDeclineCounters(entries as DeclineCounterEntry[] | undefined),
-            peaceOffers: (offers) => clonePeaceOffers(offers as PeaceOffer[] | undefined),
+            ...WAR_OPTIONAL_RECORD_CLONES,
           },
           seen,
         ),

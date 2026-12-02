@@ -44,6 +44,7 @@ import { validateFleetExercise } from "./fleetExerciseValidation.js";
 import { validateMoveFleet } from "./moveFleetValidation.js";
 import { validateTradeDuty } from "./tradeDutyValidation.js";
 import { validateSubmarinePolicy } from "./submarinePolicyValidation.js";
+import { isInvasionCommand, validateInvasionTarget } from "./invasionTargetValidation.js";
 import { validateSpecialTraining } from "./specialTrainingValidation.js";
 import { validateStationAssignment } from "./stationAssignmentValidation.js";
 import type { LifecycleStepResult } from "./types.js";
@@ -92,6 +93,7 @@ export function validatePayloadRules(
     return validateShipReadinessCommand(envelope, snapshot);
   if (envelope.body.type === "HoldFleetExercise") return validateFleetExercise(envelope, snapshot);
   if (envelope.body.type === "SetTradeDuty") return validateTradeDuty(envelope, snapshot);
+  if (isInvasionCommand(envelope.body.type)) return validateInvasionTarget(envelope, snapshot);
   if (envelope.body.type === "SetSubmarinePolicy")
     return validateSubmarinePolicy(envelope, snapshot);
   if (envelope.body.type === "SetSpecialTraining")

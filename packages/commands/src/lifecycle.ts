@@ -338,6 +338,20 @@ export class CommandLifecycle {
         snapshotHash,
         result: { nationId: body.nationId, shipIds: [...body.shipIds] },
       };
+    if (body.type === "SelectInvasionTarget")
+      return {
+        type: "success",
+        commandId: envelope.commandId,
+        snapshotHash,
+        result: { nationId: body.nationId, warId: body.warId, areaId: body.areaId },
+      };
+    if (body.type === "CancelInvasionTarget")
+      return {
+        type: "success",
+        commandId: envelope.commandId,
+        snapshotHash,
+        result: { nationId: body.nationId, warId: body.warId },
+      };
     if (body.type === "SetSubmarinePolicy")
       return {
         type: "success",
