@@ -430,3 +430,23 @@ describe("submarine Q-ship loss block (#1098)", () => {
     );
   });
 });
+
+describe("submarine Q-ship technology gate (#1190)", () => {
+  const withTech = (qShipTechId: unknown) =>
+    rules({ submarineThreat: { ...submarine, qShipReductionBp: 1000, qShipTechId } });
+
+  it("decodes an authored gating technology id unchanged and keeps it optional", () => {
+    expect(decodeTradeProtectionRules(withTech("q_ship_decoy_tactics"))).toEqual({
+      ok: true,
+      value: withTech("q_ship_decoy_tactics"),
+    });
+    expect(decodeTradeProtectionRules(rules({ submarineThreat: submarine })).ok).toBe(true);
+  });
+
+  it.each(["", 5])("rejects a gating technology id of %j", (value) => {
+    expect(decodeTradeProtectionRules(withTech(value))).toMatchObject({
+      ok: false,
+      field: "submarineThreat.qShipTechId",
+    });
+  });
+});

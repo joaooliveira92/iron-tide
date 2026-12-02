@@ -15,6 +15,7 @@ export interface SubmarineThreatRules {
   readonly aswEscortReductionBp?: number | undefined;
   readonly qShipReductionBp?: number | undefined;
   readonly qShipLoss?: QShipLossRules | undefined;
+  readonly qShipTechId?: string | undefined;
   readonly unrestricted?: UnrestrictedWarfareRules | undefined;
   readonly fleetSupport?: FleetSupportRules | undefined;
   readonly warshipAttack?: WarshipAttackRules | undefined;
@@ -235,6 +236,23 @@ export function qShipAttackChanceBp(
 ): number {
   if (rules.qShipReductionBp === undefined || qShips <= 0) return chanceBp;
   return compoundReduction(chanceBp, rules.qShipReductionBp, qShips);
+}
+
+export function submarineThreatForVictim(
+  threat: SubmarineThreatRules,
+  unlockedTechIds: ReadonlySet<string>,
+): SubmarineThreatRules {
+  if (threat.qShipTechId === undefined || unlockedTechIds.has(threat.qShipTechId)) return threat;
+  return { ...threat, qShipReductionBp: undefined, qShipLoss: undefined };
+}
+
+export function unlockedTechnologyIds(research: {
+  readonly technologies: readonly { readonly techId: string; readonly completed: boolean }[];
+  readonly discoveredTechs: readonly string[];
+}): ReadonlySet<string> {
+  const unlocked = new Set(research.discoveredTechs);
+  for (const tech of research.technologies) if (tech.completed) unlocked.add(tech.techId);
+  return unlocked;
 }
 
 export type QShipLossOutcome = "SUNK" | "REVEALED" | "UNHARMED";

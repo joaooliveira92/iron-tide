@@ -4,6 +4,7 @@ import {
   submarineEscortCounts,
   submarinePolicyOf,
   submarineQuotaTerm,
+  submarineThreatForVictim,
   submarineTradeChanceStages,
   type BlockadeState,
   type SubmarinePolicy,
@@ -38,6 +39,7 @@ export interface SubmarineTradeExplanationInput {
     "shortfallAmplifyBp" | "contributingHullTypes" | "amcHullType"
   > & { readonly submarineThreat?: SubmarineThreatRules | undefined };
   readonly victimId: string;
+  readonly victimUnlockedTechIds: ReadonlySet<string>;
   readonly victimShortfallBp: number;
   readonly victimShips: readonly TradeDutyShip[];
   readonly attackers: readonly SubmarineTradeAttacker[];
@@ -186,8 +188,9 @@ function attackerTree(
 export function explainSubmarineTrade(
   input: SubmarineTradeExplanationInput,
 ): SubmarineTradeExplanation | undefined {
-  const threat = input.rules.submarineThreat;
-  if (threat === undefined) return undefined;
+  const authored = input.rules.submarineThreat;
+  if (authored === undefined) return undefined;
+  const threat = submarineThreatForVictim(authored, input.victimUnlockedTechIds);
   const armed = input.attackers
     .map((attacker) => ({
       attacker,

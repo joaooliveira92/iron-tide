@@ -76,6 +76,7 @@ function validateFleetMoraleRules(
 
 function validateTradeProtectionRules(
   rulesets: readonly unknown[],
+  technologyIds: ReadonlySet<string>,
   collector: DiagnosticCollector,
 ): void {
   const carriers = rulesets.filter(
@@ -100,6 +101,17 @@ function validateTradeProtectionRules(
             stage: "validate",
             entityId: rulesetId,
             remediation: `Add '${decoded.value.amcHullType}' to raiderHullTypes in ruleset '${rulesetId}', or author a different amcHullType`,
+          },
+        );
+      const qShipTechId = decoded.value.submarineThreat?.qShipTechId;
+      if (qShipTechId !== undefined && !technologyIds.has(qShipTechId))
+        collector.addError(
+          "TRADE_PROTECTION_QSHIP_TECH_UNKNOWN",
+          `Ruleset '${rulesetId}' tradeProtection submarineThreat qShipTechId '${qShipTechId}' is not a technology in the catalogue, so Q-ships could never unlock`,
+          {
+            stage: "validate",
+            entityId: rulesetId,
+            remediation: `Add technology '${qShipTechId}' or author an existing technology id as qShipTechId in ruleset '${rulesetId}'`,
           },
         );
       continue;
@@ -206,10 +218,20 @@ function validateInvasionRules(rulesets: readonly unknown[], collector: Diagnost
 }
 
 export function validateDiplomacyRules(
-  rulesets: readonly unknown[],
-  nations: readonly unknown[],
+  validated: {
+    readonly rulesets?: readonly unknown[] | undefined;
+    readonly countries?: readonly unknown[] | undefined;
+    readonly technologies?: readonly unknown[] | undefined;
+  },
   collector: DiagnosticCollector,
 ): void {
+  const rulesets = validated.rulesets ?? [];
+  const nations = validated.countries ?? [];
+  const technologyIds = new Set(
+    (validated.technologies ?? []).map((technology) =>
+      String((technology as Record<string, unknown>)["id"]),
+    ),
+  );
   validateBaseGrowthRules(rulesets, nations, collector);
   validateResearchReturnsRules(rulesets, collector);
   validateColonyIncomeRules(rulesets, collector);
@@ -218,7 +240,7 @@ export function validateDiplomacyRules(
   validateWarDeclarationRules(rulesets, collector);
   validateInvasionRules(rulesets, collector);
   validateFleetMoraleRules(rulesets, collector);
-  validateTradeProtectionRules(rulesets, collector);
+  validateTradeProtectionRules(rulesets, technologyIds, collector);
   validateUnrestRules(rulesets, collector);
 }
 
