@@ -13,6 +13,7 @@ import {
 import { SafeInt } from "@bluewave/contracts";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import type { Diagnostic } from "@bluewave/diagnostics";
+import type { ExplanationTree } from "@bluewave/events";
 import type { RandomEngine } from "@bluewave/random";
 import { drawUniform } from "@bluewave/random";
 import {
@@ -29,6 +30,7 @@ export interface AiPlanningResult {
   readonly envelopes: readonly CommandEnvelope<CommandBody>[];
   readonly accepted: readonly CommandEnvelope<CommandBody>[];
   readonly diagnostics: readonly Diagnostic[];
+  readonly explanations?: readonly ExplanationTree[];
 }
 
 function assertSafeInt(n: unknown): number {
@@ -65,6 +67,7 @@ export class AiPlanner {
     const envelopes: CommandEnvelope<CommandBody>[] = [];
     const accepted: CommandEnvelope<CommandBody>[] = [];
     const diagnostics: Diagnostic[] = [];
+    const explanations: ExplanationTree[] = [];
 
     const slotType = (slot as { type?: string }).type;
     if (
@@ -210,6 +213,7 @@ export class AiPlanner {
         envelopes.push(...war.envelopes);
         accepted.push(...war.accepted);
         diagnostics.push(...war.diagnostics);
+        explanations.push(...war.explanations);
       } catch (e) {
         diagnostics.push({
           code: "AI_WAR_FAILED" as Diagnostic["code"],
@@ -221,7 +225,12 @@ export class AiPlanner {
       }
     }
 
-    return { envelopes, accepted, diagnostics };
+    return {
+      envelopes,
+      accepted,
+      diagnostics,
+      ...(explanations.length > 0 ? { explanations } : {}),
+    };
   }
 
   private buildBudgetCommand(

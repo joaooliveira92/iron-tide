@@ -16,6 +16,7 @@
     "@bluewave/random": "workspace:*",
     "@bluewave/deterministic": "workspace:*",
     "@bluewave/diagnostics": "workspace:*",
+    "@bluewave/events": "workspace:*",
     "@bluewave/content-schema": "workspace:*",
     "effect": "workspace:*"
   },

@@ -478,7 +478,7 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           eventLedger,
           collector,
         );
-      } else {
+      } else if (!applySubmarinePolicyCommand(ctx, body)) {
         applyTradeDutyCommand(ctx, body);
       }
     }
