@@ -409,6 +409,38 @@ export default list(RulesetManifestSchema, [
         note: "PROVISIONAL. Neither the tension threshold nor the strength ratio has a historical or manual source; both are Bluewave balance targets awaiting a playtest pass.",
       },
     },
+    invasion: {
+      sectionVersion: 1,
+      routeDistanceUnit: "km",
+      defaultRangeNm: 3000,
+      modifiers: {
+        amphibiousPerTechBp: 500,
+        globalNavalPowerBp: 2500,
+        surpriseAttackBp: 1500,
+        surpriseAttackWindowMonths: 12,
+        blockadeReductionBp: 3000,
+      },
+      homeAreaProtected: true,
+      provenance: {
+        sourceStatus: "BALANCE_TARGET",
+        confidence: "LOW",
+        kind: "balance_adjustment",
+        sources: [
+          {
+            title: "Rule the Waves 3 manual",
+            author: "Naval War Simulations / Matrix Games",
+            year: 2023,
+            page: "74-76",
+            section: "Invasions: range, modifiers and target selection",
+          },
+          {
+            title: "Research: invasions, surprise attack and fuel (W-5)",
+            archiveOrUrl: "https://github.com/joaooliveira92/iron-tide/discussions/1001",
+          },
+        ],
+        note: "PROVISIONAL (#1002). The manual defines range as nautical miles from the nearest friendly port to the nearest port in the target and lists four modifiers (amphibious research, global naval power, first-year surprise attack, blockade) without any magnitude, so every number is a uniform Bluewave balance choice. Route edge distances in this pack read as kilometres (Gibraltar to Malta 1900 against about 1850 km real, Plymouth to Halifax 4400 against about 4600 km), so routeDistanceUnit is km and a range in nm is converted at 1.852 km per nm. homeAreaProtected follows the cession protection of DR-0054 question 3 and is awaiting an owner decision.",
+      },
+    },
     // The battle-offer section (T-1, spec #109). Every value is a Bluewave balance decision recorded by ADR-0254 (decision
     // requests 0028-0034, Option C): the manual (p.67) says each quantity exists but supplies no number. Retuning is a
     // ruleset version change with a golden re-pin. Removing this section returns the pack to the dormant behaviour.

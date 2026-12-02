@@ -23,6 +23,16 @@ export {
 export type { AiWarOptions } from "./aiWarPlanner.js";
 export type { WarDeclarationDecision, WarDeclarationReason, WarSortie } from "./warBehaviour.js";
 export { decideWarDeclaration, decideWarSorties } from "./warBehaviour.js";
+export type {
+  SubmarinePostureDecision,
+  SubmarinePostureReason,
+} from "./submarinePostureBehaviour.js";
+export {
+  AI_NEUTRAL_TENSION_LIMIT,
+  AI_SUBMARINE_POSTURE_FORMULA,
+  AI_TRADE_PARTNER_TENSION_LIMIT,
+  decideSubmarinePolicy,
+} from "./submarinePostureBehaviour.js";
 export type { TradeDutyDecision } from "./tradeDutyBehaviour.js";
 export { decideTradeDuty } from "./tradeDutyBehaviour.js";
 export type { AiPlanningResult } from "./aiPlanner.js";

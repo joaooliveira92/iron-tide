@@ -72,6 +72,19 @@ const SetTradeDutyBody = Schema.Struct({
   duty: Schema.Literals(["TRADE_PROTECTION", "RAIDER", "NONE"]),
 });
 
+const SelectInvasionTargetBody = Schema.Struct({
+  type: Schema.Literal("SelectInvasionTarget"),
+  nationId: Id,
+  warId: Id,
+  areaId: Id,
+});
+
+const CancelInvasionTargetBody = Schema.Struct({
+  type: Schema.Literal("CancelInvasionTarget"),
+  nationId: Id,
+  warId: Id,
+});
+
 const SetSubmarinePolicyBody = Schema.Struct({
   type: Schema.Literal("SetSubmarinePolicy"),
   nationId: Id,
@@ -142,6 +155,8 @@ export const ReplayCommandBodySchema = Schema.Union([
   SetSpecialTrainingBody,
   SetTradeDutyBody,
   SetSubmarinePolicyBody,
+  SelectInvasionTargetBody,
+  CancelInvasionTargetBody,
   HoldFleetExerciseBody,
   ChangeDivisionDoctrineBody,
   AssignForeignStationBody,

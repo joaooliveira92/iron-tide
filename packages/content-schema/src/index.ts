@@ -200,6 +200,8 @@ export {
 } from "./research-fields.js";
 export type { PeaceBehaviourRules, PeaceBehaviourRulesDecoded } from "./peace-behaviour.js";
 export { decodePeaceBehaviourRules, PeaceBehaviourRulesSchema } from "./peace-behaviour.js";
+export type { InvasionRules, InvasionRulesDecoded } from "./invasion-rules.js";
+export { decodeInvasionRules, InvasionRulesSchema } from "./invasion-rules.js";
 export type { WarDeclarationRules, WarDeclarationRulesDecoded } from "./war-declaration.js";
 export { decodeWarDeclarationRules, WarDeclarationRulesSchema } from "./war-declaration.js";
 export type { RouteEdge } from "./route.js";

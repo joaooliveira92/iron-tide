@@ -4,6 +4,7 @@ import type {
   DeclareWarCommand,
   MoveFleetCommand,
   SetResearchPriorityCommand,
+  SetSubmarinePolicyCommand,
   SetTradeDutyCommand,
   SubmitDesignCommand,
 } from "@bluewave/commands";
@@ -18,6 +19,7 @@ export const AI_COMMAND_TYPE_RESEARCH = "SetResearchPriority" as const;
 export const AI_COMMAND_TYPE_DECLARE_WAR = "DeclareWar" as const;
 export const AI_COMMAND_TYPE_MOVE_FLEET = "MoveFleet" as const;
 export const AI_COMMAND_TYPE_SET_TRADE_DUTY = "SetTradeDuty" as const;
+export const AI_COMMAND_TYPE_SET_SUBMARINE_POLICY = "SetSubmarinePolicy" as const;
 
 export type AiCommandType = typeof AI_COMMAND_TYPE_BUDGET | typeof AI_COMMAND_TYPE_RESEARCH;
 
@@ -224,6 +226,28 @@ export class AiCommandGenerator {
       issuerParticipantId: nationId,
     };
     return Object.freeze(envelope) as CommandEnvelope<SetTradeDutyCommand>;
+  }
+
+  buildSetSubmarinePolicyCommand(
+    nationId: string,
+    policy: SetSubmarinePolicyCommand["policy"],
+  ): CommandEnvelope<SetSubmarinePolicyCommand> {
+    assertNonEmptyString(nationId, "nationId");
+    const key = this.idempotencyKeyFor(
+      nationId,
+      `${AI_COMMAND_TYPE_SET_SUBMARINE_POLICY}:${policy}`,
+    );
+    const envelope: CommandEnvelope<SetSubmarinePolicyCommand> = {
+      commandId: this.commandIdFromKey(key),
+      version: AI_ENVELOPE_VERSION,
+      expectedSnapshotHash: this.expectedSnapshotHash,
+      idempotencyKey: key,
+      timestamp: this.deterministicTimestamp(),
+      body: { type: AI_COMMAND_TYPE_SET_SUBMARINE_POLICY, nationId, policy },
+      issuerClass: "AI",
+      issuerParticipantId: nationId,
+    };
+    return Object.freeze(envelope) as CommandEnvelope<SetSubmarinePolicyCommand>;
   }
 
   buildSubmitDesignCommand(

@@ -49,7 +49,9 @@ export type CommandBody =
   | SetSpecialTrainingCommand
   | HoldFleetExerciseCommand
   | SetTradeDutyCommand
-  | SetSubmarinePolicyCommand;
+  | SetSubmarinePolicyCommand
+  | SelectInvasionTargetCommand
+  | CancelInvasionTargetCommand;
 export interface BudgetProjectCommand {
   type: "budget_project";
   nationId: string;
@@ -265,6 +267,17 @@ export interface SetTradeDutyCommand {
   nationId: string;
   shipIds: string[];
   duty: "TRADE_PROTECTION" | "RAIDER" | "NONE";
+}
+export interface SelectInvasionTargetCommand {
+  type: "SelectInvasionTarget";
+  nationId: string;
+  warId: string;
+  areaId: string;
+}
+export interface CancelInvasionTargetCommand {
+  type: "CancelInvasionTarget";
+  nationId: string;
+  warId: string;
 }
 export interface SetSubmarinePolicyCommand {
   type: "SetSubmarinePolicy";
