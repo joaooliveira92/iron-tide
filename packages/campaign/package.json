@@ -24,6 +24,10 @@
     "./peace-offer": {
       "types": "./src/peaceOffer.ts",
       "default": "./dist/peaceOffer.js"
+    },
+    "./invasion-target": {
+      "types": "./src/invasionTarget.ts",
+      "default": "./dist/invasionTarget.js"
     }
   },
   "dependencies": {

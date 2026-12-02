@@ -15,6 +15,7 @@ import {
   tensionDriftFromRulesets,
   tradeProtectionFromRulesets,
   warDeclarationFromRulesets,
+  invasionFromRulesets,
 } from "@bluewave/content-compiler";
 import { shipBuildingDataFromBundle } from "@bluewave/campaign";
 import {
@@ -184,6 +185,26 @@ export function loadWarDeclarationRules(): WarDeclarationRules | undefined {
     );
   warDeclaration = { rules: decoded?.value };
   return warDeclaration.rules;
+}
+
+type InvasionRules = Extract<
+  NonNullable<ReturnType<typeof invasionFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let invasion: { readonly rules: InvasionRules | undefined } | null = null;
+
+export function loadInvasionRules(): InvasionRules | undefined {
+  if (invasion !== null) return invasion.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = invasionFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset invasion section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  invasion = { rules: decoded?.value };
+  return invasion.rules;
 }
 
 type UnrestRules = Extract<

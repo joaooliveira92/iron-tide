@@ -24,6 +24,7 @@ import type {
   FleetManagementRules,
   FleetMoraleRules,
   GunneryRules,
+  InvasionRules,
   MissilesRules,
   PeaceBehaviourRules,
   TensionDriftRules,
@@ -92,6 +93,7 @@ export interface MonthExecutorEngineOptions {
   readonly colonyIncome?: ColonyIncomeRules;
   readonly peaceBehaviour?: PeaceBehaviourRules;
   readonly warDeclaration?: WarDeclarationRules;
+  readonly invasion?: InvasionRules;
   readonly events?: EventEngineContent;
   readonly constructionEvents?: readonly ConstructionEvent[];
 }

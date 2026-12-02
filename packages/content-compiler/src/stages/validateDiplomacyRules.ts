@@ -1,5 +1,6 @@
 import {
   decodeFleetMoraleRules,
+  decodeInvasionRules,
   decodePeaceBehaviourRules,
   decodeTensionDriftRules,
   decodeTradeProtectionRules,
@@ -189,6 +190,33 @@ function validateWarDeclarationRules(
   }
 }
 
+function validateInvasionRules(rulesets: readonly unknown[], collector: DiagnosticCollector): void {
+  const carriers = rulesets.filter(
+    (ruleset) => (ruleset as Record<string, unknown>)["invasion"] !== undefined,
+  );
+  if (carriers.length > 1)
+    collector.addError(
+      "INVASION_RULES_AMBIGUOUS",
+      `More than one ruleset carries an invasion section (${carriers.map((r) => String((r as Record<string, unknown>)["id"])).join(", ")}); exactly one may`,
+      { stage: "validate" },
+    );
+  for (const ruleset of carriers) {
+    const record = ruleset as Record<string, unknown>;
+    const rulesetId = String(record["id"]);
+    const decoded = decodeInvasionRules(record["invasion"]);
+    if (decoded.ok) continue;
+    collector.addError(
+      "INVASION_RULES_INVALID",
+      `Ruleset '${rulesetId}' invasion section is invalid at '${decoded.field}': ${decoded.message}`,
+      {
+        stage: "validate",
+        entityId: rulesetId,
+        remediation: `Author every invasion value in ruleset '${rulesetId}', or remove the section to leave invasion range dormant`,
+      },
+    );
+  }
+}
+
 export function validateDiplomacyRules(
   validated: {
     readonly rulesets?: readonly unknown[] | undefined;
@@ -210,6 +238,7 @@ export function validateDiplomacyRules(
   validateTensionDriftRules(rulesets, collector);
   validatePeaceBehaviourRules(rulesets, collector);
   validateWarDeclarationRules(rulesets, collector);
+  validateInvasionRules(rulesets, collector);
   validateFleetMoraleRules(rulesets, collector);
   validateTradeProtectionRules(rulesets, technologyIds, collector);
   validateUnrestRules(rulesets, collector);

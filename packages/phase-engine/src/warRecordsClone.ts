@@ -1,4 +1,4 @@
-import type { DeclineCounterEntry, PeaceOffer } from "@bluewave/campaign";
+import type { DeclineCounterEntry, InvasionTarget, PeaceOffer } from "@bluewave/campaign";
 
 function fields<T>() {
   return <U extends readonly (keyof T)[]>(
@@ -40,6 +40,12 @@ export function cloneDeclineCounters(
   return entries?.map((entry) => copyFields(entry, WAR_RECORD_FIELDS.DeclineCounterEntry));
 }
 
+export function cloneInvasionTargets(
+  targets: readonly InvasionTarget[] | undefined,
+): InvasionTarget[] | undefined {
+  return targets?.map((target) => ({ ...target }));
+}
+
 export function clonePeaceOffers(
   offers: readonly PeaceOffer[] | undefined,
 ): PeaceOffer[] | undefined {
@@ -48,3 +54,11 @@ export function clonePeaceOffers(
     term: { ...offer.term },
   }));
 }
+
+export const WAR_OPTIONAL_RECORD_CLONES = {
+  declineCounters: (entries: unknown) =>
+    cloneDeclineCounters(entries as DeclineCounterEntry[] | undefined),
+  peaceOffers: (offers: unknown) => clonePeaceOffers(offers as PeaceOffer[] | undefined),
+  invasionTargets: (targets: unknown) =>
+    cloneInvasionTargets(targets as InvasionTarget[] | undefined),
+};

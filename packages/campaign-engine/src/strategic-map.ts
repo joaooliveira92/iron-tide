@@ -1,6 +1,10 @@
+import type { InvasionRules } from "@bluewave/content-schema";
 import {
+  campaignMonthId,
   describeFleetMoveProblem,
   fleetMoveProblem,
+  invasionRangeReadout,
+  invasionTargetsOf,
   seaRoute,
   type CampaignSnapshot,
   type FleetMoveProblem,
@@ -36,10 +40,60 @@ export interface StrategicMapBlockadeView {
   readonly establishedMonth: string;
 }
 
+export interface StrategicMapInvasionView {
+  readonly warId: string;
+  readonly rangeNm: number;
+  readonly modifiers: readonly { readonly id: string; readonly bp: number }[];
+  readonly selectedAreaId: string | null;
+  readonly candidates: readonly {
+    readonly areaId: string;
+    readonly distanceKm: number | null;
+    readonly withinRange: boolean;
+    readonly protectedHome: boolean;
+  }[];
+}
+
+export interface StrategicMapOptions {
+  readonly invasion?: InvasionRules;
+}
+
 export interface StrategicMapView {
   readonly world: WorldMapView;
   readonly playerFleets: readonly StrategicMapFleetOrdersView[];
   readonly blockades: readonly StrategicMapBlockadeView[];
+  readonly invasion?: readonly StrategicMapInvasionView[];
+}
+
+function buildInvasionViews(
+  snapshot: CampaignSnapshot,
+  rules: InvasionRules,
+  viewerNationId: string,
+): StrategicMapInvasionView[] {
+  const month = campaignMonthId(
+    snapshot.startYear,
+    snapshot.startMonth,
+    Number(snapshot.turnNumber),
+  );
+  return snapshot.wars.wars
+    .filter((war) => war.status === "ACTIVE")
+    .slice()
+    .sort((a, b) => compareCodePoints(a.id, b.id))
+    .flatMap((war) => {
+      const readout = invasionRangeReadout(snapshot, rules, war.id, viewerNationId, month);
+      if (readout._tag === "Failure") return [];
+      const selected = invasionTargetsOf(snapshot.wars).find(
+        (t) => t.warId === war.id && t.invaderId === viewerNationId,
+      );
+      return [
+        {
+          warId: war.id,
+          rangeNm: readout.success.rangeNm,
+          modifiers: readout.success.modifiers,
+          selectedAreaId: selected?.areaId ?? null,
+          candidates: readout.success.candidates,
+        },
+      ];
+    });
 }
 
 const FLEET_LEVEL_CODES = [
@@ -57,6 +111,7 @@ function isFleetLevelCode(
 export function buildStrategicMapView(
   snapshot: CampaignSnapshot,
   viewerNationId: string,
+  options: StrategicMapOptions = {},
 ): StrategicMapView {
   const world = buildWorldMapView(snapshot);
   const ownWorld: WorldMapView = {
@@ -132,5 +187,14 @@ export function buildStrategicMapView(
         compareCodePoints(a.blockaderId, b.blockaderId),
     );
 
-  return { world: ownWorld, playerFleets, blockades };
+  const invasion =
+    options.invasion === undefined
+      ? undefined
+      : buildInvasionViews(snapshot, options.invasion, viewerNationId);
+  return {
+    world: ownWorld,
+    playerFleets,
+    blockades,
+    ...(invasion === undefined ? {} : { invasion }),
+  };
 }
