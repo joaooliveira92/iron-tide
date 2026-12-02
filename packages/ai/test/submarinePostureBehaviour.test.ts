@@ -103,7 +103,7 @@ function world(options: WorldOptions = {}): Snapshot {
       })),
       shells: {},
     },
-  } as never as Snapshot;
+  } as Snapshot;
 }
 
 const engaged = { engaged: true };
@@ -211,6 +211,31 @@ describe("decideSubmarinePolicy (#1192)", () => {
     const norules = decideSubmarinePolicy(world(), "FRA", "GBR", bare, engaged);
     expect(norules.reason).toBe("NO_SUBMARINE_RULES");
     expect(norules.change).toBe(false);
+  });
+
+  it("keeps the current policy when the chosen policy's block is not authored", () => {
+    const threat = RULES.submarineThreat!;
+    const { unrestricted: _u, ...noUnrestricted } = threat;
+    const exposed = decideSubmarinePolicy(
+      world(),
+      "FRA",
+      "GBR",
+      { ...RULES, submarineThreat: noUnrestricted },
+      engaged,
+    );
+    expect(exposed.policy).toBe("PRIZE_RULES");
+    expect(exposed.reason).toBe("POLICY_NOT_AUTHORED");
+    expect(exposed.change).toBe(false);
+    const { fleetSupport: _f, ...noFleetSupport } = threat;
+    const covered = decideSubmarinePolicy(
+      world({ enemyResources: 0, enemyShips: [...escorts(3), ship("e1", "bb")] }),
+      "FRA",
+      "GBR",
+      { ...RULES, submarineThreat: noFleetSupport },
+      engaged,
+    );
+    expect(covered.reason).toBe("POLICY_NOT_AUTHORED");
+    expect(covered.change).toBe(false);
   });
 
   it("does not repeat the current policy", () => {

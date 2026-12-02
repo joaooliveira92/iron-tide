@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { AiCommandGenerator } from "../src/aiCommandGenerator";
 import { planWar } from "../src/aiWarPlanner";
 
-const TRADE = {
+const TRADE: TradeProtectionRules = {
   fleetShareBp: 5000,
   resourcesPerRequiredShip: 100,
   contributingHullTypes: ["destroyer"],
@@ -28,8 +28,9 @@ const TRADE = {
     attackBp: 1000,
     lossPerHitBp: 500,
     blockadeReductionBp: 5000,
+    unrestricted: { chanceMultiplierBp: 20_000, incidentBp: 2000 },
   },
-} as never as TradeProtectionRules;
+};
 
 const snapshot = {
   campaignId: "c",
@@ -62,7 +63,7 @@ const snapshot = {
   ]),
   designs: new Map([["sub", { hullType: "submarine", normalizedSpeedUms: 1 }]]),
   politics: { relations: [], shells: {} },
-} as never as CampaignSnapshot;
+} as CampaignSnapshot;
 
 function run() {
   const generator = new AiCommandGenerator({
@@ -70,13 +71,13 @@ function run() {
     turnNumber: 1 as never,
     expectedSnapshotHash: "a".repeat(64),
   });
-  const lifecycle = { process: () => ({ type: "success" }) } as never as CommandLifecycle;
+  const lifecycle = { process: () => ({ type: "success" }) } as CommandLifecycle;
   return planWar(
     generator,
     snapshot,
     lifecycle,
     {} as CampaignSlot,
-    new Map() as never as CommandIdempotencyMap,
+    new Map() as CommandIdempotencyMap,
     "FRA",
     {
       rules: {} as WarDeclarationRules,
