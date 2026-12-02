@@ -1,0 +1,84 @@
+import { submarinePolicyOf, type CampaignSnapshot } from "@bluewave/campaign";
+import type { WarDeclarationRules } from "@bluewave/content-schema";
+import { DiagnosticCollector } from "@bluewave/diagnostics";
+import { describe, expect, it } from "vite-plus/test";
+import { MonthExecutor } from "../src/index.js";
+import { TRADE_RULES, tradeDesign, tradeShip, tradeSnapshot } from "./fixtures/trade-protection.js";
+
+const WAR_RULES: WarDeclarationRules = {
+  sectionVersion: 1,
+  tensionThreshold: 5,
+  minimumNavalStrengthRatioBp: 5000,
+  provenance: TRADE_RULES.provenance,
+};
+
+const SUBMARINE_RULES: typeof TRADE_RULES = {
+  ...TRADE_RULES,
+  submarineThreat: {
+    hullType: "submarine",
+    quotaPerBoatBp: 10_000,
+    attackBp: 0,
+    lossPerHitBp: 500,
+    blockadeReductionBp: 5000,
+    unrestricted: { chanceMultiplierBp: 20_000, incidentBp: 0 },
+  },
+};
+
+const DESIGNS = [tradeDesign("d-dd", "destroyer"), tradeDesign("d-ss", "submarine")];
+
+function scenario(fraSubmarines: number): CampaignSnapshot {
+  return tradeSnapshot({
+    gbrShips: [tradeShip("gbr-dd", "d-dd")],
+    designs: DESIGNS,
+    fra: {
+      fleets: [
+        {
+          id: "fleet-FRA",
+          nationId: "FRA",
+          name: "FRA",
+          locationAreaId: "a-2",
+          ships: Array.from({ length: fraSubmarines }, (_, i) =>
+            tradeShip(`fra-ss-${i}`, "d-ss", { locationAreaId: "a-2" }, "FRA"),
+          ),
+        },
+      ],
+    },
+  });
+}
+
+function run(from: CampaignSnapshot) {
+  const collector = new DiagnosticCollector();
+  const result = new MonthExecutor().execute(
+    from,
+    [],
+    "ai-submarine-posture",
+    collector,
+    undefined,
+    {
+      playerNationId: "GBR",
+      tradeProtection: SUBMARINE_RULES,
+      warDeclaration: WAR_RULES,
+    },
+  );
+  return Object.assign(result, { collector });
+}
+
+const fraPolicy = (s: CampaignSnapshot) => submarinePolicyOf(s.nations.get("FRA")!);
+
+describe("#1192: the AI's submarine posture reaches the campaign snapshot", () => {
+  it("applies an AI-chosen unrestricted policy when the enemy's commerce is exposed", () => {
+    const result = run(scenario(1));
+    expect(fraPolicy(result.finalSnapshot)).toBe("UNRESTRICTED");
+    expect(result.collector.errors).toEqual([]);
+  });
+
+  it("leaves the policy unchanged when the AI has no submarine", () => {
+    const result = run(scenario(0));
+    expect(fraPolicy(result.finalSnapshot)).toBe("PRIZE_RULES");
+    expect(result.collector.errors).toEqual([]);
+  });
+
+  it("is identical across two runs of the same seed", () => {
+    expect(run(scenario(1)).finalSnapshot).toEqual(run(scenario(1)).finalSnapshot);
+  });
+});

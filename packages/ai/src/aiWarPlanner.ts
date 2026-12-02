@@ -7,7 +7,9 @@ import type {
 } from "@bluewave/commands";
 import type { WarDeclarationRules } from "@bluewave/content-schema";
 import type { Diagnostic } from "@bluewave/diagnostics";
+import type { ExplanationTree } from "@bluewave/events";
 import type { AiCommandGenerator } from "./aiCommandGenerator.js";
+import { decideSubmarinePolicy } from "./submarinePostureBehaviour.js";
 import { decideTradeDuty } from "./tradeDutyBehaviour.js";
 import { decideWarDeclaration, decideWarSorties, fleetAreasOf } from "./warBehaviour.js";
 
@@ -21,6 +23,7 @@ export interface AiWarPlan {
   readonly envelopes: CommandEnvelope<CommandBody>[];
   readonly accepted: CommandEnvelope<CommandBody>[];
   readonly diagnostics: Diagnostic[];
+  readonly explanations: ExplanationTree[];
 }
 
 function isLiveWarAgainst(snapshot: CampaignSnapshot, nationId: string, enemyId: string): boolean {
@@ -41,7 +44,7 @@ export function planWar(
   nationId: string,
   options: AiWarOptions,
 ): AiWarPlan {
-  const plan: AiWarPlan = { envelopes: [], accepted: [], diagnostics: [] };
+  const plan: AiWarPlan = { envelopes: [], accepted: [], diagnostics: [], explanations: [] };
   const enemyId = options.playerNationId;
   if (enemyId === nationId) return plan;
 
@@ -85,6 +88,13 @@ export function planWar(
       submit(generator.buildSetTradeDutyCommand(nationId, duty.release, "NONE"));
     if (duty.assign.length > 0)
       submit(generator.buildSetTradeDutyCommand(nationId, duty.assign, "TRADE_PROTECTION"));
+  }
+  if (options.tradeProtection?.submarineThreat !== undefined) {
+    const posture = decideSubmarinePolicy(snapshot, nationId, enemyId, options.tradeProtection, {
+      engaged,
+    });
+    plan.explanations.push(posture.tree);
+    if (posture.change) submit(generator.buildSetSubmarinePolicyCommand(nationId, posture.policy));
   }
   if (!engaged) return plan;
 
