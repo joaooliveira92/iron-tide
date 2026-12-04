@@ -1,4 +1,8 @@
-import { SUBMARINE_POLICY_DORMANT, type NationState } from "@bluewave/campaign";
+import {
+  SUBMARINE_POLICY_DORMANT,
+  isSubmarinePolicyAvailable,
+  type NationState,
+} from "@bluewave/campaign";
 import type { CommandBody, SetSubmarinePolicyCommand } from "@bluewave/commands";
 import type { PhaseContext } from "./pipeline.js";
 
@@ -11,13 +15,7 @@ export function applySubmarinePolicyCommand(ctx: PhaseContext, body: CommandBody
       entityId: command["nationId"],
     });
   const threat = ctx.engineOptions?.tradeProtection?.submarineThreat;
-  const available =
-    command["policy"] === "UNRESTRICTED"
-      ? threat?.unrestricted !== undefined
-      : command["policy"] === "FLEET_SUPPORT"
-        ? threat?.fleetSupport !== undefined
-        : threat?.unrestricted !== undefined || threat?.fleetSupport !== undefined;
-  if (!available) {
+  if (!isSubmarinePolicyAvailable(threat, command["policy"])) {
     refuse(
       SUBMARINE_POLICY_DORMANT,
       `Submarine policy ${command["policy"]} is not available: its warfare block is not authored`,

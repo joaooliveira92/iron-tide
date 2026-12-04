@@ -1,6 +1,7 @@
 import {
   countEnemySubmarines,
   countTradeProtectionShips,
+  isSubmarinePolicyAvailable,
   submarinePolicyOf,
   tradeDutyDesigns,
   tradeProtectionQuota,
@@ -141,15 +142,6 @@ function verdict(
   return { policy: "PRIZE_RULES", reason: "DEFAULT_PRIZE_RULES" };
 }
 
-function isAuthored(
-  threat: TradeProtectionRules["submarineThreat"],
-  policy: SubmarinePolicy,
-): boolean {
-  if (policy === "UNRESTRICTED") return threat?.unrestricted !== undefined;
-  if (policy === "FLEET_SUPPORT") return threat?.fleetSupport !== undefined;
-  return threat?.unrestricted !== undefined || threat?.fleetSupport !== undefined;
-}
-
 export function decideSubmarinePolicy(
   snapshot: PostureSnapshot,
   nationId: string,
@@ -173,7 +165,7 @@ export function decideSubmarinePolicy(
       : gather(snapshot, nation, enemy, rules, context.engaged);
   const chosen = verdict(evidence, rules.submarineThreat !== undefined, current);
   const { policy, reason } =
-    chosen.policy === current || isAuthored(rules.submarineThreat, chosen.policy)
+    chosen.policy === current || isSubmarinePolicyAvailable(rules.submarineThreat, chosen.policy)
       ? chosen
       : { policy: current, reason: "POLICY_NOT_AUTHORED" as const };
   const tree = new ExplanationBuilder(AI_SUBMARINE_POSTURE_FORMULA, AI_SUBMARINE_POSTURE_VERSION)

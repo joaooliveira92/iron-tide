@@ -1,4 +1,8 @@
-import { submarinePolicyOf, type CampaignSnapshot } from "@bluewave/campaign";
+import {
+  SUBMARINE_POLICY_DORMANT,
+  submarinePolicyOf,
+  type CampaignSnapshot,
+} from "@bluewave/campaign";
 import type { WarDeclarationRules } from "@bluewave/content-schema";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -70,6 +74,26 @@ describe("#1192: the AI's submarine posture reaches the campaign snapshot", () =
     const result = run(scenario(1));
     expect(fraPolicy(result.finalSnapshot)).toBe("UNRESTRICTED");
     expect(result.collector.errors).toEqual([]);
+  });
+
+  it("raises no dormant-policy error when the AI's preferred block is not authored (#1209)", () => {
+    const { unrestricted: _dropped, ...threat } = SUBMARINE_RULES.submarineThreat!;
+    const fleetOnly: typeof TRADE_RULES = {
+      ...SUBMARINE_RULES,
+      submarineThreat: { ...threat, fleetSupport: { chanceMultiplierBp: 4000 } },
+    };
+    const collector = new DiagnosticCollector();
+    const result = new MonthExecutor().execute(
+      scenario(1),
+      [],
+      "ai-submarine-posture",
+      collector,
+      undefined,
+      { playerNationId: "GBR", tradeProtection: fleetOnly, warDeclaration: WAR_RULES },
+    );
+    expect(fraPolicy(result.finalSnapshot)).toBe("PRIZE_RULES");
+    expect(collector.all.map((d) => d.code)).not.toContain(SUBMARINE_POLICY_DORMANT);
+    expect(collector.errors).toEqual([]);
   });
 
   it("leaves the policy unchanged when the AI has no submarine", () => {
