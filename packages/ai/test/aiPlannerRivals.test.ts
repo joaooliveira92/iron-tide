@@ -48,12 +48,17 @@ function plan(snap: never, seed: string) {
     { nationId: "usa", type: "AI" } as never,
     new CommandIdempotencyMap(),
   );
-  const bodies = result.envelopes.map((e) => e.body as Record<string, unknown>);
+  const bodies = result.envelopes.map(
+    (e) =>
+      e.body as {
+        projectId?: string;
+        type?: string;
+        fieldPriorities?: Record<string, number>;
+      },
+  );
   return {
-    budget: bodies.find((b) => b["projectId"] !== undefined)?.["projectId"],
-    research: bodies.find((b) => b["type"] === "SetResearchPriority")?.["fieldPriorities"] as
-      | Record<string, number>
-      | undefined,
+    budget: bodies.find((b) => b.projectId !== undefined)?.projectId,
+    research: bodies.find((b) => b.type === "SetResearchPriority")?.fieldPriorities,
   };
 }
 
