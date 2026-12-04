@@ -12,6 +12,7 @@ import {
   type SubmarinePolicy,
   type TradeProtectionRules,
 } from "@bluewave/campaign";
+import { compareCodePoints } from "@bluewave/deterministic";
 import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
 
 export const AI_SUBMARINE_POSTURE_FORMULA = "ai_submarine_posture";
@@ -194,4 +195,43 @@ export function decideSubmarinePolicy(
     )
     .build();
   return { policy, current, change: policy !== current, reason, tree };
+}
+
+const POSTURE_RANK: Readonly<Record<SubmarinePolicy, number>> = {
+  PRIZE_RULES: 0,
+  FLEET_SUPPORT: 1,
+  UNRESTRICTED: 2,
+};
+
+export function liveWarEnemiesOf(
+  snapshot: Pick<CampaignSnapshot, "wars">,
+  nationId: string,
+): readonly string[] {
+  const enemies = new Set<string>();
+  for (const war of snapshot.wars.wars) {
+    if (war.status !== "ACTIVE" && war.status !== "DECLARED_NOT_ACTIVE") continue;
+    if (war.attackerId === nationId) enemies.add(war.defenderId);
+    else if (war.defenderId === nationId) enemies.add(war.attackerId);
+  }
+  return [...enemies].sort(compareCodePoints);
+}
+
+export function decideSubmarinePostureAgainst(
+  snapshot: PostureSnapshot,
+  nationId: string,
+  enemyIds: readonly string[],
+  fallbackEnemyId: string,
+  rules: TradeProtectionRules,
+): SubmarinePostureDecision {
+  if (enemyIds.length === 0) {
+    return decideSubmarinePolicy(snapshot, nationId, fallbackEnemyId, rules, { engaged: false });
+  }
+  let best: SubmarinePostureDecision | undefined;
+  for (const enemyId of [...enemyIds].sort(compareCodePoints)) {
+    const decision = decideSubmarinePolicy(snapshot, nationId, enemyId, rules, { engaged: true });
+    if (best === undefined || POSTURE_RANK[decision.policy] > POSTURE_RANK[best.policy]) {
+      best = decision;
+    }
+  }
+  return best!;
 }
