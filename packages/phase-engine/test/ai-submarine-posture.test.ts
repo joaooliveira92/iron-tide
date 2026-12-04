@@ -102,6 +102,37 @@ describe("#1192: the AI's submarine posture reaches the campaign snapshot", () =
     expect(result.collector.errors).toEqual([]);
   });
 
+  it("surfaces the posture explanation tree on the month result (#1209)", () => {
+    const result = run(scenario(1));
+    expect(result.aiExplanations).toHaveLength(1);
+    const [record] = result.aiExplanations ?? [];
+    expect(record?.nationId).toBe("FRA");
+    expect(record?.campaignMonth).toBe("1880-06");
+    expect(record?.tree.formulaId).toBe("ai_submarine_posture");
+    expect(record?.tree.inputs["reason"]).toBe("ENEMY_COMMERCE_EXPOSED");
+  });
+
+  it("keeps the explanations out of the event ledger and the snapshot (#1209)", () => {
+    const withTree = run(scenario(1));
+    const events = withTree.eventLedger.all.map((event) => event.eventType);
+    expect(events.some((type) => type.includes("Posture") || type.includes("Explanation"))).toBe(
+      false,
+    );
+  });
+
+  it("reports no explanations when the AI has no posture to decide (#1209)", () => {
+    const collector = new DiagnosticCollector();
+    const result = new MonthExecutor().execute(
+      scenario(1),
+      [],
+      "ai-submarine-posture",
+      collector,
+      undefined,
+      { playerNationId: "GBR", tradeProtection: TRADE_RULES, warDeclaration: WAR_RULES },
+    );
+    expect(result.aiExplanations ?? []).toEqual([]);
+  });
+
   it("is identical across two runs of the same seed", () => {
     expect(run(scenario(1)).finalSnapshot).toEqual(run(scenario(1)).finalSnapshot);
   });
