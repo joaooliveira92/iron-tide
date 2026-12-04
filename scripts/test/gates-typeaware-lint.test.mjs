@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 const workflow = readFileSync(new URL(".github/workflows/gates.yml", root), "utf8");
@@ -36,14 +37,17 @@ void test("pnpm lint is the type-aware run that pnpm check runs", () => {
 });
 
 void test("the lint command fails a deliberately bad cast with TS2352", () => {
-  const file = new URL(`packages/ai/test/zzBadCast${randomUUID().slice(0, 8)}.test.ts`, root);
+  const file = fileURLToPath(
+    new URL(`packages/ai/test/zzBadCast${randomUUID().slice(0, 8)}.test.ts`, root),
+  );
   writeFileSync(file, "export const bad = { a: 1 } as { b: string };\n");
   try {
-    const result = spawnSync("pnpm", ["exec", "vp", "lint", file.pathname], {
-      cwd: root.pathname,
+    const result = spawnSync("pnpm", ["exec", "vp", "lint", file], {
+      cwd: fileURLToPath(root),
       encoding: "utf8",
       shell: process.platform === "win32",
     });
+    assert.equal(result.error, undefined, "lint could not be spawned");
     assert.notEqual(result.status, 0, "lint accepted a TS2352 bad cast");
     assert.match(`${result.stdout}${result.stderr}`, /TS2352/);
   } finally {
