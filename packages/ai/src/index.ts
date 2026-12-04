@@ -35,5 +35,12 @@ export {
 } from "./submarinePostureBehaviour.js";
 export type { TradeDutyDecision } from "./tradeDutyBehaviour.js";
 export { decideTradeDuty } from "./tradeDutyBehaviour.js";
+export {
+  AI_RIVAL_TENSION_FLOOR,
+  applyResearchFocus,
+  prefersShipProjects,
+  researchFocusFields,
+  rivalOf,
+} from "./aiPosture.js";
 export type { AiPlanningResult } from "./aiPlanner.js";
 export { AI_RNG_STREAM_PREFIX, AiPlanner } from "./aiPlanner.js";
