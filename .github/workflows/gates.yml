@@ -38,6 +38,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm preflight
       - run: pnpm test:scripts
+      - run: pnpm lint
       - name: Build the replay approvals CLI
         if: github.event_name == 'pull_request'
         run: pnpm --filter @bluewave/cross-process-test build
