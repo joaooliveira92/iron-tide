@@ -129,9 +129,7 @@ export function toEngineDesign(
     hullLengthMm: d.hull.lengthWl,
     hullBeamMm: d.hull.beam,
     ...(c.capabilities.length > 0 ? { capabilities: [...c.capabilities] } : {}),
-    ...(c.machinery != null && c.machinery.fuelType !== "COAL"
-      ? { fuelType: c.machinery.fuelType }
-      : {}),
+    ...(c.fuelType === undefined ? {} : { fuelType: c.fuelType }),
     ...(armament.length > 0 ? { armament } : {}),
     ...(torpedoArmament.length > 0 ? { torpedoArmament } : {}),
   };

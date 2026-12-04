@@ -55,7 +55,6 @@ export interface MachineryInput {
 }
 
 export interface MachineryResult {
-  readonly fuelType: PropulsionPlant["fuelType"];
   readonly reliabilityBp: number;
   readonly plantWeightKg: Kg;
   readonly plantVolumeLitre: Litre;
@@ -296,7 +295,6 @@ export function compileMachinery(i: MachineryInput, b: MachineryBalance): Machin
 
   if (findings.some((f) => f.severity === "BLOCKING")) {
     return {
-      fuelType: i.plant.fuelType,
       plantWeightKg,
       plantVolumeLitre,
       bunkerVolumeLitre,
@@ -419,7 +417,6 @@ export function compileMachinery(i: MachineryInput, b: MachineryBalance): Machin
   }
 
   return {
-    fuelType: i.plant.fuelType,
     plantWeightKg,
     plantVolumeLitre,
     bunkerVolumeLitre,
