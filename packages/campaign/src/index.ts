@@ -26,6 +26,7 @@ export * from "./tensionDrift.js";
 export * from "./eventDraw.js";
 export * from "./eventEffects.js";
 export * from "./fleetMorale.js";
+export * from "./fuelShortage.js";
 export * from "./tradeProtection.js";
 export * from "./raiderInterception.js";
 export * from "./submarineThreat.js";

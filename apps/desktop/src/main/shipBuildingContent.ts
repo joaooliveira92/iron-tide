@@ -8,6 +8,7 @@ import {
   eventResolutionFromRulesets,
   fleetManagementFromRulesets,
   fleetMoraleFromRulesets,
+  fuelShortageFromRulesets,
   unrestFromRulesets,
   gunneryFromRulesets,
   missilesFromRulesets,
@@ -145,6 +146,26 @@ export function loadFleetMoraleRules(): FleetMoraleRules | undefined {
     );
   fleetMorale = { rules: decoded?.value };
   return fleetMorale.rules;
+}
+
+type FuelShortageRules = Extract<
+  NonNullable<ReturnType<typeof fuelShortageFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let fuelShortage: { readonly rules: FuelShortageRules | undefined } | null = null;
+
+export function loadFuelShortageRules(): FuelShortageRules | undefined {
+  if (fuelShortage !== null) return fuelShortage.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = fuelShortageFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset fuelShortage section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  fuelShortage = { rules: decoded?.value };
+  return fuelShortage.rules;
 }
 
 type TradeProtectionRules = Extract<

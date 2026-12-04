@@ -3,6 +3,7 @@ import type {
   CompiledDesignVersion,
   FleetState,
   NationState,
+  Ship,
 } from "@bluewave/campaign";
 
 export function fields<T>() {
@@ -12,6 +13,35 @@ export function fields<T>() {
       (Exclude<U[number], keyof T> extends never ? unknown : never)
   ): U => keys;
 }
+
+export const SHIP_FIELDS = fields<Ship>()(
+  "id",
+  "name",
+  "classId",
+  "nationId",
+  "locationAreaId",
+  "designVersionId",
+  "hitPoints",
+  "maxHitPoints",
+  "speed",
+  "firepower",
+  "armor",
+  "isUnderConstruction",
+  "constructionProgress",
+  "constructionTotalWork",
+  "readiness",
+  "crewQuality",
+  "repairMonthsRemaining",
+  "stationAssignment",
+  "stationAreaId",
+  "colonialServiceFitted",
+  "overBase",
+  "inBattleId",
+  "availability",
+  "availabilityProjectId",
+  "internment",
+  "fuelShortage",
+);
 
 export const FLEET_STATE_FIELDS = fields<FleetState>()(
   "id",
@@ -90,6 +120,7 @@ export const COMPILED_DESIGN_VERSION_FIELDS = fields<CompiledDesignVersion>()(
   "sourceDraft",
   "colonialServiceFitted",
   "crampedAccommodation",
+  "fuelType",
   "shortRange",
   "constructionCostUnits",
   "constructionPlan",

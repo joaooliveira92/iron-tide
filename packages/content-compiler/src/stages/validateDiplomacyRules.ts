@@ -1,5 +1,6 @@
 import {
   decodeFleetMoraleRules,
+  decodeFuelShortageRules,
   decodeInvasionRules,
   decodePeaceBehaviourRules,
   decodeTensionDriftRules,
@@ -71,6 +72,50 @@ function validateFleetMoraleRules(
         remediation: `Author every fleetMorale value in ruleset '${rulesetId}', or remove the section to leave fleet morale dormant`,
       },
     );
+  }
+}
+
+function validateFuelShortageRules(
+  rulesets: readonly unknown[],
+  nations: readonly unknown[],
+  collector: DiagnosticCollector,
+): void {
+  const carriers = rulesets.filter(
+    (ruleset) => (ruleset as Record<string, unknown>)["fuelShortage"] !== undefined,
+  );
+  if (carriers.length > 1)
+    collector.addError(
+      "FUEL_SHORTAGE_RULES_AMBIGUOUS",
+      `More than one ruleset carries a fuelShortage section (${carriers.map((r) => String((r as Record<string, unknown>)["id"])).join(", ")}); exactly one may`,
+      { stage: "validate" },
+    );
+  const nationIds = new Set(
+    nations.map((nation) => String((nation as Record<string, unknown>)["id"])),
+  );
+  for (const ruleset of rulesets) {
+    const record = ruleset as Record<string, unknown>;
+    if (record["fuelShortage"] === undefined) continue;
+    const rulesetId = String(record["id"]);
+    const decoded = decodeFuelShortageRules(record["fuelShortage"]);
+    if (!decoded.ok) {
+      collector.addError(
+        "FUEL_SHORTAGE_RULES_INVALID",
+        `Ruleset '${rulesetId}' fuelShortage section is invalid at '${decoded.field}': ${decoded.message}`,
+        {
+          stage: "validate",
+          entityId: rulesetId,
+          remediation: `Author every fuelShortage value in ruleset '${rulesetId}', or remove the section to leave fuel shortage dormant`,
+        },
+      );
+      continue;
+    }
+    for (const nationId of decoded.value.oilAccessNationIds)
+      if (!nationIds.has(nationId))
+        collector.addError(
+          "FUEL_SHORTAGE_RULES_UNKNOWN_NATION",
+          `Ruleset '${rulesetId}' fuelShortage.oilAccessNationIds names unknown nation '${nationId}'`,
+          { stage: "validate", entityId: rulesetId },
+        );
   }
 }
 
@@ -240,6 +285,7 @@ export function validateDiplomacyRules(
   validateWarDeclarationRules(rulesets, collector);
   validateInvasionRules(rulesets, collector);
   validateFleetMoraleRules(rulesets, collector);
+  validateFuelShortageRules(rulesets, nations, collector);
   validateTradeProtectionRules(rulesets, technologyIds, collector);
   validateUnrestRules(rulesets, collector);
 }

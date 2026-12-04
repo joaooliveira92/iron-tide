@@ -23,6 +23,7 @@ export interface EngineDesignFields {
   readonly hullLengthMm: number;
   readonly hullBeamMm: number;
   readonly capabilities?: readonly CapabilityData[];
+  readonly fuelType?: "OIL" | "MIXED";
   readonly armament?: readonly CompiledWeaponArmament[];
   readonly torpedoArmament?: readonly {
     mountType: string;
@@ -128,6 +129,9 @@ export function toEngineDesign(
     hullLengthMm: d.hull.lengthWl,
     hullBeamMm: d.hull.beam,
     ...(c.capabilities.length > 0 ? { capabilities: [...c.capabilities] } : {}),
+    ...(c.machinery != null && c.machinery.fuelType !== "COAL"
+      ? { fuelType: c.machinery.fuelType }
+      : {}),
     ...(armament.length > 0 ? { armament } : {}),
     ...(torpedoArmament.length > 0 ? { torpedoArmament } : {}),
   };

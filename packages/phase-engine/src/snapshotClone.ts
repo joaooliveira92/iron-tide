@@ -45,6 +45,7 @@ import {
   fields,
   FLEET_STATE_FIELDS,
   NATION_STATE_FIELDS,
+  SHIP_FIELDS,
 } from "./cloneFields.js";
 import { PhaseEngineError } from "./errors.js";
 import { cloneBudgetModifiers, cloneEventHistory } from "./eventStateClone.js";
@@ -137,33 +138,7 @@ function recordClone<T extends object>(
 }
 
 const F = {
-  Ship: fields<Ship>()(
-    "id",
-    "name",
-    "classId",
-    "nationId",
-    "locationAreaId",
-    "designVersionId",
-    "hitPoints",
-    "maxHitPoints",
-    "speed",
-    "firepower",
-    "armor",
-    "isUnderConstruction",
-    "constructionProgress",
-    "constructionTotalWork",
-    "readiness",
-    "crewQuality",
-    "repairMonthsRemaining",
-    "stationAssignment",
-    "stationAreaId",
-    "colonialServiceFitted",
-    "overBase",
-    "inBattleId",
-    "availability",
-    "availabilityProjectId",
-    "internment",
-  ),
+  Ship: SHIP_FIELDS,
   FleetState: FLEET_STATE_FIELDS,
   TechnologyProgress: fields<TechnologyProgress>()("techId", "investedPoints", "completed"),
   ResearchState: fields<ResearchState>()(
