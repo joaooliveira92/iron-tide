@@ -22,6 +22,12 @@ import {
   AiCommandGenerator,
 } from "./aiCommandGenerator.js";
 import { type AiWarOptions, planWar } from "./aiWarPlanner.js";
+import {
+  applyResearchFocus,
+  prefersShipProjects,
+  researchFocusFields,
+  rivalOf,
+} from "./aiPosture.js";
 import { AiError } from "./errors.js";
 
 export const AI_RNG_STREAM_PREFIX = "ai/planning:" as const;
@@ -135,7 +141,13 @@ export class AiPlanner {
     }
 
     try {
-      const budgetCommand = this.buildBudgetCommand(nationId, nation, engine, generator);
+      const budgetCommand = this.buildBudgetCommand(
+        nationId,
+        nation,
+        engine,
+        generator,
+        rivalOf(snapshot, nationId) !== undefined,
+      );
       if (budgetCommand) {
         envelopes.push(budgetCommand);
         const outcome = lifecycle.process(budgetCommand, snapshot, slot, idempotencyMap);
@@ -170,6 +182,8 @@ export class AiPlanner {
         engine,
         generator,
         researchAllocation,
+        nation,
+        rivalOf(snapshot, nationId) !== undefined,
       );
       if (researchCommand) {
         envelopes.push(researchCommand);
@@ -238,6 +252,7 @@ export class AiPlanner {
     nation: NationState,
     engine: RandomEngine,
     generator: AiCommandGenerator,
+    hasRival: boolean,
   ): CommandEnvelope<CommandBody> | undefined {
     const projects = (nation as { constructionProjects?: unknown }).constructionProjects;
     if (!Array.isArray(projects)) return undefined;
@@ -281,6 +296,15 @@ export class AiPlanner {
     if (legal.length === 0) return undefined;
 
     legal.sort((a, b) => (a.projectId < b.projectId ? -1 : a.projectId > b.projectId ? 1 : 0));
+    if (prefersShipProjects(nation.traits ?? [], hasRival)) {
+      const shipIds = new Set(
+        projects
+          .filter((p) => (p as { type?: unknown }).type === "ship")
+          .map((p) => (p as { id: string }).id),
+      );
+      const ships = legal.filter((c) => shipIds.has(c.projectId));
+      if (ships.length > 0) legal.splice(0, legal.length, ...ships);
+    }
 
     let stream: ReturnType<RandomEngine["stream"]>;
     try {
@@ -304,7 +328,9 @@ export class AiPlanner {
     nationId: string,
     engine: RandomEngine,
     generator: AiCommandGenerator,
-    allocation?: Readonly<Record<string, number>>,
+    allocation: Readonly<Record<string, number>> | undefined,
+    nation: NationState,
+    hasRival: boolean,
   ): CommandEnvelope<CommandBody> | undefined {
     const fields = CANONICAL_RESEARCH_FIELD_IDS;
     if (allocation !== undefined) {
@@ -343,7 +369,10 @@ export class AiPlanner {
       shuffled[i] = shuffled[j]!;
       shuffled[j] = tmp;
     }
-    const highSet = new Set(shuffled.slice(0, highCount));
+    const highSet = applyResearchFocus(
+      new Set(shuffled.slice(0, highCount)),
+      researchFocusFields(nation.traits ?? [], hasRival),
+    );
 
     const fieldPriorities: Record<string, SafeInt> = {};
     for (const field of fields) {
