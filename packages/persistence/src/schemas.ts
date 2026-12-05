@@ -121,6 +121,7 @@ export const StorableCompiledDesignVersionSchema = Schema.Struct({
   sourceDraft: Schema.optional(JsonRecord),
   colonialServiceFitted: Schema.optional(Schema.Literal(true)),
   crampedAccommodation: Schema.optional(Schema.Literal(true)),
+  fuelType: Schema.optional(Schema.Literals(["OIL", "MIXED"])),
   shortRange: Schema.optional(Schema.Literal(true)),
   constructionCostUnits: Schema.optional(Schema.Finite),
   constructionPlan: Schema.optional(StorableConstructionPlanSchema),

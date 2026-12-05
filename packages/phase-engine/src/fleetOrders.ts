@@ -14,6 +14,7 @@ import type { MoveFleetCommand } from "@bluewave/commands";
 import type { DiagnosticCollector } from "@bluewave/diagnostics";
 import { Result } from "effect";
 import { divisionAssetsFor } from "./divisionCommands.js";
+import { applyFuelShortageForMonth } from "./fuelShortageMonth.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 
 function divisionsAfterDetach(
@@ -81,6 +82,7 @@ export function applyMoveFleet(
 }
 
 export function runFleetMovementPhase(ctx: PhaseContext): PhaseRunOutcome {
+  applyFuelShortageForMonth(ctx);
   const view = ctx.snapshot.view();
   const before = { nations: view.nations, world: view.world };
   const moved = advanceFleetRoutes(before);
@@ -92,9 +94,9 @@ export const fleetMovementPhase: MonthPhase = {
   id: "fleet_movement",
   name: "Fleet Movement",
   permissions: {
-    reads: ["nations", "world"],
+    reads: ["nations", "world", "wars", "designs", "rulesetVersion"],
     writes: ["nations"],
-    rng: false,
+    rng: true,
   },
   run: runFleetMovementPhase,
 };

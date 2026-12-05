@@ -1,0 +1,18 @@
+{
+  "saveId": "1796407784254-4e5b02ef-04de-4466-ad69-8cf68e777572",
+  "timestamp": "2026-12-04T18:09:44.255Z",
+  "turnNumber": 1,
+  "campaignId": "remediation-test",
+  "snapshotHash": "c8e00e7a2d97c9c81fd2a8f3fbb5a64881bd5c44012426c23bfe83b608efcac3",
+  "compatibilityVersion": "5.6.0",
+  "contentArtifactHash": "7af166ac04e7ac69f1f0e2c8d310907bc88adab72c2c11a14d36c0cf0546e780",
+  "campaignName": "remediation-test",
+  "nationId": "nation-a",
+  "campaignDate": {
+    "year": 1880,
+    "month": 2
+  },
+  "campaignSeed": "0123456789abcdef0123456789abcdef",
+  "dataPackVersion": "0.5.0",
+  "rulesetVersion": "1.0"
+}

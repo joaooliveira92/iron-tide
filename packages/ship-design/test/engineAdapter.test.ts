@@ -2,7 +2,7 @@ import { describe, it, expect } from "vite-plus/test";
 import { compileDesign, toEngineDesign, type EngineAdapterOptions } from "../src/index.js";
 import { EngineAdapterError } from "../src/engineAdapter.js";
 import { UM_PER_KNOT } from "../src/units.js";
-import { ctx, draft } from "./fixtures/gunboat.js";
+import { ctx, draft, plant } from "./fixtures/gunboat.js";
 
 const opts: EngineAdapterOptions = {
   designVersionId: "des_uk_gunboat_a",
@@ -79,5 +79,12 @@ describe("toEngineDesign", () => {
   });
   it("is deterministic", () => {
     expect(JSON.stringify(toEngineDesign(c, draft, opts))).toBe(JSON.stringify(e));
+  });
+  it("omits the fuel type for a coal plant and projects it for oil and mixed plants (#1005)", () => {
+    expect(e).not.toHaveProperty("fuelType");
+    for (const fuelType of ["OIL", "MIXED"] as const) {
+      const variant = compileDesign(draft, { ...ctx, plants: [{ ...plant, fuelType }] });
+      expect(toEngineDesign(variant, draft, opts).fuelType).toBe(fuelType);
+    }
   });
 });

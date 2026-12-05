@@ -23,6 +23,7 @@ import type {
   ConstructionEvent,
   FleetManagementRules,
   FleetMoraleRules,
+  FuelShortageRules,
   GunneryRules,
   InvasionRules,
   MissilesRules,
@@ -86,6 +87,7 @@ export interface MonthExecutorEngineOptions {
   readonly minefields?: Readonly<Record<string, readonly TacticalMinefieldRecord[]>>;
   readonly tensionDrift?: TensionDriftRules;
   readonly fleetMorale?: FleetMoraleRules;
+  readonly fuelShortage?: FuelShortageRules;
   readonly tradeProtection?: TradeProtectionRules;
   readonly unrest?: UnrestRules;
   readonly baseGrowth?: BaseGrowthRules;

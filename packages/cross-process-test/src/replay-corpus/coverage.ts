@@ -42,6 +42,7 @@ const EVENT_SUBSYSTEM: Readonly<Record<string, string>> = {
   ExerciseTensionRaised: "resolve_diplomacy",
   TradeProtectionAssessed: "resolve_diplomacy",
   MerchantLossSuffered: "resolve_diplomacy",
+  FuelShortageSuffered: "command_collection",
   RaiderEngaged: "resolve_diplomacy",
   RaiderInterned: "resolve_diplomacy",
   RaiderReleased: "resolve_diplomacy",

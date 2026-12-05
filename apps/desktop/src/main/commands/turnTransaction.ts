@@ -149,6 +149,7 @@ export const runTurnTransaction = (
     const minefields = yield* contentArtifact.loadBattleMinefields();
     const tensionDrift = yield* contentArtifact.loadTensionDriftRules();
     const fleetMorale = yield* contentArtifact.loadFleetMoraleRules();
+    const fuelShortage = yield* contentArtifact.loadFuelShortageRules();
     const tradeProtection = yield* contentArtifact.loadTradeProtectionRules();
     const unrest = yield* contentArtifact.loadUnrestRules();
     const baseGrowth = yield* contentArtifact.loadBaseGrowthRules();
@@ -198,6 +199,7 @@ export const runTurnTransaction = (
         ...(minefields !== undefined ? { minefields } : {}),
         ...(tensionDrift !== undefined ? { tensionDrift } : {}),
         ...(fleetMorale !== undefined ? { fleetMorale, playerNationId: record.playerSlotId } : {}),
+        ...(fuelShortage !== undefined ? { fuelShortage } : {}),
         ...(tradeProtection !== undefined
           ? { tradeProtection, playerNationId: record.playerSlotId }
           : {}),

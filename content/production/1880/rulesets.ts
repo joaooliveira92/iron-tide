@@ -281,6 +281,32 @@ export default list(RulesetManifestSchema, [
         note: "PROVISIONAL. The manual names the two movers but gives no scale, magnitude, threshold for a long war or recovery rate. The meter runs 0 to 100 and starts full; all four values are Bluewave balance targets awaiting a sourcing pass. The meter has no downstream effect yet (#884).",
       },
     },
+    fuelShortage: {
+      sectionVersion: 1,
+      oilAccessNationIds: ["usa", "russia", "austria_hungary", "netherlands"],
+      baseBp: 100,
+      perWarMonthBp: 25,
+      maxNationBp: 4000,
+      blockadeMultiplierBp: 30000,
+      referenceDisplacementKg: 20000000,
+      mixedShareBp: 10000,
+      provenance: {
+        sourceStatus: "BALANCE_TARGET",
+        confidence: "LOW",
+        kind: "balance_adjustment",
+        sources: [
+          {
+            title: "Rule the Waves 3 manual",
+            author: "Naval War Simulations / Matrix Games",
+            year: 2023,
+            page: "77",
+            section:
+              "Nations without access to oil risk a fuel shortage in wartime; the risk grows with war duration and rises considerably when blockaded; larger ships are at greater risk; coal-fuelled ships are never affected",
+          },
+        ],
+        note: "PROVISIONAL (#1005, Discussion #1001 R11). The manual fixes only the structure, so every magnitude is a Bluewave balance target. oilAccessNationIds is an authored closed list of nations with domestic or colonial oil (USA, Russia, Austria-Hungary and the Netherlands with the East Indies), chosen over a nation content field to keep the snapshot and nation schema unchanged, alternative one list entry added or removed, or move the flag onto the country record. baseBp 100 is the monthly shortage chance for a nation at war with no oil before duration adds anything; perWarMonthBp 25 adds per month since the war began, alternative 10 or 50; maxNationBp 4000 caps it; blockadeMultiplierBp 30000 triples it while blockaded, alternative 20000 or 50000. A ship's own chance is the nation chance scaled by displacement over referenceDisplacementKg 20000 t, capped at 10000, so a destroyer is a small fraction and a battleship the full rate. mixedShareBp 10000 makes a mixed plant as exposed as an oil plant, i.e. not immune (the manual exempts only coal), alternative 5000 for half exposure or 0 to make mixed plants immune. A shortage ship has its ordered move cancelled and is excluded from battles that month. Coal plants never roll, so the 1880 start fleets are inert.",
+      },
+    },
     // The unrest consequences section (#996, ADR-0240). Every value is a Bluewave balance target: manual p.62 names the
     // drivers and brakes, strikes and revolution but gives no scale or thresholds. Removing this section leaves unrest inert.
     unrest: {
