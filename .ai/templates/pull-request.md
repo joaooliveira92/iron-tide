@@ -47,6 +47,6 @@ Tell reviewers where authoritative risk is concentrated.
 - [ ] Save/replay compatibility assessed
 - [ ] Cancellation and partial-output behavior tested
 - [ ] Security checks passed
-- [ ] Golden changes explained
+- [ ] Golden changes explained (old, new, cause; repin per [replay-corpus.md](../../docs/agents/replay-corpus.md))
 - [ ] No secrets or local artifacts committed
 - [ ] Agent did not self-merge

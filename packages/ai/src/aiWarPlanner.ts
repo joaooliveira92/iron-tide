@@ -9,7 +9,7 @@ import type { WarDeclarationRules } from "@bluewave/content-schema";
 import type { Diagnostic } from "@bluewave/diagnostics";
 import type { ExplanationTree } from "@bluewave/events";
 import type { AiCommandGenerator } from "./aiCommandGenerator.js";
-import { decideSubmarinePolicy } from "./submarinePostureBehaviour.js";
+import { decideSubmarinePostureAgainst, liveWarEnemiesOf } from "./submarinePostureBehaviour.js";
 import { decideTradeDuty } from "./tradeDutyBehaviour.js";
 import { decideWarDeclaration, decideWarSorties, fleetAreasOf } from "./warBehaviour.js";
 
@@ -90,9 +90,15 @@ export function planWar(
       submit(generator.buildSetTradeDutyCommand(nationId, duty.assign, "TRADE_PROTECTION"));
   }
   if (options.tradeProtection?.submarineThreat !== undefined) {
-    const posture = decideSubmarinePolicy(snapshot, nationId, enemyId, options.tradeProtection, {
-      engaged,
-    });
+    const enemies = new Set(liveWarEnemiesOf(snapshot, nationId));
+    if (engaged) enemies.add(enemyId);
+    const posture = decideSubmarinePostureAgainst(
+      snapshot,
+      nationId,
+      [...enemies],
+      enemyId,
+      options.tradeProtection,
+    );
     plan.explanations.push(posture.tree);
     if (posture.change) submit(generator.buildSetSubmarinePolicyCommand(nationId, posture.policy));
   }

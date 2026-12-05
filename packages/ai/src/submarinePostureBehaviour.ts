@@ -1,6 +1,7 @@
 import {
   countEnemySubmarines,
   countTradeProtectionShips,
+  isSubmarinePolicyAvailable,
   submarinePolicyOf,
   tradeDutyDesigns,
   tradeProtectionQuota,
@@ -11,6 +12,7 @@ import {
   type SubmarinePolicy,
   type TradeProtectionRules,
 } from "@bluewave/campaign";
+import { compareCodePoints } from "@bluewave/deterministic";
 import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
 
 export const AI_SUBMARINE_POSTURE_FORMULA = "ai_submarine_posture";
@@ -141,15 +143,6 @@ function verdict(
   return { policy: "PRIZE_RULES", reason: "DEFAULT_PRIZE_RULES" };
 }
 
-function isAuthored(
-  threat: TradeProtectionRules["submarineThreat"],
-  policy: SubmarinePolicy,
-): boolean {
-  if (policy === "UNRESTRICTED") return threat?.unrestricted !== undefined;
-  if (policy === "FLEET_SUPPORT") return threat?.fleetSupport !== undefined;
-  return threat?.unrestricted !== undefined || threat?.fleetSupport !== undefined;
-}
-
 export function decideSubmarinePolicy(
   snapshot: PostureSnapshot,
   nationId: string,
@@ -173,7 +166,7 @@ export function decideSubmarinePolicy(
       : gather(snapshot, nation, enemy, rules, context.engaged);
   const chosen = verdict(evidence, rules.submarineThreat !== undefined, current);
   const { policy, reason } =
-    chosen.policy === current || isAuthored(rules.submarineThreat, chosen.policy)
+    chosen.policy === current || isSubmarinePolicyAvailable(rules.submarineThreat, chosen.policy)
       ? chosen
       : { policy: current, reason: "POLICY_NOT_AUTHORED" as const };
   const tree = new ExplanationBuilder(AI_SUBMARINE_POSTURE_FORMULA, AI_SUBMARINE_POSTURE_VERSION)
@@ -202,4 +195,43 @@ export function decideSubmarinePolicy(
     )
     .build();
   return { policy, current, change: policy !== current, reason, tree };
+}
+
+const POSTURE_RANK: Readonly<Record<SubmarinePolicy, number>> = {
+  PRIZE_RULES: 0,
+  FLEET_SUPPORT: 1,
+  UNRESTRICTED: 2,
+};
+
+export function liveWarEnemiesOf(
+  snapshot: Pick<CampaignSnapshot, "wars">,
+  nationId: string,
+): readonly string[] {
+  const enemies = new Set<string>();
+  for (const war of snapshot.wars.wars) {
+    if (war.status !== "ACTIVE" && war.status !== "DECLARED_NOT_ACTIVE") continue;
+    if (war.attackerId === nationId) enemies.add(war.defenderId);
+    else if (war.defenderId === nationId) enemies.add(war.attackerId);
+  }
+  return [...enemies].sort(compareCodePoints);
+}
+
+export function decideSubmarinePostureAgainst(
+  snapshot: PostureSnapshot,
+  nationId: string,
+  enemyIds: readonly string[],
+  fallbackEnemyId: string,
+  rules: TradeProtectionRules,
+): SubmarinePostureDecision {
+  if (enemyIds.length === 0) {
+    return decideSubmarinePolicy(snapshot, nationId, fallbackEnemyId, rules, { engaged: false });
+  }
+  let best: SubmarinePostureDecision | undefined;
+  for (const enemyId of [...enemyIds].sort(compareCodePoints)) {
+    const decision = decideSubmarinePolicy(snapshot, nationId, enemyId, rules, { engaged: true });
+    if (best === undefined || POSTURE_RANK[decision.policy] > POSTURE_RANK[best.policy]) {
+      best = decision;
+    }
+  }
+  return best!;
 }
