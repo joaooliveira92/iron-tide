@@ -5,7 +5,7 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | Status | Rows |
 | --- | --- |
 | reachable | 45 |
-| dormant-by-decision | 17 |
+| dormant-by-decision | 18 |
 | internal | 18 |
 
 ## Reachable
@@ -64,6 +64,7 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | --- | --- | --- |
 | construction-events | Learn why a build slipped or cost more | #584 |
 | event-answer-unrest | See unrest rise or fall after a crisis answer | #427 |
+| fuel-shortage | See a fuel shortage cancel a move or keep a ship out of battle | #1216 |
 | invasion-target | Select or cancel an invasion target within range | #1003 |
 | invasion-range | See how far an invasion can reach and what changes it | #1003 |
 | division-battle-experience | Divisions gain experience from the battles they fight | #276 |

@@ -60,6 +60,7 @@ export class MonthExecutor {
       eventLedger,
       randomLedger,
       financialLedger,
+      aiExplanations: [],
       lifecycle: this.lifecycle,
       collector,
       options,
@@ -117,6 +118,9 @@ export class MonthExecutor {
       eventLedger: state.eventLedger,
       randomLedger: state.randomLedger,
       financialLedger: state.financialLedger,
+      ...(state.aiExplanations === undefined || state.aiExplanations.length === 0
+        ? {}
+        : { aiExplanations: state.aiExplanations }),
       success,
       outcome: suspended !== undefined ? "suspended" : "completed",
       ...(suspended !== undefined ? { suspended } : {}),

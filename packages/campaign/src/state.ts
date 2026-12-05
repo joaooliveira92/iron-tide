@@ -51,6 +51,7 @@ export interface Ship {
   availability?: ShipAvailability;
   availabilityProjectId?: string;
   internment?: ShipInternment;
+  fuelShortage?: true;
 }
 
 export interface OverBaseFlag {
@@ -107,6 +108,7 @@ export interface CompiledDesignVersion {
   sourceDraft?: Readonly<Record<string, unknown>>;
   colonialServiceFitted?: true;
   crampedAccommodation?: true;
+  fuelType?: "OIL" | "MIXED";
   shortRange?: true;
   constructionCostUnits?: SafeInt;
   constructionPlan?: ConstructionPlanRecord;

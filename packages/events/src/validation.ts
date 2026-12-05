@@ -305,6 +305,17 @@ export const MerchantLossSufferedSchema = Schema.Struct({
   poolAfter: basisPoints,
 });
 
+export const FuelShortageSufferedSchema = Schema.Struct({
+  kind: Schema.Literal("FuelShortageSuffered"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  warMonths: nonNegativeSafeInt,
+  blockaded: Schema.Boolean,
+  nationBp: basisPoints,
+  affectedShipIds: Schema.Array(nonEmptyString),
+  cancelledMoveFleetIds: Schema.Array(nonEmptyString),
+});
+
 export const RaiderEngagedSchema = Schema.Struct({
   kind: Schema.Literal("RaiderEngaged"),
   nationId: nonEmptyString,
@@ -448,6 +459,7 @@ export const DomainEventBodySchema = Schema.Union([
   ExerciseTensionRaisedSchema,
   TradeProtectionAssessedSchema,
   MerchantLossSufferedSchema,
+  FuelShortageSufferedSchema,
   RaiderEngagedSchema,
   RaiderInternedSchema,
   RaiderReleasedSchema,
@@ -490,6 +502,7 @@ const eventKindList = [
   "ExerciseTensionRaised",
   "TradeProtectionAssessed",
   "MerchantLossSuffered",
+  "FuelShortageSuffered",
   "RaiderEngaged",
   "RaiderInterned",
   "RaiderReleased",
@@ -545,6 +558,7 @@ export type FleetExerciseCompleted = Schema.Schema.Type<typeof FleetExerciseComp
 export type ExerciseTensionRaised = Schema.Schema.Type<typeof ExerciseTensionRaisedSchema>;
 export type TradeProtectionAssessed = Schema.Schema.Type<typeof TradeProtectionAssessedSchema>;
 export type MerchantLossSuffered = Schema.Schema.Type<typeof MerchantLossSufferedSchema>;
+export type FuelShortageSuffered = Schema.Schema.Type<typeof FuelShortageSufferedSchema>;
 export type RaiderEngaged = Schema.Schema.Type<typeof RaiderEngagedSchema>;
 export type RaiderInterned = Schema.Schema.Type<typeof RaiderInternedSchema>;
 export type RaiderReleased = Schema.Schema.Type<typeof RaiderReleasedSchema>;

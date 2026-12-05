@@ -721,6 +721,7 @@ describe("Full-slice integration", () => {
       "appropriation",
       "battle_generation",
       "battle_resolution",
+      "fleet_movement",
       "resolve_aircraft_development",
       "resolve_carrier_operations",
       "resolve_diplomacy",
@@ -734,9 +735,7 @@ describe("Full-slice integration", () => {
     expect(openingPhase.permissions.rng).toBe(false);
     expect(openingPhase.permissions.writes).toEqual([]);
 
-    const commandCollectPhase = monthPipeline.nodes.find(
-      (node) => node.id === "command_collection",
-    )!;
+    const commandCollectPhase = monthPipeline.nodes.find((n) => n.id === "command_collection")!;
     expect(commandCollectPhase.permissions.rng).toBe(false);
   });
 

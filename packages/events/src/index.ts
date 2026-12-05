@@ -25,6 +25,7 @@ export type {
   ForeignStationNoRoute,
   ForeignStationShipMoved,
   MerchantLossSuffered,
+  FuelShortageSuffered,
   RaiderEngaged,
   RaiderInterned,
   RaiderReleased,

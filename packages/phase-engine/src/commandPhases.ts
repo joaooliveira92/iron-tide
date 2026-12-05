@@ -429,7 +429,7 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           .fieldPriorities,
       };
     }
-    const { commands, diagnostics } = aiExecutor.run(
+    const { commands, diagnostics, explanations } = aiExecutor.run(
       slot,
       ctx.snapshot.current,
       aiEngine,
@@ -443,6 +443,9 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
         stage: diagnostic.stage ?? "ai_planning",
         entityId: diagnostic.entityId,
       });
+    }
+    for (const tree of explanations) {
+      ctx.aiExplanations?.push({ nationId, campaignMonth, tree });
     }
     for (const cmd of commands) {
       const body = cmd["body"];

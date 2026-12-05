@@ -1,4 +1,8 @@
-import { submarinePolicyOf, type CampaignSnapshot } from "@bluewave/campaign";
+import {
+  SUBMARINE_POLICY_DORMANT,
+  submarinePolicyOf,
+  type CampaignSnapshot,
+} from "@bluewave/campaign";
 import type { WarDeclarationRules } from "@bluewave/content-schema";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -72,10 +76,61 @@ describe("#1192: the AI's submarine posture reaches the campaign snapshot", () =
     expect(result.collector.errors).toEqual([]);
   });
 
+  it("raises no dormant-policy error when the AI's preferred block is not authored (#1209)", () => {
+    const { unrestricted: _dropped, ...threat } = SUBMARINE_RULES.submarineThreat!;
+    const fleetOnly: typeof TRADE_RULES = {
+      ...SUBMARINE_RULES,
+      submarineThreat: { ...threat, fleetSupport: { chanceMultiplierBp: 4000 } },
+    };
+    const collector = new DiagnosticCollector();
+    const result = new MonthExecutor().execute(
+      scenario(1),
+      [],
+      "ai-submarine-posture",
+      collector,
+      undefined,
+      { playerNationId: "GBR", tradeProtection: fleetOnly, warDeclaration: WAR_RULES },
+    );
+    expect(fraPolicy(result.finalSnapshot)).toBe("PRIZE_RULES");
+    expect(collector.all.map((d) => d.code)).not.toContain(SUBMARINE_POLICY_DORMANT);
+    expect(collector.errors).toEqual([]);
+  });
+
   it("leaves the policy unchanged when the AI has no submarine", () => {
     const result = run(scenario(0));
     expect(fraPolicy(result.finalSnapshot)).toBe("PRIZE_RULES");
     expect(result.collector.errors).toEqual([]);
+  });
+
+  it("surfaces the posture explanation tree on the month result (#1209)", () => {
+    const result = run(scenario(1));
+    expect(result.aiExplanations).toHaveLength(1);
+    const [record] = result.aiExplanations ?? [];
+    expect(record?.nationId).toBe("FRA");
+    expect(record?.campaignMonth).toBe("1880-06");
+    expect(record?.tree.formulaId).toBe("ai_submarine_posture");
+    expect(record?.tree.inputs["reason"]).toBe("ENEMY_COMMERCE_EXPOSED");
+  });
+
+  it("keeps the explanations out of the event ledger and the snapshot (#1209)", () => {
+    const withTree = run(scenario(1));
+    const events = withTree.eventLedger.all.map((event) => event.eventType);
+    expect(events.some((type) => type.includes("Posture") || type.includes("Explanation"))).toBe(
+      false,
+    );
+  });
+
+  it("reports no explanations when the AI has no posture to decide (#1209)", () => {
+    const collector = new DiagnosticCollector();
+    const result = new MonthExecutor().execute(
+      scenario(1),
+      [],
+      "ai-submarine-posture",
+      collector,
+      undefined,
+      { playerNationId: "GBR", tradeProtection: TRADE_RULES, warDeclaration: WAR_RULES },
+    );
+    expect(result.aiExplanations ?? []).toEqual([]);
   });
 
   it("is identical across two runs of the same seed", () => {

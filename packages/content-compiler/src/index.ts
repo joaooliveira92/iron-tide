@@ -140,6 +140,7 @@ export {
 export { safePath } from "./safePath.js";
 export { battleOffersFromRulesets } from "./battleOfferRules.js";
 export { fleetMoraleFromRulesets } from "./fleetMoraleRules.js";
+export { fuelShortageFromRulesets } from "./fuelShortageRules.js";
 export { tradeProtectionFromRulesets } from "./tradeProtectionRules.js";
 export { unrestFromRulesets } from "./unrestRules.js";
 export { baseGrowthFromRulesets } from "./baseGrowthRules.js";

@@ -5,7 +5,11 @@ import {
   submarinePolicyOf,
   type SubmarinePolicy,
 } from "../src/submarinePolicy.js";
-import { submarineAttackChanceBp, type SubmarineThreatRules } from "../src/submarineThreat.js";
+import {
+  isSubmarinePolicyAvailable,
+  submarineAttackChanceBp,
+  type SubmarineThreatRules,
+} from "../src/submarineThreat.js";
 
 const base: SubmarineThreatRules = {
   hullType: "submarine",
@@ -31,6 +35,33 @@ describe("submarine policy", () => {
     expect(submarinePolicyOf({})).toBe("PRIZE_RULES");
     expect(submarinePolicyOf({ submarinePolicy: "UNRESTRICTED" })).toBe("UNRESTRICTED");
     expect(submarinePolicyOf({ submarinePolicy: "FLEET_SUPPORT" })).toBe("FLEET_SUPPORT");
+  });
+});
+
+describe("submarine policy availability", () => {
+  const onlyUnrestricted: SubmarineThreatRules = { ...base, unrestricted };
+  const onlyFleet: SubmarineThreatRules = {
+    ...base,
+    fleetSupport: { chanceMultiplierBp: 4000 },
+  };
+
+  it("is unavailable for every policy when no threat rules exist", () => {
+    for (const policy of SUBMARINE_POLICIES) {
+      expect(isSubmarinePolicyAvailable(undefined, policy)).toBe(false);
+    }
+  });
+
+  it("requires the matching block for the escalated policies", () => {
+    expect(isSubmarinePolicyAvailable(onlyUnrestricted, "UNRESTRICTED")).toBe(true);
+    expect(isSubmarinePolicyAvailable(onlyUnrestricted, "FLEET_SUPPORT")).toBe(false);
+    expect(isSubmarinePolicyAvailable(onlyFleet, "FLEET_SUPPORT")).toBe(true);
+    expect(isSubmarinePolicyAvailable(onlyFleet, "UNRESTRICTED")).toBe(false);
+  });
+
+  it("offers prize rules once either block is authored and not before", () => {
+    expect(isSubmarinePolicyAvailable(base, "PRIZE_RULES")).toBe(false);
+    expect(isSubmarinePolicyAvailable(onlyUnrestricted, "PRIZE_RULES")).toBe(true);
+    expect(isSubmarinePolicyAvailable(onlyFleet, "PRIZE_RULES")).toBe(true);
   });
 });
 

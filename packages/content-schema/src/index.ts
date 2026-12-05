@@ -304,6 +304,8 @@ export {
 } from "./trade-protection-rules.js";
 export type { FleetMoraleRules, FleetMoraleRulesDecoded } from "./fleet-morale-rules.js";
 export { decodeFleetMoraleRules, FleetMoraleRulesSchema } from "./fleet-morale-rules.js";
+export type { FuelShortageRules, FuelShortageRulesDecoded } from "./fuel-shortage-rules.js";
+export { decodeFuelShortageRules, FuelShortageRulesSchema } from "./fuel-shortage-rules.js";
 export type { BaseGrowthRules, BaseGrowthRulesDecoded } from "./base-growth-rules.js";
 export { BaseGrowthRulesSchema, decodeBaseGrowthRules } from "./base-growth-rules.js";
 export type {

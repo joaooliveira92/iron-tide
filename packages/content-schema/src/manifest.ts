@@ -25,6 +25,7 @@ export const RulesetManifestSchema = Schema.Struct({
   terrain: Schema.optional(Schema.Unknown),
   tensionDrift: Schema.optional(Schema.Unknown),
   fleetMorale: Schema.optional(Schema.Unknown),
+  fuelShortage: Schema.optional(Schema.Unknown),
   tradeProtection: Schema.optional(Schema.Unknown),
   unrest: Schema.optional(Schema.Unknown),
   baseGrowth: Schema.optional(Schema.Unknown),

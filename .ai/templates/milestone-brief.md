@@ -34,7 +34,7 @@ List exact behavioral, invalid-input, invariant, property, metamorphic, save/loa
 
 ## Determinism proof
 
-List authoritative hashes and repetitions that must match.
+List authoritative hashes and repetitions that must match. Moves are repinned per [replay-corpus.md](../../docs/agents/replay-corpus.md).
 
 ## Compatibility and versions
 

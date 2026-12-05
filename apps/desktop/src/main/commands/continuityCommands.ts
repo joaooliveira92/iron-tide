@@ -356,6 +356,8 @@ export const replayCampaignProgram: CommandHandler<"replayCampaign"> = withPacka
           input === null ? undefined : yield* contentArtifact.loadTensionDriftRules();
         const fleetMorale =
           input === null ? undefined : yield* contentArtifact.loadFleetMoraleRules();
+        const fuelShortage =
+          input === null ? undefined : yield* contentArtifact.loadFuelShortageRules();
         const tradeProtection =
           input === null ? undefined : yield* contentArtifact.loadTradeProtectionRules();
         const unrest = input === null ? undefined : yield* contentArtifact.loadUnrestRules();
@@ -390,6 +392,7 @@ export const replayCampaignProgram: CommandHandler<"replayCampaign"> = withPacka
                 ...(fleetMorale !== undefined
                   ? { fleetMorale, playerNationId: metadata.playerSlotId }
                   : {}),
+                ...(fuelShortage !== undefined ? { fuelShortage } : {}),
                 ...(tradeProtection !== undefined
                   ? { tradeProtection, playerNationId: metadata.playerSlotId }
                   : {}),

@@ -21,6 +21,15 @@ export interface SubmarineThreatRules {
   readonly warshipAttack?: WarshipAttackRules | undefined;
 }
 
+export function isSubmarinePolicyAvailable(
+  threat: Pick<SubmarineThreatRules, "unrestricted" | "fleetSupport"> | undefined,
+  policy: SubmarinePolicy,
+): boolean {
+  if (policy === "UNRESTRICTED") return threat?.unrestricted !== undefined;
+  if (policy === "FLEET_SUPPORT") return threat?.fleetSupport !== undefined;
+  return threat?.unrestricted !== undefined || threat?.fleetSupport !== undefined;
+}
+
 export interface QShipLossRules {
   readonly sunkBp: number;
   readonly revealedBp: number;

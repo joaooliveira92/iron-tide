@@ -28,3 +28,15 @@ Replay files are format version 3: one top-level key per line and one month per 
 New scenarios go in `scenarios.ts` with a one-line `purpose`; a new replay needs no approval. `pnpm replay:coverage` lists uncovered subsystems.
 
 Fuzz cases (`FUZZ_CASES`, pinned in `golden/replay-fuzz.json`) run on three OSes; reproduce a failure with `pnpm replay:fuzz run <seed> <months>`. Only `pnpm replay:fuzz record` (local, refused under CI) rewrites the pin; approvals do not cover it. Generated plans: ADR-0280.
+
+## Non-corpus hash pins
+
+A content change can move these pins without moving a replay, and approvals do not cover them. Repin as shown, and state old, new and cause in the PR body.
+
+| Pin | Where | Repin |
+| --- | --- | --- |
+| Fuzz digests in `golden/replay-fuzz.json` | fuzz cases | `pnpm replay:fuzz record` (local) |
+| `bodyHash`, `bodyLength`, `rawHash` of the first commit in `session-nobattle` | `apps/desktop/src/main/commands/commitMonth.test.ts` | by hand |
+| `envelopeHash` over `content/production/1880/pack.json` | `packages/content-compiler/test/terrainProduction.test.ts` | by hand |
+
+Not pins: `content-lock.json` holds only the version and algorithm on `dev` (`scripts/verify-content-lock.mjs`); `AIR_DEFENSE_CONTRACTS_GOLDEN_HASH` hashes code constants. No gate lists every literal pin. Find others with `git grep -nE '"[0-9a-f]{64}"' -- '*.test.ts' ':!vendor' ':!repos'`.

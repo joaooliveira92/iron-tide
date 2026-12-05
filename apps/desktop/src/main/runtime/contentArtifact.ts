@@ -2,6 +2,7 @@ import type {
   BattleOfferRules,
   FleetManagementRules,
   FleetMoraleRules,
+  FuelShortageRules,
   GunneryRules,
   MissilesRules,
   PeaceBehaviourRules,
@@ -43,6 +44,7 @@ import {
   type ConstructionEventRules,
   loadEventContent,
   loadFleetMoraleRules,
+  loadFuelShortageRules,
   loadUnrestRules,
   loadBaseGrowthRules,
   loadResearchReturnsRules,
@@ -98,6 +100,10 @@ export class ContentArtifact extends Context.Service<
       CommandFailed
     >;
     readonly loadFleetMoraleRules: () => Effect.Effect<FleetMoraleRules | undefined, CommandFailed>;
+    readonly loadFuelShortageRules: () => Effect.Effect<
+      FuelShortageRules | undefined,
+      CommandFailed
+    >;
     readonly loadTradeProtectionRules: () => Effect.Effect<
       TradeProtectionRules | undefined,
       CommandFailed
@@ -187,6 +193,8 @@ export function contentArtifactLayer(
       Effect.try({ try: () => loadBattleMinefields(), catch: contentUnavailable }),
     loadFleetMoraleRules: () =>
       Effect.try({ try: () => loadFleetMoraleRules(), catch: contentUnavailable }),
+    loadFuelShortageRules: () =>
+      Effect.try({ try: () => loadFuelShortageRules(), catch: contentUnavailable }),
     loadTradeProtectionRules: () =>
       Effect.try({ try: () => loadTradeProtectionRules(), catch: contentUnavailable }),
     loadUnrestRules: () => Effect.try({ try: () => loadUnrestRules(), catch: contentUnavailable }),
