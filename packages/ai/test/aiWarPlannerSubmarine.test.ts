@@ -67,7 +67,7 @@ const snapshot = {
 
 function withWars(
   wars: readonly { status: string; attackerId: string; defenderId: string }[],
-  extraNations: readonly [string, unknown][] = [],
+  extraNations: readonly (readonly [string, unknown])[] = [],
 ): CampaignSnapshot {
   return {
     ...snapshot,
