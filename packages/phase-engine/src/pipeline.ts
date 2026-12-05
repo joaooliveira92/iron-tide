@@ -37,7 +37,7 @@ import type {
 import type { ShipBuildingContent } from "@bluewave/ship-design";
 import type { FinancialLedger } from "./financial-ledger.js";
 import type { InterruptionChannel, InterruptionState } from "./interruption.js";
-import type { StrategicWeatherPhaseOptions } from "./monthContext.js";
+import type { AiExplanationRecord, StrategicWeatherPhaseOptions } from "./monthContext.js";
 
 export const PHASE_ACCESS_DENIED = "PHASE_ACCESS_DENIED" as const;
 
@@ -110,6 +110,7 @@ export interface MonthRunState {
   readonly eventLedger: EventLedger;
   readonly randomLedger: RandomLedger;
   readonly financialLedger: FinancialLedger;
+  readonly aiExplanations?: AiExplanationRecord[];
   readonly lifecycle: CommandLifecycle;
   readonly collector: DiagnosticCollector;
   readonly options?: StrategicWeatherPhaseOptions;

@@ -6,6 +6,7 @@ import type {
   CommandLifecycle,
 } from "@bluewave/commands";
 import type { Diagnostic } from "@bluewave/diagnostics";
+import type { ExplanationTree } from "@bluewave/events";
 import type { RandomEngine } from "@bluewave/random";
 import { AiPlanner } from "./aiPlanner.js";
 import type { AiWarOptions } from "./aiWarPlanner.js";
@@ -13,6 +14,7 @@ import type { AiWarOptions } from "./aiWarPlanner.js";
 export interface AiExecutionResult {
   readonly commands: readonly CommandEnvelope<CommandBody>[];
   readonly diagnostics: readonly Diagnostic[];
+  readonly explanations: readonly ExplanationTree[];
 }
 
 export class AiPhaseExecutor {
@@ -45,6 +47,7 @@ export class AiPhaseExecutor {
       return {
         commands: Object.freeze([...result.accepted]),
         diagnostics: Object.freeze([...result.diagnostics]),
+        explanations: Object.freeze([...(result.explanations ?? [])]),
       };
     } catch (e) {
       const diag: Diagnostic = {
@@ -54,7 +57,7 @@ export class AiPhaseExecutor {
         message: `AiPhaseExecutor crashed: ${e instanceof Error ? e.message : String(e)}`,
         entityId: (slot as { nationId?: string }).nationId ?? "unknown",
       };
-      return { commands: [], diagnostics: [diag] };
+      return { commands: [], diagnostics: [diag], explanations: [] };
     }
   }
 }
