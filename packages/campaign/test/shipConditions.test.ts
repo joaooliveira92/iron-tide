@@ -103,6 +103,11 @@ const ROWS: readonly Row[] = [
     expected: ["UnderStrength", "Detached", "Damaged", "OutOfAction"],
   },
   {
+    name: "a fuel shortage marker is a condition",
+    ship: ship({ fuelShortage: true }),
+    expected: ["FuelShortage"],
+  },
+  {
     name: "a hull under construction has no conditions",
     ship: ship({
       isUnderConstruction: true,
