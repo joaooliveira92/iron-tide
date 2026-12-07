@@ -2,6 +2,7 @@ import {
   tradeDutyDesigns,
   type CampaignSnapshot,
   type NationState,
+  type FuelShortageRules,
   type TradeProtectionRules,
 } from "@bluewave/campaign";
 import type { RandomDecision } from "@bluewave/random";
@@ -27,6 +28,7 @@ import type {
   MonthlyReportUnrestChange,
   MonthlyReportUnrestConsequence,
 } from "../../../shared/reports-contract.js";
+import { fuelShortageFromEvents } from "./fuelShortageReport.js";
 import { neutralWarsFromEvents } from "./neutralWarReport.js";
 import { foreignRevolutionsFromEvents } from "./revolutionReport.js";
 import { submarineTradeExplanation } from "./submarineTradeReport.js";
@@ -237,6 +239,7 @@ export interface MonthlyReportEntryInput {
   readonly ledgerEntries: readonly LedgerTransaction[];
   readonly domainEvents: readonly DomainEventEnvelope[];
   readonly tradeProtectionRules?: TradeProtectionRules | undefined;
+  readonly fuelShortageRules?: FuelShortageRules | undefined;
   readonly randomDecisions: readonly RandomDecision[];
 }
 
@@ -280,6 +283,14 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
     tradeFromEvents === undefined || submarineExplanation === undefined
       ? tradeFromEvents
       : { ...tradeFromEvents, submarineExplanation };
+  const fuelShortage = fuelShortageFromEvents({
+    events: input.domainEvents,
+    playerNationId,
+    rules: input.fuelShortageRules,
+    fleets: playerNationAfter.fleets,
+    designs: postSnapshot.designs,
+    shipName: shipNameLookup(playerNationBefore, playerNationAfter),
+  });
   const unrest = unrestFromEvents(input.domainEvents, playerNationId);
   const foreignRevolutions = foreignRevolutionsFromEvents(input.domainEvents, playerNationId);
   const neutralWars = neutralWarsFromEvents(input.domainEvents, playerNationId);
@@ -341,6 +352,7 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
     ...(presence === undefined ? {} : { presence }),
     ...(fleetExercise === undefined ? {} : { fleetExercise }),
     ...(tradeProtection === undefined ? {} : { tradeProtection }),
+    ...(fuelShortage === undefined ? {} : { fuelShortage }),
     ...(unrest === undefined ? {} : { unrest }),
     ...(foreignRevolutions.length === 0 ? {} : { foreignRevolutions }),
     ...(neutralWars.length === 0 ? {} : { neutralWars }),

@@ -230,6 +230,17 @@ const MonthlyReportEntrySchema = Schema.Struct({
   presence: Schema.optional(MonthlyReportPresenceSchema),
   fleetExercise: Schema.optional(MonthlyReportFleetExerciseSchema),
   tradeProtection: Schema.optional(MonthlyReportTradeProtectionSchema),
+  fuelShortage: Schema.optional(
+    Schema.Struct({
+      month: nonEmptyString,
+      warMonths: nonNegativeInt,
+      blockaded: Schema.Boolean,
+      nationBp: nonNegativeInt,
+      affectedShips: Schema.Array(Schema.Struct({ shipId: nonEmptyString, name: nonEmptyString })),
+      cancelledMoveFleetIds: Schema.Array(nonEmptyString),
+      explanation: Schema.optional(ExplanationTreeSchema),
+    }),
+  ),
   unrest: Schema.optional(MonthlyReportUnrestSchema),
   foreignRevolutions: Schema.optional(
     Schema.Array(

@@ -2,6 +2,7 @@ import type { MonthlyReportEntry } from "../../../../shared/reports-contract.js"
 import { monthLabel } from "../month-report-format.js";
 import { NarrativeMonthSummary } from "../NarrativeMonthSummary.js";
 import { MonthReportExerciseSection } from "./MonthReportExerciseSection.js";
+import { MonthReportFuelSection } from "./MonthReportFuelSection.js";
 import { MonthReportPresenceSection } from "./MonthReportPresenceSection.js";
 import { MonthReportRevolutionSection } from "./MonthReportRevolutionSection.js";
 import { MonthReportTradeSection } from "./MonthReportTradeSection.js";
@@ -30,6 +31,9 @@ export function MonthlyReportView({
           {...(report.tradeProtection === undefined ? {} : { trade: report.tradeProtection })}
           {...(report.neutralWars === undefined ? {} : { neutralWars: report.neutralWars })}
         />
+      )}
+      {report.fuelShortage === undefined ? null : (
+        <MonthReportFuelSection fuel={report.fuelShortage} />
       )}
       {report.foreignRevolutions === undefined || report.foreignRevolutions.length === 0 ? null : (
         <MonthReportRevolutionSection revolutions={report.foreignRevolutions} />

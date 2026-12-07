@@ -9,6 +9,7 @@ import { FLEET_TRADE_MESSAGES } from "../lib/fleet-trade-messages.js";
 import { PRESENCE_WARNING_MESSAGES } from "../lib/presence-warning-messages.js";
 import { RESEARCH_RETURNS_MESSAGES } from "../lib/research-returns-messages.js";
 import { REVOLUTION_REPORT_MESSAGES } from "../lib/revolution-report-messages.js";
+import { FUEL_REPORT_MESSAGES } from "../lib/fuel-report-messages.js";
 import { TRADE_REPORT_MESSAGES } from "../lib/trade-report-messages.js";
 
 const AUTHORED_MESSAGES: Readonly<Record<string, string | undefined>> = {
@@ -19,6 +20,7 @@ const AUTHORED_MESSAGES: Readonly<Record<string, string | undefined>> = {
   ...FLEET_TRADE_MESSAGES,
   ...PRESENCE_WARNING_MESSAGES,
   ...TRADE_REPORT_MESSAGES,
+  ...FUEL_REPORT_MESSAGES,
   ...REVOLUTION_REPORT_MESSAGES,
   ...DIPLOMACY_PEACE_MESSAGES,
   ...ECONOMY_MODIFIER_MESSAGES,
