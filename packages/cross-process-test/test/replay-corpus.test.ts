@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 
 import { CommandLedger } from "@bluewave/commands";
+import { SafeInt } from "@bluewave/contracts";
 import { ReplayVerifier, type MonthResult } from "@bluewave/phase-engine";
 import { Result } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -307,7 +308,7 @@ describe("replay corpus pinned probe mutations", () => {
   });
 
   it("records no content hash in the current format", () => {
-    expect(JSON.parse(recorded)).toMatchObject({ formatVersion: 3 });
+    expect(JSON.parse(recorded)).toMatchObject({ formatVersion: 4 });
     expect(JSON.parse(recorded)).not.toHaveProperty("contentHash");
     const decoded = decodeReplayFile(
       tamper(recorded, (f) => {
@@ -333,6 +334,32 @@ describe("replay corpus pinned probe mutations", () => {
     );
     expect(outcome).toMatchObject({ ok: false, divergence: { month: 0, where: "content" } });
     if (!outcome.ok) expect(outcome.divergence.actual).not.toBe(outcome.divergence.expected);
+  });
+
+  function withExtraTechnology(snapshot: CampaignSnapshot): CampaignSnapshot {
+    const [first] = snapshot.world.technologies ?? [];
+    const added = { ...first!, techId: "TECH_ISSUE_993_LATE", cost: SafeInt(500) };
+    return {
+      ...snapshot,
+      world: { ...snapshot.world, technologies: [...(snapshot.world.technologies ?? []), added] },
+    };
+  }
+
+  it("passes a technology added to the static catalogue", () => {
+    const result = verifyReplay(recorded, { initial: withExtraTechnology });
+    if (Result.isFailure(result)) throw new Error(result.failure.message);
+    expect(result.success).toMatchObject({ ok: true });
+  });
+
+  it("fails when engine output mutates the catalogue", () => {
+    const result = verifyReplay(recorded, {
+      perturb: { month: 1, closing: (snapshot) => withExtraTechnology(snapshot) },
+    });
+    if (Result.isFailure(result)) throw new Error(result.failure.message);
+    expect(result.success).toMatchObject({
+      ok: false,
+      divergence: { month: 1, where: "catalogue" },
+    });
   });
 
   it("detects a changed initial snapshot at the initial check", () => {

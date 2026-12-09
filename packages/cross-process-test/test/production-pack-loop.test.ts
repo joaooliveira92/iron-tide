@@ -11,7 +11,7 @@ import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { CampaignCompiler } from "@bluewave/campaign/compiler";
 import type { CampaignState, CampaignSnapshot } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, unifiedSnapshotHash } from "@bluewave/campaign";
 import type { CommandEnvelope, BudgetProjectCommand } from "@bluewave/commands";
 import { CURRENT_COMPATIBILITY_VERSION, SaveStore } from "@bluewave/persistence";
 import { MonthExecutor, ReplayVerifier } from "@bluewave/phase-engine";
@@ -84,7 +84,7 @@ describe("production pack (content/production/1880) full loop", () => {
     expect(snapshot.nations.size).toBe(14);
 
     const executor = new MonthExecutor();
-    const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+    const snapshotHash = snapshotConcurrencyToken(snapshot);
     const cmd = makeBudgetCommand(snapshotHash, "uk", "con_gbr_inflexible", SafeInt(50));
     const collector = new DiagnosticCollector();
     const monthResult = executor.execute(snapshot, [cmd], "production-pack-loop-seed", collector);
