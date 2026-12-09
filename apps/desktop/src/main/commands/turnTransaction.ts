@@ -372,6 +372,7 @@ export const runTurnTransaction = (
           ledgerEntries,
           domainEvents: result.eventLedger.all,
           tradeProtectionRules: tradeProtection,
+          fuelShortageRules: fuelShortage,
           randomDecisions: result.randomLedger.all,
         });
         const existing = yield* reports.load(record.saveDir);

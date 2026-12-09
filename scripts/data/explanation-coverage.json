@@ -231,6 +231,19 @@
     },
     {
       "file": "apps/desktop/src/shared/reports-contract.ts",
+      "type": "MonthlyReportFuelShortage",
+      "area": "reports",
+      "issue": "#1216",
+      "covered": {
+        "explanation": "fuel_shortage"
+      },
+      "exempt": {
+        "warMonths": "Event fact recorded by FuelShortageSuffered; it is an input of the explanation tree.",
+        "nationBp": "Event fact recorded by FuelShortageSuffered; the explanation tree reproduces it and is omitted when it differs."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/reports-contract.ts",
       "type": "MonthlyReportFleetExercise",
       "area": "fleet",
       "issue": "#586",
