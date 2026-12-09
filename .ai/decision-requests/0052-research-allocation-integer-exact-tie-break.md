@@ -27,7 +27,7 @@ Whichever tie-break is chosen decides which research field gains a point when re
 - Advantages: order-independent and exact; matches the other allocator's shape.
 - Risks: goldens and replay corpus move.
 - Compatibility impact: replays recorded before the change no longer verify; compatibility version bump per the save policy.
-- Migration impact: re-pin goldens per `docs/agents/golden-repinning.md`, re-record the 13 replays.
+- Migration impact: re-pin goldens per `docs/agents/replay-corpus.md`, re-record the 13 replays.
 - Scope and effort: small code, large verification.
 
 ### Option B: BigInt largest remainder, tie-break by authored field order

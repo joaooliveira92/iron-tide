@@ -31,6 +31,7 @@ import type {
   TensionDriftRules,
   TradeProtectionRules,
   WarDeclarationRules,
+  AiPostureRules,
   UnrestRules,
   EventResolutionRules,
   GameEvent,
@@ -95,6 +96,7 @@ export interface MonthExecutorEngineOptions {
   readonly colonyIncome?: ColonyIncomeRules;
   readonly peaceBehaviour?: PeaceBehaviourRules;
   readonly warDeclaration?: WarDeclarationRules;
+  readonly aiPosture?: AiPostureRules;
   readonly invasion?: InvasionRules;
   readonly events?: EventEngineContent;
   readonly constructionEvents?: readonly ConstructionEvent[];

@@ -6,6 +6,7 @@ import type {
   CommandLifecycle,
 } from "@bluewave/commands";
 import {
+  type AiPostureRules,
   CANONICAL_RESEARCH_FIELD_IDS,
   MAX_HIGH_PRIORITY_FIELDS,
   RESEARCH_FIELD_PRIORITY_WEIGHTS,
@@ -24,9 +25,12 @@ import {
 import { type AiWarOptions, planWar } from "./aiWarPlanner.js";
 import {
   applyResearchFocus,
+  explainBudgetChoice,
+  explainResearchChoice,
   prefersShipProjects,
   researchFocusFields,
   rivalOf,
+  shipPreferringTraitsOf,
 } from "./aiPosture.js";
 import { AiError } from "./errors.js";
 
@@ -69,6 +73,7 @@ export class AiPlanner {
     idempotencyMap: CommandIdempotencyMap,
     researchAllocation?: Readonly<Record<string, number>>,
     warOptions?: AiWarOptions,
+    posture?: AiPostureRules,
   ): AiPlanningResult {
     const envelopes: CommandEnvelope<CommandBody>[] = [];
     const accepted: CommandEnvelope<CommandBody>[] = [];
@@ -146,7 +151,9 @@ export class AiPlanner {
         nation,
         engine,
         generator,
-        rivalOf(snapshot, nationId) !== undefined,
+        rivalOf(snapshot, nationId, posture),
+        posture,
+        explanations,
       );
       if (budgetCommand) {
         envelopes.push(budgetCommand);
@@ -183,7 +190,9 @@ export class AiPlanner {
         generator,
         researchAllocation,
         nation,
-        rivalOf(snapshot, nationId) !== undefined,
+        rivalOf(snapshot, nationId, posture),
+        posture,
+        explanations,
       );
       if (researchCommand) {
         envelopes.push(researchCommand);
@@ -252,8 +261,11 @@ export class AiPlanner {
     nation: NationState,
     engine: RandomEngine,
     generator: AiCommandGenerator,
-    hasRival: boolean,
+    rivalId: string | undefined,
+    posture: AiPostureRules | undefined,
+    explanations: ExplanationTree[],
   ): CommandEnvelope<CommandBody> | undefined {
+    const hasRival = rivalId !== undefined;
     const projects = (nation as { constructionProjects?: unknown }).constructionProjects;
     if (!Array.isArray(projects)) return undefined;
 
@@ -296,7 +308,8 @@ export class AiPlanner {
     if (legal.length === 0) return undefined;
 
     legal.sort((a, b) => (a.projectId < b.projectId ? -1 : a.projectId > b.projectId ? 1 : 0));
-    if (prefersShipProjects(nation.traits ?? [], hasRival)) {
+    const legalCount = legal.length;
+    if (prefersShipProjects(nation.traits ?? [], hasRival, posture)) {
       const shipIds = new Set(
         projects
           .filter((p) => (p as { type?: unknown }).type === "ship")
@@ -321,6 +334,20 @@ export class AiPlanner {
     if (!chosen) return undefined;
 
     const amount = drawUniform(stream, SafeInt.ONE, chosen.maxAmount);
+    if (posture !== undefined) {
+      explanations.push(
+        explainBudgetChoice({
+          nationId,
+          rivalId,
+          rivalTensionFloor: posture.rivalTensionFloor,
+          shipTraits: shipPreferringTraitsOf(nation.traits ?? [], posture),
+          legalProjects: legalCount,
+          candidateProjects: legal.length,
+          projectId: chosen.projectId,
+          amount,
+        }),
+      );
+    }
     return generator.buildBudgetCommand(nationId, chosen.projectId, amount);
   }
 
@@ -330,8 +357,11 @@ export class AiPlanner {
     generator: AiCommandGenerator,
     allocation: Readonly<Record<string, number>> | undefined,
     nation: NationState,
-    hasRival: boolean,
+    rivalId: string | undefined,
+    posture: AiPostureRules | undefined,
+    explanations: ExplanationTree[],
   ): CommandEnvelope<CommandBody> | undefined {
+    const hasRival = rivalId !== undefined;
     const fields = CANONICAL_RESEARCH_FIELD_IDS;
     if (allocation !== undefined) {
       const priorities: Record<string, SafeInt> = {};
@@ -369,10 +399,20 @@ export class AiPlanner {
       shuffled[i] = shuffled[j]!;
       shuffled[j] = tmp;
     }
-    const highSet = applyResearchFocus(
-      new Set(shuffled.slice(0, highCount)),
-      researchFocusFields(nation.traits ?? [], hasRival),
-    );
+    const focus = researchFocusFields(nation.traits ?? [], hasRival, posture);
+    const highSet = applyResearchFocus(new Set(shuffled.slice(0, highCount)), focus);
+    if (posture !== undefined) {
+      explanations.push(
+        explainResearchChoice({
+          nationId,
+          rivalId,
+          rivalTensionFloor: posture.rivalTensionFloor,
+          traits: nation.traits ?? [],
+          focus,
+          high: highSet,
+        }),
+      );
+    }
 
     const fieldPriorities: Record<string, SafeInt> = {};
     for (const field of fields) {

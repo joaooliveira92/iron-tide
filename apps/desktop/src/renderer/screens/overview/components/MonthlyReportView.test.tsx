@@ -1,3 +1,5 @@
+import { SafeInt } from "@bluewave/contracts";
+import { explainFuelShortage } from "@bluewave/campaign-engine";
 import type { MonthlyReportEntry } from "../../../../shared/reports-contract.js";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -311,6 +313,57 @@ describe("MonthlyReportView", () => {
     expect(screen.getByTestId("month-report-neutral-war").textContent).toContain(
       "declared war on your nation",
     );
+  });
+
+  it("shows the fuel shortage section only when the month had one", () => {
+    const { rerender } = render(
+      <MonthlyReportView report={report(1)} previous={undefined} areaName={areaName} />,
+    );
+    expect(screen.queryByTestId("month-report-fuel-shortage")).toBeNull();
+
+    const fuelShortage = {
+      month: "1880-03",
+      warMonths: 12,
+      blockaded: true,
+      nationBp: 1200,
+      affectedShips: [{ shipId: "ship-a", name: "HMS Alpha" }],
+      cancelledMoveFleetIds: ["fleet-1", "fleet-2"],
+      explanation: explainFuelShortage({
+        rules: {
+          oilAccessNationIds: [],
+          baseBp: 100,
+          perWarMonthBp: 25,
+          maxNationBp: 4000,
+          blockadeMultiplierBp: 30_000,
+          referenceDisplacementKg: 20_000_000,
+          mixedShareBp: 5000,
+        },
+        warMonths: 12,
+        blockaded: true,
+        designs: [
+          { shipId: "ship-a", fuelType: "OIL", normalizedDisplacementKg: SafeInt(10_000_000) },
+        ],
+      }),
+    };
+    rerender(
+      <MonthlyReportView
+        report={report(1, { fuelShortage })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    const line = screen.getByTestId("month-report-fuel-shortage").textContent;
+    expect(line).toContain("after 12 months at war");
+    expect(line).toContain("The blockade raised the base rate");
+    expect(screen.getAllByTestId("month-report-fuel-ship")[0]?.textContent).toBe(
+      "HMS Alpha could not sail.",
+    );
+    expect(screen.getByTestId("month-report-fuel-cancelled").textContent).toBe(
+      "2 fleet moves were cancelled.",
+    );
+    const explain = screen.getByTestId("month-report-fuel-explanation").textContent;
+    expect(explain).toContain("HMS Alpha");
+    expect(explain).toContain("Capped at 4000 bp");
   });
 
   it("offers the previous month as a disclosure when one exists", () => {

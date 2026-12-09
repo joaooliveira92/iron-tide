@@ -440,6 +440,36 @@ export default list(RulesetManifestSchema, [
         note: "PROVISIONAL. Neither the tension threshold nor the strength ratio has a historical or manual source; both are Bluewave balance targets awaiting a playtest pass.",
       },
     },
+    // The AI posture section (#1022, #1225). A rival is the highest-tension non-allied, non-pact counterpart at or above
+    // the floor (war starts at 8), or any live war. A rival steers budget to ship projects and puts its research fields at
+    // high priority; traits add their own fields. All values are PROVISIONAL Bluewave balance targets.
+    aiPosture: {
+      sectionVersion: 1,
+      rivalTensionFloor: 5,
+      rivalResearchFields: ["GUNNERY", "FIRE_CONTROL", "TORPEDOES"],
+      traitResearchFields: {
+        technology_leader: ["FIRE_CONTROL", "RADAR_AND_ELECTRONICS"],
+        efficient_shipbuilding: ["HULL_CONSTRUCTION"],
+        global_naval_power: ["MACHINERY", "AMPHIBIOUS_OPERATIONS"],
+        attention_to_detail: ["DAMAGE_CONTROL"],
+        cautious: ["DAMAGE_CONTROL", "INFRASTRUCTURE"],
+        surprise_attack: ["TORPEDOES", "SUBMARINES"],
+        kamikaze: ["TORPEDOES"],
+      },
+      shipPreferringTraits: ["global_naval_power", "efficient_shipbuilding"],
+      provenance: {
+        sourceStatus: "BALANCE_TARGET",
+        confidence: "LOW",
+        kind: "balance_adjustment",
+        sources: [
+          {
+            title: "Follow-up: tunable AI posture and explanation trees",
+            archiveOrUrl: "https://github.com/joaooliveira92/iron-tide/issues/1225",
+          },
+        ],
+        note: "PROVISIONAL. The floor, the research fields and the trait mapping have no historical source; they are Bluewave balance targets awaiting a playtest pass.",
+      },
+    },
     invasion: {
       sectionVersion: 1,
       routeDistanceUnit: "km",
