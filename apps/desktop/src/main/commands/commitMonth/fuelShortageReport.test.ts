@@ -110,6 +110,22 @@ describe("fuelShortageFromEvents", () => {
     expect(report?.explanation?.result).toBe(bp);
   });
 
+  it("explains only the ships the shortage stopped", () => {
+    const report = fuelShortageFromEvents(
+      input([suffered("uk", 400)], {
+        fleets: [{ ships: [ship("ship-a", "d1"), ship("ship-b", "d1"), ship("ship-c", "coal")] }],
+        designs: new Map([
+          ["d1", { fuelType: "OIL", normalizedDisplacementKg: SafeInt(10_000_000) }],
+          ["coal", { fuelType: undefined, normalizedDisplacementKg: SafeInt(10_000_000) }],
+        ]),
+      }),
+    );
+    const shipRows = (report?.explanation?.children ?? [])
+      .map((child) => child.formulaId)
+      .filter((id) => id.startsWith("fuel_shortage.ship."));
+    expect(shipRows).toEqual(["fuel_shortage.ship.ship-a"]);
+  });
+
   it("omits the explanation when the rules no longer reproduce the event rate", () => {
     const report = fuelShortageFromEvents(input([suffered("uk", 7)]));
     expect(report).toBeDefined();
