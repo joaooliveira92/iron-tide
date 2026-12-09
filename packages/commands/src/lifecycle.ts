@@ -1,4 +1,8 @@
-import type { CampaignSlot, CampaignSnapshot } from "@bluewave/campaign";
+import {
+  snapshotConcurrencyToken,
+  type CampaignSlot,
+  type CampaignSnapshot,
+} from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import type { DiagnosticCode } from "@bluewave/diagnostics";
 import { AuditChain } from "./audit.js";
@@ -96,7 +100,7 @@ export class CommandLifecycle {
         `Expected version ${this.currentVersion}, got ${envelope.version}`,
       );
     }
-    const computedHash = sha256Hex(canonicalSerialize(snapshot));
+    const computedHash = snapshotConcurrencyToken(snapshot);
     if (envelope.expectedSnapshotHash !== computedHash) {
       return rejectValidation(
         envelope,
@@ -182,7 +186,7 @@ export class CommandLifecycle {
   lock(_envelope: CommandEnvelope<CommandBody>): void {}
   resolve(envelope: CommandEnvelope<CommandBody>, snapshot: CampaignSnapshot): CommandOutcome {
     const body = envelope.body;
-    const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+    const snapshotHash = snapshotConcurrencyToken(snapshot);
     if (body.type === "SetResearchPriority")
       return {
         type: "success",
