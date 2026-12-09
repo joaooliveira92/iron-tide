@@ -168,6 +168,16 @@ export interface MonthlyReportPeriod {
   readonly to: { readonly year: number; readonly month: number };
 }
 
+export interface MonthlyReportFuelShortage {
+  readonly month: string;
+  readonly warMonths: number;
+  readonly blockaded: boolean;
+  readonly nationBp: number;
+  readonly affectedShips: readonly { readonly shipId: string; readonly name: string }[];
+  readonly cancelledMoveFleetIds: readonly string[];
+  readonly explanation?: ExplanationTree;
+}
+
 export interface MonthlyReportEntry {
   readonly reportId: string;
   readonly campaignId: string;
@@ -183,6 +193,7 @@ export interface MonthlyReportEntry {
   readonly presence?: MonthlyReportPresence;
   readonly fleetExercise?: MonthlyReportFleetExercise;
   readonly tradeProtection?: MonthlyReportTradeProtection;
+  readonly fuelShortage?: MonthlyReportFuelShortage;
   readonly unrest?: MonthlyReportUnrest;
   readonly foreignRevolutions?: readonly MonthlyReportRevolution[];
   readonly neutralWars?: readonly MonthlyReportNeutralWar[];
