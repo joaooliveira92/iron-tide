@@ -11,7 +11,7 @@ import {
   type CommitMonthResponse,
 } from "@bluewave/campaign-engine";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { SaveStore } from "@bluewave/persistence";
 import { ManagedRuntime } from "effect";
@@ -281,7 +281,7 @@ describe("research commands", () => {
       expect(queued.body.exactTechId).toBeUndefined();
       expect(queued.issuerClass).toBe("PLAYER");
       expect(queued.issuerParticipantId).toBe("uk");
-      expect(queued.expectedSnapshotHash).toBe(sha256Hex(canonicalSerialize(session.snapshot)));
+      expect(queued.expectedSnapshotHash).toBe(snapshotConcurrencyToken(session.snapshot));
       expect(queued.idempotencyKey).toContain("/0/uk/SetResearchPriority");
       expect(queued.timestamp).toBe("1910-01-01T00:00:00.000Z");
     });
@@ -529,7 +529,7 @@ describe("research commands", () => {
       const [envelope] = queuedEnvelopes(runtime, "interleave-session", after.snapshot);
       expect(envelope).toBeDefined();
       if (!envelope) return;
-      expect(envelope.expectedSnapshotHash).toBe(sha256Hex(canonicalSerialize(after.snapshot)));
+      expect(envelope.expectedSnapshotHash).toBe(snapshotConcurrencyToken(after.snapshot));
 
       const committed = await commitMonth({
         sessionId: "interleave-session",

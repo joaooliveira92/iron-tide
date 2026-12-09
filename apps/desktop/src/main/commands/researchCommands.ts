@@ -6,7 +6,8 @@ import {
   MAX_HIGH_PRIORITY_FIELDS,
   RESEARCH_FIELD_PRIORITY_WEIGHTS,
 } from "@bluewave/campaign-engine";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
+import { sha256Hex } from "@bluewave/deterministic";
 import { Effect } from "effect";
 import type { BridgeResult } from "../../shared/bridge-contract.js";
 import type {
@@ -142,7 +143,7 @@ function buildResearchEnvelope(
   return {
     commandId,
     version: PLAYER_ENVELOPE_VERSION,
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey,
     timestamp: deterministicTimestamp(record),
     body,

@@ -1,6 +1,10 @@
-import type { CampaignSnapshot, NationState, ProcurementIntent } from "@bluewave/campaign";
+import {
+  snapshotConcurrencyToken,
+  type CampaignSnapshot,
+  type NationState,
+  type ProcurementIntent,
+} from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { CommandIdempotencyMap, type SubmitDesignCommand } from "@bluewave/commands";
 import { AiCommandGenerator } from "@bluewave/ai";
 import {
@@ -82,7 +86,7 @@ const freshGenerator = (ctx: PhaseContext): AiCommandGenerator =>
   new AiCommandGenerator({
     campaignId: ctx.snapshot.current["campaignId"],
     turnNumber: ctx.turnNumber,
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(ctx.snapshot.current)),
+    expectedSnapshotHash: snapshotConcurrencyToken(ctx.snapshot.current),
   });
 
 export function runAiProcurementPhase(ctx: PhaseContext): PhaseRunOutcome {

@@ -8,7 +8,7 @@ import type {
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import type { TradeProtectionRules } from "@bluewave/content-schema";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
 import { MonthExecutor } from "../../src/index.js";
@@ -219,7 +219,7 @@ export const tradeEnvelope = (
 ): CommandEnvelope<CommandBody> => ({
   commandId: `cmd-${body.type}`,
   version: "0.1.0",
-  expectedSnapshotHash: sha256Hex(canonicalSerialize(from)),
+  expectedSnapshotHash: snapshotConcurrencyToken(from),
   idempotencyKey: `ik-${body.type}-${JSON.stringify(body)}`,
   timestamp: "test",
   body,

@@ -6,7 +6,7 @@ import {
   MonthExecutor,
   ReplayVerifier,
   TacticalReplayVerifier,
-  unifiedSnapshotHash,
+  dynamicStateHash,
 } from "../src/index.js";
 import {
   ATTACKER_NATION,
@@ -224,7 +224,7 @@ describe("TacticalReplayVerifier (ticket 07)", () => {
     const s0 = makeBattleSnapshot();
     const month = new MonthExecutor().execute(s0, [], CAMPAIGN_SEED, new DiagnosticCollector());
     const fs = month.finalSnapshot;
-    const closingHash = unifiedSnapshotHash(fs);
+    const closingHash = dynamicStateHash(fs);
 
     const strategic = new ReplayVerifier().verify(
       s0,

@@ -1,7 +1,7 @@
 import type { CampaignSnapshot, ConstructionProject, NationState, Ship } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
 import { MonthExecutor } from "../src/index.js";
@@ -101,7 +101,7 @@ const snapshotOf = (n: NationState): CampaignSnapshot => ({
 const envelope = (body: CommandBody, from: CampaignSnapshot): CommandEnvelope<CommandBody> => ({
   commandId: `cmd-${body.type}`,
   version: "0.1.0",
-  expectedSnapshotHash: sha256Hex(canonicalSerialize(from)),
+  expectedSnapshotHash: snapshotConcurrencyToken(from),
   idempotencyKey: `ik-${body.type}-${JSON.stringify(body)}`,
   timestamp: "test",
   body,
