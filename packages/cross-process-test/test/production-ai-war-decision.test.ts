@@ -96,9 +96,16 @@ describe("AI war declaration decision on the production 1880 start (#995)", () =
     expect(decideWarDeclaration(base, AI, TARGET, strict).reason).toBe("OUTMATCHED");
   });
 
-  it("ships no trait modifiers until design signs off on their sizes", () => {
-    expect(rules.traitModifiers).toBeUndefined();
-    expect(warDeclarationThresholds(base, AI, rules)).toEqual({
+  it("authors modest trait modifiers and leaves a trait-free nation on the base thresholds", () => {
+    expect(rules.traitModifiers).toEqual({
+      surprise_attack: { tensionThresholdOffset: -1, minimumNavalStrengthRatioOffsetBp: -1_000 },
+      cautious: { tensionThresholdOffset: 1, minimumNavalStrengthRatioOffsetBp: 1_000 },
+    });
+    const traitFree: CampaignSnapshot = {
+      ...base,
+      nations: new Map(base.nations).set(AI, { ...base.nations.get(AI)!, traits: [] } as never),
+    };
+    expect(warDeclarationThresholds(traitFree, AI, rules)).toEqual({
       tensionThreshold: rules.tensionThreshold,
       minimumNavalStrengthRatioBp: rules.minimumNavalStrengthRatioBp,
       appliedTraits: [],
