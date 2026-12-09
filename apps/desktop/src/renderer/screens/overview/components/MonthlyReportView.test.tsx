@@ -354,7 +354,7 @@ describe("MonthlyReportView", () => {
     );
     const line = screen.getByTestId("month-report-fuel-shortage").textContent;
     expect(line).toContain("after 12 months at war");
-    expect(line).toContain("The blockade tripled the base rate");
+    expect(line).toContain("The blockade raised the base rate");
     expect(screen.getAllByTestId("month-report-fuel-ship")[0]?.textContent).toBe(
       "HMS Alpha could not sail.",
     );

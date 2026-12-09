@@ -3,7 +3,7 @@ export const FUEL_REPORT_MESSAGES = {
   "reports.fuel.title": "Fuel shortage",
   "reports.fuel.line":
     "In {month} fuel ran short for {affected} of your ships after {warMonths} months at war (nation rate {percent}%).",
-  "reports.fuel.blockaded": "The blockade tripled the base rate before the cap.",
+  "reports.fuel.blockaded": "The blockade raised the base rate before the cap.",
   "reports.fuel.ship": "{ship} could not sail.",
   "reports.fuel.cancelled.one": "One fleet move was cancelled.",
   "reports.fuel.cancelled.many": "{n} fleet moves were cancelled.",
