@@ -202,6 +202,8 @@ export type { PeaceBehaviourRules, PeaceBehaviourRulesDecoded } from "./peace-be
 export { decodePeaceBehaviourRules, PeaceBehaviourRulesSchema } from "./peace-behaviour.js";
 export type { InvasionRules, InvasionRulesDecoded } from "./invasion-rules.js";
 export { decodeInvasionRules, InvasionRulesSchema } from "./invasion-rules.js";
+export type { AiPostureRules, AiPostureRulesDecoded } from "./ai-posture.js";
+export { AiPostureRulesSchema, decodeAiPostureRules } from "./ai-posture.js";
 export type { WarDeclarationRules, WarDeclarationRulesDecoded } from "./war-declaration.js";
 export { decodeWarDeclarationRules, WarDeclarationRulesSchema } from "./war-declaration.js";
 export type { RouteEdge } from "./route.js";
