@@ -287,7 +287,7 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
     events: input.domainEvents,
     playerNationId,
     rules: input.fuelShortageRules,
-    fleets: playerNationAfter.fleets,
+    fleets: [...playerNationAfter.fleets, ...playerNationBefore.fleets],
     designs: postSnapshot.designs,
     shipName: shipNameLookup(playerNationBefore, playerNationAfter),
   });

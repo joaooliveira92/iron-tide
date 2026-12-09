@@ -24,7 +24,7 @@ export function fuelShortageFromEvents(
     const nationBp = Number(body.nationBp);
     const affectedShips = body.affectedShipIds.map((shipId) => ({
       shipId,
-      name: input.shipName(shipId) ?? shipId,
+      name: input.shipName(shipId) || shipId,
     }));
     const report: MonthlyReportFuelShortage = {
       month: body.month,
@@ -36,13 +36,17 @@ export function fuelShortageFromEvents(
     };
     if (input.rules === undefined) return report;
     const affectedIds = new Set(body.affectedShipIds);
-    const shipDesigns = input.fleets
-      .flatMap((fleet) => fleet.ships)
-      .filter((ship) => !ship.isUnderConstruction && affectedIds.has(ship.id))
-      .flatMap((ship) => {
-        const design = input.designs.get(ship.designVersionId);
-        return design === undefined ? [] : [{ shipId: ship.id, ...design }];
-      });
+    const stopped = new Map(
+      input.fleets
+        .flatMap((fleet) => fleet.ships)
+        .filter((ship) => !ship.isUnderConstruction && affectedIds.has(ship.id))
+        .reverse()
+        .map((ship) => [ship.id, ship] as const),
+    );
+    const shipDesigns = [...stopped.values()].flatMap((ship) => {
+      const design = input.designs.get(ship.designVersionId);
+      return design === undefined ? [] : [{ shipId: ship.id, ...design }];
+    });
     const explanation = explainFuelShortage({
       rules: input.rules,
       warMonths,

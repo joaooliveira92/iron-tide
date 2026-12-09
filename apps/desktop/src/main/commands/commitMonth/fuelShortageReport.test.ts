@@ -126,6 +126,23 @@ describe("fuelShortageFromEvents", () => {
     expect(shipRows).toEqual(["fuel_shortage.ship.ship-a"]);
   });
 
+  it("explains a stopped ship once when it is listed before and after the month", () => {
+    const report = fuelShortageFromEvents(
+      input([suffered("uk", 400)], {
+        fleets: [{ ships: [ship("ship-a", "d1")] }, { ships: [ship("ship-a", "d1")] }],
+      }),
+    );
+    const shipRows = (report?.explanation?.children ?? [])
+      .map((child) => child.formulaId)
+      .filter((id) => id.startsWith("fuel_shortage.ship."));
+    expect(shipRows).toEqual(["fuel_shortage.ship.ship-a"]);
+  });
+
+  it("falls back to the ship id when the name is empty", () => {
+    const report = fuelShortageFromEvents(input([suffered("uk", 400)], { shipName: () => "" }));
+    expect(report?.affectedShips).toEqual([{ shipId: "ship-a", name: "ship-a" }]);
+  });
+
   it("omits the explanation when the rules no longer reproduce the event rate", () => {
     const report = fuelShortageFromEvents(input([suffered("uk", 7)]));
     expect(report).toBeDefined();
