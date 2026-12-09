@@ -437,6 +437,7 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
       idempotencyMap,
       researchAllocation,
       warOptions,
+      ctx.engineOptions?.aiPosture,
     );
     for (const diagnostic of diagnostics) {
       collector.addError(diagnostic.code, diagnostic.message, {

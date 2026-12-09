@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { SafeInt } from "@bluewave/contracts";
 import { CommandIdempotencyMap } from "@bluewave/commands";
-import { CANONICAL_RESEARCH_FIELD_IDS } from "@bluewave/content-schema";
+import { type AiPostureRules, CANONICAL_RESEARCH_FIELD_IDS } from "@bluewave/content-schema";
+import { POSTURE_RULES } from "./postureRules";
 import { RandomEngine } from "@bluewave/random";
 import { AiPlanner } from "../src/aiPlanner";
 
@@ -60,6 +61,7 @@ function plan(
   seed: string,
   allocation?: Readonly<Record<string, number>>,
   engine: RandomEngine = new RandomEngine(seed),
+  rules: AiPostureRules | null = POSTURE_RULES,
 ) {
   const lifecycle = { process: vi.fn(() => ({ type: "success" })) } as never;
   const result = new AiPlanner().generate(
@@ -69,6 +71,8 @@ function plan(
     { nationId: "usa", type: "AI" } as never,
     new CommandIdempotencyMap(),
     allocation,
+    undefined,
+    rules ?? undefined,
   );
   const bodies = result.envelopes.map(
     (e) =>
@@ -79,6 +83,7 @@ function plan(
       },
   );
   return {
+    explanations: result.explanations ?? [],
     budget: bodies.find((b) => b.projectId !== undefined)?.projectId,
     research: bodies.find((b) => b.type === "SetResearchPriority")?.fieldPriorities,
   };
@@ -137,6 +142,54 @@ describe("AiPlanner rivals and traits", () => {
     );
     expect(plain.draws).toBeGreaterThan(0);
     expect(focused.draws).toBe(plain.draws);
+  });
+
+  it("reads the tension floor and rival fields from the rules", () => {
+    const tuned: AiPostureRules = {
+      ...POSTURE_RULES,
+      rivalTensionFloor: 8,
+      rivalResearchFields: ["MACHINERY"],
+    };
+    const budgets = new Set<unknown>();
+    for (let n = 0; n < 60; n++) {
+      budgets.add(plan(snapshot({ tension: 7 }), `f${n}`, undefined, undefined, tuned).budget);
+    }
+    expect(budgets.size).toBeGreaterThan(1);
+    for (let n = 0; n < 10; n++) {
+      const hot = plan(snapshot({ tension: 8 }), `h${n}`, undefined, undefined, tuned);
+      expect(hot.budget).toBe("b-ship");
+      expect(hot.research?.["MACHINERY"]).toBe(4);
+    }
+  });
+
+  it("plans neutrally without an aiPosture section", () => {
+    const budgets = new Set<unknown>();
+    for (let n = 0; n < 60; n++) {
+      budgets.add(plan(snapshot({ tension: 9 }), `n${n}`, undefined, undefined, null).budget);
+    }
+    expect(budgets.size).toBeGreaterThan(1);
+    expect(plan(snapshot({ tension: 9 }), "n", undefined, undefined, null).explanations).toEqual(
+      [],
+    );
+  });
+
+  it("explains the budget and research choice", () => {
+    const { explanations, budget } = plan(
+      snapshot({ tension: 7, traits: ["global_naval_power"] }),
+      "why",
+    );
+    const budgetTree = explanations.find((t) => t.formulaId === "ai.budget_choice");
+    const researchTree = explanations.find((t) => t.formulaId === "ai.research_choice");
+    expect(budgetTree?.inputs).toMatchObject({
+      nationId: "usa",
+      rivalId: "ger",
+      projectId: budget,
+      shipTraits: "global_naval_power",
+      rivalTensionFloor: 5,
+    });
+    expect(budgetTree?.intermediate).toEqual({ legalProjects: 3, candidateProjects: 1 });
+    expect(researchTree?.inputs).toMatchObject({ rivalId: "ger", traits: "global_naval_power" });
+    expect(String(researchTree?.inputs["highFields"])).toContain("GUNNERY");
   });
 
   it("is deterministic for identical inputs", () => {

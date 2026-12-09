@@ -5,6 +5,7 @@ import type {
   CommandIdempotencyMap,
   CommandLifecycle,
 } from "@bluewave/commands";
+import type { AiPostureRules } from "@bluewave/content-schema";
 import type { Diagnostic } from "@bluewave/diagnostics";
 import type { ExplanationTree } from "@bluewave/events";
 import type { RandomEngine } from "@bluewave/random";
@@ -33,6 +34,7 @@ export class AiPhaseExecutor {
     idempotencyMap: CommandIdempotencyMap,
     researchAllocation?: Readonly<Record<string, number>>,
     warOptions?: AiWarOptions,
+    posture?: AiPostureRules,
   ): AiExecutionResult {
     try {
       const result = this.planner.generate(
@@ -43,6 +45,7 @@ export class AiPhaseExecutor {
         idempotencyMap,
         researchAllocation,
         warOptions,
+        posture,
       );
       return {
         commands: Object.freeze([...result.accepted]),

@@ -148,6 +148,7 @@ export { researchReturnsFromRulesets } from "./researchReturnsRules.js";
 export { colonyIncomeFromRulesets } from "./colonyIncomeRules.js";
 export { tensionDriftFromRulesets } from "./tensionDriftRules.js";
 export { peaceBehaviourFromRulesets } from "./peaceBehaviourRules.js";
+export { aiPostureFromRulesets } from "./aiPostureRules.js";
 export { warDeclarationFromRulesets } from "./warDeclarationRules.js";
 export { invasionFromRulesets } from "./invasionRules.js";
 export { eventResolutionFromRulesets } from "./eventResolutionRules.js";

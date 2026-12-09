@@ -157,6 +157,7 @@ export const runTurnTransaction = (
     const colonyIncome = yield* contentArtifact.loadColonyIncomeRules();
     const peaceBehaviour = yield* contentArtifact.loadPeaceBehaviourRules();
     const warDeclaration = yield* contentArtifact.loadWarDeclarationRules();
+    const aiPosture = yield* contentArtifact.loadAiPostureRules();
     const invasion = yield* contentArtifact.loadInvasionRules();
     const events = yield* contentArtifact.loadEventContent();
     const constructionEvents = yield* contentArtifact.loadConstructionEvents();
@@ -213,6 +214,7 @@ export const runTurnTransaction = (
         ...(warDeclaration !== undefined
           ? { warDeclaration, playerNationId: record.playerSlotId }
           : {}),
+        ...(aiPosture !== undefined ? { aiPosture } : {}),
         ...(invasion !== undefined ? { invasion } : {}),
         ...(events !== undefined ? { events, playerNationId: record.playerSlotId } : {}),
         ...(constructionEvents !== undefined ? { constructionEvents } : {}),
