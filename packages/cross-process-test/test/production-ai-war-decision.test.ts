@@ -1,5 +1,11 @@
 import type { CampaignSnapshot, WarDeclaration } from "@bluewave/campaign";
-import { decideWarDeclaration, decideWarSorties } from "@bluewave/ai";
+import {
+  AI_WAR_DECLARATION_FORMULA,
+  decideWarDeclaration,
+  decideWarSorties,
+  explainWarDeclarationThresholds,
+  warDeclarationThresholds,
+} from "@bluewave/ai";
 import { warDeclarationFromRulesets } from "@bluewave/content-compiler";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -88,6 +94,45 @@ describe("AI war declaration decision on the production 1880 start (#995)", () =
   it("holds when the rival's naval budget outmatches its own beyond the authored ratio", () => {
     const strict = { ...rules, minimumNavalStrengthRatioBp: 100_000 };
     expect(decideWarDeclaration(base, AI, TARGET, strict).reason).toBe("OUTMATCHED");
+  });
+
+  it("ships no trait modifiers until design signs off on their sizes", () => {
+    expect(rules.traitModifiers).toBeUndefined();
+    expect(warDeclarationThresholds(base, AI, rules)).toEqual({
+      tensionThreshold: rules.tensionThreshold,
+      minimumNavalStrengthRatioBp: rules.minimumNavalStrengthRatioBp,
+      appliedTraits: [],
+    });
+  });
+
+  it("shifts the thresholds by the offsets of the traits the nation holds", () => {
+    const withTraits = (traits: readonly string[]): CampaignSnapshot => ({
+      ...base,
+      nations: new Map(base.nations).set(AI, { ...base.nations.get(AI)!, traits } as never),
+    });
+    const modded = {
+      ...rules,
+      traitModifiers: {
+        surprise_attack: { tensionThresholdOffset: -2, minimumNavalStrengthRatioOffsetBp: -1_000 },
+        cautious: { tensionThresholdOffset: 3 },
+      },
+    };
+    const bold = warDeclarationThresholds(withTraits(["surprise_attack"]), AI, modded);
+    expect(bold.tensionThreshold).toBe(rules.tensionThreshold - 2);
+    expect(bold.minimumNavalStrengthRatioBp).toBe(rules.minimumNavalStrengthRatioBp - 1_000);
+    expect(bold.appliedTraits).toEqual(["surprise_attack"]);
+    const both = warDeclarationThresholds(withTraits(["cautious", "surprise_attack"]), AI, modded);
+    expect(both.tensionThreshold).toBe(Math.min(10, rules.tensionThreshold + 1));
+    expect(both.appliedTraits).toEqual(["cautious", "surprise_attack"]);
+    expect(warDeclarationThresholds(withTraits([]), AI, modded).appliedTraits).toEqual([]);
+
+    const calm = withRelation({ tension: rules.tensionThreshold - 2 });
+    const calmBold = { ...calm, nations: withTraits(["surprise_attack"]).nations };
+    expect(decideWarDeclaration(calm, AI, TARGET, modded).reason).toBe("TENSION_BELOW_THRESHOLD");
+    expect(decideWarDeclaration(calmBold, AI, TARGET, modded).reason).toBe("DECLARE");
+
+    const tree = explainWarDeclarationThresholds(AI, modded, bold);
+    expect(tree.formulaId).toBe(AI_WAR_DECLARATION_FORMULA);
   });
 
   it("rejects an unknown or identical nation", () => {
