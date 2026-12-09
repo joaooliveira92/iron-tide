@@ -374,7 +374,32 @@ export class AiPlanner {
         }
         priorities[field] = SafeInt(v);
       }
-      if (complete) return generator.buildResearchPriorityCommand(nationId, priorities);
+      if (complete) {
+        const focus = researchFocusFields(nation.traits ?? [], hasRival, posture);
+        const high = new Set(fields.filter((f) => priorities[f] === 4));
+        const focused = applyResearchFocus(high, focus);
+        if (focus.length > 0) {
+          for (const field of fields) {
+            if (focused.has(field))
+              priorities[field] = SafeInt(RESEARCH_FIELD_PRIORITY_WEIGHTS.HIGH);
+            else if (high.has(field))
+              priorities[field] = SafeInt(RESEARCH_FIELD_PRIORITY_WEIGHTS.MEDIUM);
+          }
+        }
+        if (posture !== undefined) {
+          explanations.push(
+            explainResearchChoice({
+              nationId,
+              rivalId,
+              rivalTensionFloor: posture.rivalTensionFloor,
+              traits: nation.traits ?? [],
+              focus,
+              high: focused,
+            }),
+          );
+        }
+        return generator.buildResearchPriorityCommand(nationId, priorities);
+      }
     }
     const n = fields.length;
     const maxHighClamped = Math.max(1, Math.min(MAX_HIGH_PRIORITY_FIELDS, n));
