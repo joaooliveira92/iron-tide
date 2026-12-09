@@ -92,7 +92,7 @@ Nothing ever goes wrong or right during a build. A project can be `DELAYED`, but
 6. Explainable: the inspector lists each cause that has hit the project, newest first.
 7. Measured: the frequency claim cites a generated balance report (`pnpm check:balance-reports`); a 60-month passive run reports delays and overruns per hundred project-months and the share of projects late at delivery.
 8. Reachability ledger: the new rows are `dormant-by-decision` (no player decision), or a row with evidence tests if a response is added later.
-9. Goldens repinned with a stated cause per `docs/agents/golden-repinning.md`.
+9. Goldens repinned with a stated cause per `docs/agents/replay-corpus.md`.
 10. `pnpm snap` before and after on the Slipways stage and project inspector.
 
 ## Approach
