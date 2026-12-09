@@ -120,13 +120,23 @@ describe("AiPlanner rivals and traits", () => {
     }
   });
 
-  it("lets an explicit research allocation override trait and rival focus", () => {
+  it("applies trait and rival focus on top of a complete research allocation", () => {
     const allocation = Object.fromEntries(CANONICAL_RESEARCH_FIELD_IDS.map((field) => [field, 1]));
-    const { research } = plan(
+    const { research, explanations } = plan(
       snapshot({ tension: 7, traits: ["attention_to_detail"] }),
       "alloc",
       allocation,
     );
+    const focused = new Set(["GUNNERY", "FIRE_CONTROL", "TORPEDOES", "DAMAGE_CONTROL"]);
+    for (const field of CANONICAL_RESEARCH_FIELD_IDS) {
+      expect(research?.[field]).toBe(focused.has(field) ? 4 : 1);
+    }
+    expect(explanations.some((t) => t.formulaId === "ai.research_choice")).toBe(true);
+  });
+
+  it("keeps a complete research allocation untouched when no focus applies", () => {
+    const allocation = Object.fromEntries(CANONICAL_RESEARCH_FIELD_IDS.map((field) => [field, 2]));
+    const { research } = plan(snapshot({ tension: 0 }), "alloc", allocation);
     expect(research).toEqual(allocation);
   });
 
