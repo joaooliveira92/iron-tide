@@ -109,6 +109,24 @@ export function unifiedSnapshotHash(snapshot: CampaignSnapshot): string {
   );
 }
 
+export const DYNAMIC_STATE_HASH_CONTEXT = "bluewave/campaign/dynamic-state/v1";
+
+export function dynamicStateSubject(snapshot: CampaignSnapshot): Record<string, unknown> {
+  const { technologies: _catalogue, ...world } = snapshot.world;
+  return { ...snapshotHashSubject(snapshot), world };
+}
+
+export function dynamicStateHash(snapshot: CampaignSnapshot): string {
+  return hashWithContext(
+    canonicalSerialize(plainSnapshotValue(dynamicStateSubject(snapshot))),
+    DYNAMIC_STATE_HASH_CONTEXT,
+  );
+}
+
+export function snapshotConcurrencyToken(snapshot: CampaignSnapshot): string {
+  return dynamicStateHash(snapshot);
+}
+
 export function createCampaignSnapshotEnvelope(
   compatibilityVersion: string,
   snapshot: CampaignSnapshot,
