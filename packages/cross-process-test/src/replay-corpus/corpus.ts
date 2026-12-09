@@ -9,11 +9,9 @@ import {
   battleOffersFromRulesets,
   eventResolutionFromRulesets,
   fleetManagementFromRulesets,
-  peaceBehaviourFromRulesets,
   tensionDriftFromRulesets,
   tradeProtectionFromRulesets,
   unrestFromRulesets,
-  warDeclarationFromRulesets,
 } from "@bluewave/content-compiler";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
@@ -44,9 +42,12 @@ import {
   type OfferSession,
 } from "./offers.js";
 import {
+  productionAiPosture,
   productionBaseGrowth,
   productionColonyIncome,
+  productionPeaceBehaviour,
   productionResearchReturns,
+  productionWarDeclaration,
 } from "./optional-sections.js";
 import { SETUPS } from "./setups.js";
 import {
@@ -234,26 +235,6 @@ function productionTradeProtection() {
   return decoded.value;
 }
 
-function productionPeaceBehaviour() {
-  const decoded = peaceBehaviourFromRulesets(production().bundle.rulesets);
-  if (decoded === undefined) return undefined;
-  if (!decoded.ok)
-    throw new ReplayFileError({
-      message: `production peaceBehaviour section is invalid at '${decoded.field}'`,
-    });
-  return decoded.value;
-}
-
-function productionWarDeclaration() {
-  const decoded = warDeclarationFromRulesets(production().bundle.rulesets);
-  if (decoded === undefined) return undefined;
-  if (!decoded.ok)
-    throw new ReplayFileError({
-      message: `production warDeclaration section is invalid at '${decoded.field}'`,
-    });
-  return decoded.value;
-}
-
 function productionEvents(): EventEngineContent | undefined {
   const decoded = eventResolutionFromRulesets(production().bundle.rulesets);
   if (decoded === undefined) return undefined;
@@ -302,8 +283,9 @@ export function fleetManagementOptions(playerNationId?: string, setup?: ReplaySe
   const fleetManagement = productionFleetManagement();
   const tensionDrift = productionTensionDrift();
   const tradeProtection = productionTradeProtection();
-  const peaceBehaviour = productionPeaceBehaviour();
-  const warDeclaration = productionWarDeclaration();
+  const peaceBehaviour = productionPeaceBehaviour(production().bundle.rulesets);
+  const warDeclaration = productionWarDeclaration(production().bundle.rulesets);
+  const aiPosture = productionAiPosture(production().bundle.rulesets);
   const events = productionEvents();
   const constructionEvents = productionConstructionEvents(setup);
   const terrain = productionBattleTerrain();
@@ -322,6 +304,7 @@ export function fleetManagementOptions(playerNationId?: string, setup?: ReplaySe
     ...(tradeProtection === undefined ? {} : { tradeProtection }),
     ...(peaceBehaviour === undefined ? {} : { peaceBehaviour }),
     ...(warDeclaration === undefined ? {} : { warDeclaration }),
+    ...(aiPosture === undefined ? {} : { aiPosture }),
     ...(events === undefined ? {} : { events }),
     ...(constructionEvents === undefined ? {} : { constructionEvents }),
     ...(playerNationId === undefined ? {} : { playerNationId }),

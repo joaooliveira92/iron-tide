@@ -36,7 +36,8 @@ export {
 export type { TradeDutyDecision } from "./tradeDutyBehaviour.js";
 export { decideTradeDuty } from "./tradeDutyBehaviour.js";
 export {
-  AI_RIVAL_TENSION_FLOOR,
+  AI_BUDGET_FORMULA,
+  AI_RESEARCH_FORMULA,
   applyResearchFocus,
   prefersShipProjects,
   researchFocusFields,

@@ -15,6 +15,7 @@ import {
   peaceBehaviourFromRulesets,
   tensionDriftFromRulesets,
   tradeProtectionFromRulesets,
+  aiPostureFromRulesets,
   warDeclarationFromRulesets,
   invasionFromRulesets,
 } from "@bluewave/content-compiler";
@@ -206,6 +207,26 @@ export function loadWarDeclarationRules(): WarDeclarationRules | undefined {
     );
   warDeclaration = { rules: decoded?.value };
   return warDeclaration.rules;
+}
+
+type AiPostureRules = Extract<
+  NonNullable<ReturnType<typeof aiPostureFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let aiPosture: { readonly rules: AiPostureRules | undefined } | null = null;
+
+export function loadAiPostureRules(): AiPostureRules | undefined {
+  if (aiPosture !== null) return aiPosture.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = aiPostureFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset aiPosture section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  aiPosture = { rules: decoded?.value };
+  return aiPosture.rules;
 }
 
 type InvasionRules = Extract<
