@@ -21,8 +21,19 @@ export {
   decideRevolutionPeaceTerm,
 } from "./peaceBehaviour.js";
 export type { AiWarOptions } from "./aiWarPlanner.js";
-export type { WarDeclarationDecision, WarDeclarationReason, WarSortie } from "./warBehaviour.js";
-export { decideWarDeclaration, decideWarSorties } from "./warBehaviour.js";
+export type {
+  WarDeclarationDecision,
+  WarDeclarationReason,
+  WarDeclarationThresholds,
+  WarSortie,
+} from "./warBehaviour.js";
+export {
+  AI_WAR_DECLARATION_FORMULA,
+  decideWarDeclaration,
+  decideWarSorties,
+  explainWarDeclarationThresholds,
+  warDeclarationThresholds,
+} from "./warBehaviour.js";
 export type {
   SubmarinePostureDecision,
   SubmarinePostureReason,

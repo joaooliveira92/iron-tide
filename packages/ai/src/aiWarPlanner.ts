@@ -11,7 +11,13 @@ import type { ExplanationTree } from "@bluewave/events";
 import type { AiCommandGenerator } from "./aiCommandGenerator.js";
 import { decideSubmarinePostureAgainst, liveWarEnemiesOf } from "./submarinePostureBehaviour.js";
 import { decideTradeDuty } from "./tradeDutyBehaviour.js";
-import { decideWarDeclaration, decideWarSorties, fleetAreasOf } from "./warBehaviour.js";
+import {
+  decideWarDeclaration,
+  decideWarSorties,
+  explainWarDeclarationThresholds,
+  fleetAreasOf,
+  warDeclarationThresholds,
+} from "./warBehaviour.js";
 
 export interface AiWarOptions {
   readonly rules: WarDeclarationRules;
@@ -99,6 +105,9 @@ export function planWar(
 
   let enemyId = targets.find((target) => isLiveWarAgainst(snapshot, nationId, target));
   if (enemyId === undefined) {
+    const thresholds = warDeclarationThresholds(snapshot, nationId, options.rules);
+    if (thresholds.appliedTraits.length > 0)
+      plan.explanations.push(explainWarDeclarationThresholds(nationId, options.rules, thresholds));
     for (const target of targets) {
       if (!shouldDeclare(snapshot, nationId, target, options)) continue;
       const before = plan.accepted.length;
