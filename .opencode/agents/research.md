@@ -29,8 +29,8 @@ you keep progressing.
   **research notes** only, as a discussion.
 - If a claim cannot be grounded, say so explicitly. Never backfill an invented
   figure or treat a balance target as a fact.
-- Respect `docs/OPEN-ISSUES.md`: never silently resolve a documented open
-  decision; surface it.
+- Respect open decisions in the GitHub issue tracker (`docs/agents/issue-tracker.md`):
+  never silently resolve a documented open decision; surface it.
 - Respect DESIGN-55 §14: do not research content for deferred/unaccepted
   mechanics as if reachable.
 

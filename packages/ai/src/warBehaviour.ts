@@ -1,5 +1,10 @@
 import { fleetMoveProblem, seaRoute, type CampaignSnapshot } from "@bluewave/campaign";
-import type { WarDeclarationRules } from "@bluewave/content-schema";
+import {
+  NATION_TRAIT_IDS,
+  type NationTrait,
+  type WarDeclarationRules,
+} from "@bluewave/content-schema";
+import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
 
 export type WarDeclarationReason =
   | "DECLARE"
@@ -100,12 +105,74 @@ export function decideWarSorties(
   return sorties;
 }
 
+type WarDeclarationThresholdRules = Pick<
+  WarDeclarationRules,
+  "tensionThreshold" | "minimumNavalStrengthRatioBp" | "traitModifiers"
+>;
+
+export interface WarDeclarationThresholds {
+  readonly tensionThreshold: number;
+  readonly minimumNavalStrengthRatioBp: number;
+  readonly appliedTraits: readonly NationTrait[];
+}
+
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
+export function warDeclarationThresholds(
+  snapshot: WarSnapshot,
+  nationId: string,
+  rules: WarDeclarationThresholdRules,
+): WarDeclarationThresholds {
+  const traits = snapshot.nations.get(nationId)?.traits ?? [];
+  let tension = 0;
+  let ratio = 0;
+  const appliedTraits: NationTrait[] = [];
+  for (const trait of NATION_TRAIT_IDS) {
+    const modifier = rules.traitModifiers?.[trait];
+    if (modifier === undefined || !traits.includes(trait)) continue;
+    const t = modifier.tensionThresholdOffset ?? 0;
+    const r = modifier.minimumNavalStrengthRatioOffsetBp ?? 0;
+    if (t === 0 && r === 0) continue;
+    tension += t;
+    ratio += r;
+    appliedTraits.push(trait);
+  }
+  return {
+    tensionThreshold: clamp(rules.tensionThreshold + tension, 1, 10),
+    minimumNavalStrengthRatioBp: clamp(rules.minimumNavalStrengthRatioBp + ratio, 1, 100_000),
+    appliedTraits,
+  };
+}
+
+export const AI_WAR_DECLARATION_FORMULA = "ai.war_declaration_thresholds";
+
+export function explainWarDeclarationThresholds(
+  nationId: string,
+  rules: WarDeclarationThresholdRules,
+  thresholds: WarDeclarationThresholds,
+): ExplanationTree {
+  return new ExplanationBuilder(AI_WAR_DECLARATION_FORMULA, "1")
+    .withInput("nationId", nationId)
+    .withInput("baseTensionThreshold", rules.tensionThreshold)
+    .withInput("baseMinimumNavalStrengthRatioBp", rules.minimumNavalStrengthRatioBp)
+    .withInput("appliedTraits", thresholds.appliedTraits.join(",") || "none")
+    .withIntermediate("tensionThreshold", thresholds.tensionThreshold)
+    .withIntermediate("minimumNavalStrengthRatioBp", thresholds.minimumNavalStrengthRatioBp)
+    .withResult(thresholds.tensionThreshold)
+    .withOperation("identity")
+    .withSource({ kind: "ruleset", ref: "warDeclaration" })
+    .build();
+}
+
 export function decideWarDeclaration(
   snapshot: WarSnapshot,
   nationId: string,
   targetId: string,
-  rules: Pick<WarDeclarationRules, "tensionThreshold" | "minimumNavalStrengthRatioBp">,
+  baseRules: WarDeclarationThresholdRules,
 ): WarDeclarationDecision {
+  const rules = warDeclarationThresholds(snapshot, nationId, baseRules);
   const no = (reason: WarDeclarationReason): WarDeclarationDecision => ({ declare: false, reason });
   if (nationId === targetId || !snapshot.nations.has(nationId) || !snapshot.nations.has(targetId))
     return no("UNKNOWN_NATION");

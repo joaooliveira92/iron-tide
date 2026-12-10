@@ -23,6 +23,7 @@
     "change-scope": "node scripts/change-scope.mjs",
     "agent:map": "node scripts/agent-map.mjs",
     "agent:status": "node scripts/agent-status.mjs",
+    "agent:telemetry": "node scripts/agent-telemetry.mjs",
     "verify:affected": "node scripts/verify-affected.mjs",
     "sprint:show": "node scripts/sprint-show.mjs",
     "sweep:comments": "node scripts/sweep-comments.mjs",

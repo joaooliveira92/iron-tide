@@ -116,6 +116,36 @@ describe("decideTradeDuty (#1069)", () => {
     expect(decideTradeDuty(single, "FRA", "GBR", submarinesOnly, idle).assign).toEqual(["z1"]);
   });
 
+  it("sizes duty the same whatever submarine policy the enemy holds (#1097)", () => {
+    const rules = {
+      ...RULES,
+      fleetShareBp: 0,
+      submarineThreat: {
+        ...RULES.submarineThreat!,
+        fleetSupport: { chanceMultiplierBp: 5000, quotaMultiplierBp: 20_000 },
+        unrestricted: { chanceMultiplierBp: 20_000, incidentBp: 1000 },
+      },
+    };
+    const fleets = [fleet("a", [ship("a1", "dd")]), fleet("b", [ship("b1", "dd")])];
+    const baseline = decideTradeDuty(
+      world(fleets, [sub, ship("s2", "sub")]),
+      "FRA",
+      "GBR",
+      rules,
+      idle,
+    );
+    for (const policy of ["FLEET_SUPPORT", "UNRESTRICTED"] as const) {
+      const snapshot = world(fleets, [sub, ship("s2", "sub")]);
+      const enemy = snapshot.nations.get("GBR")!;
+      const posed = {
+        ...snapshot,
+        nations: new Map([...snapshot.nations, ["GBR", { ...enemy, submarinePolicy: policy }]]),
+      } as Snapshot;
+      expect(decideTradeDuty(posed, "FRA", "GBR", rules, idle)).toEqual(baseline);
+    }
+    expect(baseline.assign).toEqual(["a1", "b1"]);
+  });
+
   it("skips fleets that sortie, hold the enemy area, are under way, or carry non-escort hulls", () => {
     const snapshot = world(
       [

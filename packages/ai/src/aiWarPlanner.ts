@@ -11,12 +11,18 @@ import type { ExplanationTree } from "@bluewave/events";
 import type { AiCommandGenerator } from "./aiCommandGenerator.js";
 import { decideSubmarinePostureAgainst, liveWarEnemiesOf } from "./submarinePostureBehaviour.js";
 import { decideTradeDuty } from "./tradeDutyBehaviour.js";
-import { decideWarDeclaration, decideWarSorties, fleetAreasOf } from "./warBehaviour.js";
+import {
+  decideWarDeclaration,
+  decideWarSorties,
+  explainWarDeclarationThresholds,
+  fleetAreasOf,
+  warDeclarationThresholds,
+} from "./warBehaviour.js";
 
 export interface AiWarOptions {
   readonly rules: WarDeclarationRules;
   readonly tradeProtection?: TradeProtectionRules | undefined;
-  readonly playerNationId: string;
+  readonly playerNationId?: string | undefined;
 }
 
 export interface AiWarPlan {
@@ -35,6 +41,35 @@ function isLiveWarAgainst(snapshot: CampaignSnapshot, nationId: string, enemyId:
   );
 }
 
+function compareCodePoints(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function warTargetsOf(
+  snapshot: CampaignSnapshot,
+  nationId: string,
+  playerNationId: string | undefined,
+): string[] {
+  const others = [...snapshot.nations.keys()]
+    .filter((id) => id !== nationId && id !== playerNationId)
+    .sort(compareCodePoints);
+  return playerNationId !== undefined && playerNationId !== nationId
+    ? [playerNationId, ...others]
+    : others;
+}
+
+function shouldDeclare(
+  snapshot: CampaignSnapshot,
+  nationId: string,
+  targetId: string,
+  options: AiWarOptions,
+): boolean {
+  if (!decideWarDeclaration(snapshot, nationId, targetId, options.rules).declare) return false;
+  if (targetId === options.playerNationId) return true;
+  if (nationId < targetId) return true;
+  return !decideWarDeclaration(snapshot, targetId, nationId, options.rules).declare;
+}
+
 export function planWar(
   generator: AiCommandGenerator,
   snapshot: CampaignSnapshot,
@@ -45,8 +80,9 @@ export function planWar(
   options: AiWarOptions,
 ): AiWarPlan {
   const plan: AiWarPlan = { envelopes: [], accepted: [], diagnostics: [], explanations: [] };
-  const enemyId = options.playerNationId;
-  if (enemyId === nationId) return plan;
+  const targets = warTargetsOf(snapshot, nationId, options.playerNationId);
+  const fallbackEnemyId = targets[0];
+  if (fallbackEnemyId === undefined) return plan;
 
   const submit = (envelope: CommandEnvelope<CommandBody>): void => {
     plan.envelopes.push(envelope);
@@ -67,22 +103,28 @@ export function planWar(
     );
   };
 
-  let engaged = isLiveWarAgainst(snapshot, nationId, enemyId);
-  if (!engaged) {
-    const decision = decideWarDeclaration(snapshot, nationId, enemyId, options.rules);
-    if (decision.declare) {
+  let enemyId = targets.find((target) => isLiveWarAgainst(snapshot, nationId, target));
+  if (enemyId === undefined) {
+    const thresholds = warDeclarationThresholds(snapshot, nationId, options.rules);
+    if (thresholds.appliedTraits.length > 0)
+      plan.explanations.push(explainWarDeclarationThresholds(nationId, options.rules, thresholds));
+    for (const target of targets) {
+      if (!shouldDeclare(snapshot, nationId, target, options)) continue;
       const before = plan.accepted.length;
-      submit(generator.buildDeclareWarCommand(nationId, enemyId));
-      engaged = plan.accepted.length > before;
+      submit(generator.buildDeclareWarCommand(nationId, target));
+      if (plan.accepted.length > before) enemyId = target;
+      break;
     }
   }
+  const engaged = enemyId !== undefined;
+  const primaryEnemyId = enemyId ?? fallbackEnemyId;
 
-  const sorties = engaged ? decideWarSorties(snapshot, nationId, enemyId) : [];
+  const sorties = engaged ? decideWarSorties(snapshot, nationId, primaryEnemyId) : [];
   if (options.tradeProtection !== undefined) {
-    const duty = decideTradeDuty(snapshot, nationId, enemyId, options.tradeProtection, {
+    const duty = decideTradeDuty(snapshot, nationId, primaryEnemyId, options.tradeProtection, {
       engaged,
       sortieFleetIds: new Set(sorties.map((sortie) => sortie.fleetId)),
-      enemyAreas: new Set(fleetAreasOf(snapshot, enemyId)),
+      enemyAreas: new Set(fleetAreasOf(snapshot, primaryEnemyId)),
     });
     if (duty.release.length > 0)
       submit(generator.buildSetTradeDutyCommand(nationId, duty.release, "NONE"));
@@ -91,12 +133,12 @@ export function planWar(
   }
   if (options.tradeProtection?.submarineThreat !== undefined) {
     const enemies = new Set(liveWarEnemiesOf(snapshot, nationId));
-    if (engaged) enemies.add(enemyId);
+    if (enemyId !== undefined) enemies.add(enemyId);
     const posture = decideSubmarinePostureAgainst(
       snapshot,
       nationId,
       [...enemies],
-      enemyId,
+      primaryEnemyId,
       options.tradeProtection,
     );
     plan.explanations.push(posture.tree);
