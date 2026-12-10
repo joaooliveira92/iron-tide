@@ -134,7 +134,7 @@ describe("decideTradeDuty (#1069)", () => {
       rules,
       idle,
     );
-    for (const policy of ["FLEET_SUPPORT", "UNRESTRICTED"]) {
+    for (const policy of ["FLEET_SUPPORT", "UNRESTRICTED"] as const) {
       const snapshot = world(fleets, [sub, ship("s2", "sub")]);
       const enemy = snapshot.nations.get("GBR")!;
       const posed = {
