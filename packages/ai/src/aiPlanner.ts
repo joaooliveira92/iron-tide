@@ -1,4 +1,9 @@
-import type { CampaignSlot, CampaignSnapshot, NationState } from "@bluewave/campaign";
+import {
+  snapshotConcurrencyToken,
+  type CampaignSlot,
+  type CampaignSnapshot,
+  type NationState,
+} from "@bluewave/campaign";
 import type {
   CommandBody,
   CommandEnvelope,
@@ -12,7 +17,6 @@ import {
   RESEARCH_FIELD_PRIORITY_WEIGHTS,
 } from "@bluewave/content-schema";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import type { Diagnostic } from "@bluewave/diagnostics";
 import type { ExplanationTree } from "@bluewave/events";
 import type { RandomEngine } from "@bluewave/random";
@@ -137,7 +141,7 @@ export class AiPlanner {
       generator = new AiCommandGenerator({
         campaignId: snapshot.campaignId,
         turnNumber: snapshot.turnNumber,
-        expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+        expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
       });
     } catch (e) {
       diagnostics.push({

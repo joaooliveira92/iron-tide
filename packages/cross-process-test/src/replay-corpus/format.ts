@@ -2,8 +2,9 @@ import { canonicalSerialize, compareCodePoints } from "@bluewave/deterministic";
 import { OFFER_RESPONSES } from "@bluewave/messages";
 import { Data, Result, Schema, SchemaIssue } from "effect";
 
-export const REPLAY_FORMAT_VERSION = 3;
-export const SUPPORTED_REPLAY_FORMAT_VERSIONS = [1, 2, 3] as const;
+export const REPLAY_FORMAT_VERSION = 4;
+export const SUPPORTED_REPLAY_FORMAT_VERSIONS = [1, 2, 3, 4] as const;
+export const DYNAMIC_HASH_FORMAT_VERSION = 4;
 
 export const REPLAY_SETUP_IDS = [
   "armed-adriatic-war",
@@ -237,6 +238,20 @@ const parseOptions = { onExcessProperty: "error", errors: "all" } as const;
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1();
 const decodeFile = Schema.decodeUnknownResult(ReplayFileSchema, parseOptions);
 
+export function legacyStampError(file: ReplayFile): ReplayFileError | undefined {
+  const stamped = file.months.some(
+    (m) =>
+      m.commands.length > 0 ||
+      m.commandLedgerDigest !== undefined ||
+      m.replayVerificationHash !== undefined,
+  );
+  return file.formatVersion < DYNAMIC_HASH_FORMAT_VERSION && stamped
+    ? new ReplayFileError({
+        message: `Replay format version ${String(file.formatVersion)} stamps commands and verifier digests with the full snapshot hash, which the concurrency token replaced; re-record as format version ${String(DYNAMIC_HASH_FORMAT_VERSION)}`,
+      })
+    : undefined;
+}
+
 export function decodeReplayFile(text: string): Result.Result<ReplayFile, ReplayFileError> {
   let raw: unknown;
   try {
@@ -278,8 +293,7 @@ export function decodeReplayFile(text: string): Result.Result<ReplayFile, Replay
   if (decoded.success.formatVersion >= 3 && decoded.success.contentHash !== undefined) {
     return Result.fail(
       new ReplayFileError({
-        message:
-          "Replay file failed validation: contentHash: format version 3 records no content hash",
+        message: `Replay file failed validation: contentHash: format version ${String(decoded.success.formatVersion)} records no content hash`,
       }),
     );
   }

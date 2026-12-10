@@ -1,6 +1,7 @@
 import type { CampaignSnapshot } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { CommandLifecycle } from "@bluewave/commands";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { buildWorkshopView, treasuryCostUnits, type DesignDraft } from "@bluewave/ship-design";
@@ -36,7 +37,7 @@ function submit(
   return {
     commandId: `sd-${id}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `ik-${id}`,
     timestamp: "test",
     body: {

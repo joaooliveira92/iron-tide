@@ -3,10 +3,14 @@ import type {
   CompiledDesignVersion,
   DesignFamily,
   NationState,
+  TechnologyDefinitionData,
 } from "../src/state.js";
 import {
+  DYNAMIC_STATE_HASH_CONTEXT,
   UNIFIED_SNAPSHOT_HASH_CONTEXT,
+  dynamicStateHash,
   missingSnapshotHashFields,
+  snapshotConcurrencyToken,
   unifiedSnapshotHash,
 } from "../src/snapshotHash.js";
 import { SafeInt } from "@bluewave/contracts";
@@ -160,6 +164,65 @@ describe("unified snapshot hash", () => {
     const base = unifiedSnapshotHash(snapshot());
     expect(unifiedSnapshotHash(prestige)).not.toBe(base);
     expect(unifiedSnapshotHash(playerNation)).not.toBe(base);
+  });
+});
+
+describe("dynamic state hash", () => {
+  const tech = (techId: string): TechnologyDefinitionData => ({
+    techId,
+    researchFieldId: "HULL_CONSTRUCTION",
+    cost: SafeInt(500),
+    discoveryWeight: SafeInt(1),
+    prerequisites: [],
+    availabilityMonth: SafeInt(1000),
+  });
+  const withTechnologies = (technologies: TechnologyDefinitionData[]) =>
+    snapshot({ world: { areas: [], routes: [], ports: [], technologies } });
+
+  it("ignores the static technology catalogue", () => {
+    const base = dynamicStateHash(withTechnologies([tech("a")]));
+    expect(dynamicStateHash(withTechnologies([tech("a"), tech("b")]))).toBe(base);
+    expect(dynamicStateHash(withTechnologies([]))).toBe(base);
+    expect(unifiedSnapshotHash(withTechnologies([tech("a"), tech("b")]))).not.toBe(
+      unifiedSnapshotHash(withTechnologies([tech("a")])),
+    );
+  });
+
+  it("still covers every other world and nation field", () => {
+    const base = dynamicStateHash(snapshot());
+    expect(
+      dynamicStateHash(
+        snapshot({
+          world: {
+            areas: [],
+            routes: [],
+            ports: [],
+            possessions: [{ id: "p", nationId: "uk", areaId: "a" }],
+          },
+        }),
+      ),
+    ).not.toBe(base);
+    expect(
+      dynamicStateHash(
+        snapshot({
+          nations: new Map([
+            ["uk", { ...nation(new Map([["torpedo", "tech-a"]])), treasury: SafeInt(101) }],
+          ]),
+        }),
+      ),
+    ).not.toBe(base);
+  });
+
+  it("has its own domain and is the concurrency token", () => {
+    expect(DYNAMIC_STATE_HASH_CONTEXT).toBe("bluewave/campaign/dynamic-state/v1");
+    expect(dynamicStateHash(snapshot())).not.toBe(unifiedSnapshotHash(snapshot()));
+    expect(snapshotConcurrencyToken(snapshot())).toBe(dynamicStateHash(snapshot()));
+  });
+
+  it("does not mutate its input", () => {
+    const input = withTechnologies([tech("a")]);
+    dynamicStateHash(input);
+    expect(input.world.technologies).toHaveLength(1);
   });
 });
 

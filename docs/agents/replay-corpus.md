@@ -23,6 +23,8 @@ Replay files are format version 3: one top-level key per line and one month per 
 
 ## Verifying and extending
 
+Checkpoints hash `dynamicStateHash` (no `world.technologies`); a changed catalogue fails `catalogue`.
+
 `pnpm check:replay-corpus` (in `pnpm check`; three OSes in `determinism.yml`) verifies replays twice and via save/load.
 
 New scenarios go in `scenarios.ts` with a one-line `purpose`; a new replay needs no approval. `pnpm replay:coverage` lists uncovered subsystems.

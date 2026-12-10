@@ -1,4 +1,4 @@
-import type { CampaignSnapshot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, type CampaignSnapshot } from "@bluewave/campaign";
 import { battleOffersFromRulesets } from "@bluewave/content-compiler";
 import type { BattleOfferRules } from "@bluewave/content-schema";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
@@ -44,7 +44,7 @@ function envelopes(
   return bodies.map((body, index) => ({
     commandId: `route-m${String(month)}-${String(index)}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `route-ik-m${String(month)}-${String(index)}`,
     timestamp: "route",
     body,

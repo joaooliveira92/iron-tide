@@ -12,6 +12,7 @@ function snapshot(options: { tension: number; traits?: string[] }) {
   return {
     campaignId: "c1",
     turnNumber: SafeInt(10) as SafeInt,
+    world: { areas: [], routes: [], ports: [] },
     politics: {
       relations: [
         {

@@ -1,4 +1,5 @@
 import type { CampaignSnapshot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
@@ -138,7 +139,7 @@ function envelope(body: CommandBody, from: CampaignSnapshot): CommandEnvelope<Co
   return {
     commandId: "cmd-peace-acceptance",
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(from)),
+    expectedSnapshotHash: snapshotConcurrencyToken(from),
     idempotencyKey: "ik-peace-acceptance",
     timestamp: "peace-acceptance",
     body,

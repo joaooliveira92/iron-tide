@@ -1,4 +1,4 @@
-import type { CampaignSnapshot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, type CampaignSnapshot } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -148,7 +148,7 @@ function makeCommandQueue(
       Effect.sync(() => {
         const pending = entriesOf(sessionId);
         if (pending.length === 0) return [];
-        const expectedSnapshotHash = sha256Hex(canonicalSerialize(snapshot));
+        const expectedSnapshotHash = snapshotConcurrencyToken(snapshot);
         return pending.map((queued) => ({ ...queued.envelope, expectedSnapshotHash }));
       }),
     clear: (sessionId) =>

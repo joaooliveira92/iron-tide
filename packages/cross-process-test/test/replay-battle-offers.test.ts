@@ -60,7 +60,7 @@ describe("replay corpus battle offers (#1111)", () => {
   it("records the answers on the months that suspended and the opt-in on the engine options", () => {
     const file = decodeReplayFile(recorded);
     if (Result.isFailure(file)) throw new Error(file.failure.message);
-    expect(file.success.formatVersion).toBe(3);
+    expect(file.success.formatVersion).toBe(4);
     expect(file.success.engineOptions).toEqual({
       kind: "player",
       playerNationId: "austria_hungary",
