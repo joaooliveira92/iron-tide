@@ -1,7 +1,7 @@
 import type { CampaignSnapshot, NationState } from "@bluewave/campaign";
 import { CommandLedger, CommandLifecycle } from "@bluewave/commands";
 import { SafeInt, TURN_PHASES, type TurnPhase } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { EventLedger } from "@bluewave/events";
 import { RandomLedger } from "@bluewave/random";
@@ -419,7 +419,7 @@ describe("Opening/closing validation via MonthExecutor", () => {
     const result = new MonthExecutor().execute(snapshot, [], "test-seed", collector);
 
     expect(result["success"]).toBe(true);
-    const _expectedHash = sha256Hex(canonicalSerialize(snapshot));
+    const _expectedHash = snapshotConcurrencyToken(snapshot);
     expect(result["success"]).toBe(true);
   });
 });

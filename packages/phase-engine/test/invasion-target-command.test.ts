@@ -2,7 +2,7 @@ import type { CampaignSnapshot } from "@bluewave/campaign";
 import type { CommandBody } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
 import type { InvasionRules } from "@bluewave/content-schema";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
 import { MonthExecutor } from "../src/index.js";
@@ -109,7 +109,7 @@ const cancel = (warId = "w1", nationId = "GBR") =>
   ({ type: "CancelInvasionTarget", nationId, warId }) as CommandBody;
 const codes = (r: ReturnType<typeof run>) => r.collector.all.map((d) => d.code as string);
 const targetsOf = (s: CampaignSnapshot) => s.wars.invasionTargets;
-const hash = (s: CampaignSnapshot) => sha256Hex(canonicalSerialize(s));
+const hash = (s: CampaignSnapshot) => snapshotConcurrencyToken(s);
 
 describe("#1002: invasion target commands", () => {
   it("selects an in-range enemy area and records war, invader, area and month", () => {

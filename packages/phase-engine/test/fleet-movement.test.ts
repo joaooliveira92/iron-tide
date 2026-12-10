@@ -2,6 +2,7 @@ import type { CampaignSnapshot, PermanentDivision } from "@bluewave/campaign";
 import { divisionAggregateHash, fleetMoveProblem, VACANT } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -36,7 +37,7 @@ function move(
   return {
     commandId: `mv-${toAreaId}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `ik-${toAreaId}`,
     timestamp: "test",
     body: {

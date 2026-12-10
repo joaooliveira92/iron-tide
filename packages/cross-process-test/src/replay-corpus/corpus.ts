@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { CampaignSnapshot } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, unifiedSnapshotHash } from "@bluewave/campaign";
 import type { ConstructionEvent } from "@bluewave/content-schema";
 import {
   battleOffersFromRulesets,
@@ -15,7 +15,6 @@ import {
 } from "@bluewave/content-compiler";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { loadResult, SaveStore, restampState } from "@bluewave/persistence";
 import { MonthExecutor, type EventEngineContent, type MonthResult } from "@bluewave/phase-engine";
@@ -29,10 +28,13 @@ import {
 } from "../production-pack.js";
 import {
   LEDGER_ORDER,
+  catalogueFingerprint,
   firstLedgerDifference,
   ledgerEntryText,
   monthCheckpoint,
+  replayStateHash,
 } from "./checkpoint.js";
+import { formatDivergence, type ReplayDivergence, type VerifyOutcome } from "./divergence.js";
 import { commandLedgerDigest, replayVerificationHash } from "./engine-digests.js";
 import {
   executeAnswering,
@@ -51,11 +53,12 @@ import {
 } from "./optional-sections.js";
 import { SETUPS } from "./setups.js";
 import {
+  DYNAMIC_HASH_FORMAT_VERSION,
   REPLAY_FORMAT_VERSION,
   ReplayFileError,
   decodeReplayFile,
+  legacyStampError,
   serializeReplayFile,
-  type LedgerName,
   type ReplayCommandEnvelope,
   type ReplayFile,
   type ReplayOfferAnswer,
@@ -78,44 +81,7 @@ export interface ReplayScenario {
   readonly battleOffers?: boolean;
 }
 
-export interface ReplayDivergence {
-  readonly month: number;
-  readonly turnNumber: number;
-  readonly where:
-    | "content"
-    | "initial"
-    | "snapshot"
-    | "commandDigest"
-    | "verifier"
-    | "roundtrip"
-    | LedgerName;
-  readonly entryIndex?: number;
-  readonly expected: string;
-  readonly actual: string;
-  readonly expectedCount?: number;
-  readonly actualCount?: number;
-  readonly actualEntry?: string;
-}
-
-export function formatDivergence(d: ReplayDivergence): string {
-  const entry = d.entryIndex === undefined ? "" : ` entry ${String(d.entryIndex)}`;
-  const lines = [
-    `month ${String(d.month)} (turn ${String(d.turnNumber)}) ${d.where}${entry}`,
-    `  expected ${d.expected}`,
-    `  actual   ${d.actual}`,
-  ];
-  if (d.expectedCount !== undefined && d.actualCount !== undefined) {
-    lines.push(
-      `  ledger length expected ${String(d.expectedCount)}, actual ${String(d.actualCount)}`,
-    );
-  }
-  if (d.actualEntry !== undefined) lines.push(`  actual entry ${d.actualEntry}`);
-  return `${lines.join("\n")}\n`;
-}
-
-export type VerifyOutcome =
-  | { readonly ok: true; readonly months: number }
-  | { readonly ok: false; readonly divergence: ReplayDivergence };
+export { formatDivergence, type ReplayDivergence, type VerifyOutcome };
 
 const PACK = "1880";
 
@@ -395,7 +361,7 @@ export function scenarioEnvelopes(
   month: number,
   snapshot: CampaignSnapshot,
 ): ReplayCommandEnvelope[] {
-  const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+  const snapshotHash = snapshotConcurrencyToken(snapshot);
   return (scenario.commands ?? [])
     .filter((command) => command.month === month)
     .map((command, index) => {
@@ -471,7 +437,7 @@ export function recordReplay(scenario: ReplayScenario): string {
     initial: {
       kind: "production-pack",
       pack: PACK,
-      snapshotHash: unifiedSnapshotHash(startSnapshot(scenario.setup)),
+      snapshotHash: replayStateHash(REPLAY_FORMAT_VERSION, startSnapshot(scenario.setup)),
       ...(scenario.setup === undefined ? {} : { setup: scenario.setup }),
     },
     engineOptions:
@@ -494,6 +460,8 @@ export function verifyReplay(
   const decoded = decodeReplayFile(text);
   if (Result.isFailure(decoded)) return Result.fail(decoded.failure);
   const file = decoded.success;
+  const legacy = legacyStampError(file);
+  if (legacy !== undefined) return Result.fail(legacy);
   const { contentHash } =
     options.contentInput === undefined
       ? production()
@@ -512,7 +480,8 @@ export function verifyReplay(
   }
   let snapshot =
     options.initial?.(startSnapshot(file.initial.setup)) ?? startSnapshot(file.initial.setup);
-  const initialHash = unifiedSnapshotHash(snapshot);
+  const initialHash = replayStateHash(file.formatVersion, snapshot);
+  const catalogue = catalogueFingerprint(snapshot);
   if (initialHash !== file.initial.snapshotHash) {
     return fail({
       month: 0,
@@ -540,7 +509,23 @@ export function verifyReplay(
     );
     if (Result.isFailure(stepped)) return Result.fail(stepped.failure);
     const step = stepped.success;
-    const actual = monthCheckpoint(Number(snapshot.turnNumber), step.result, recorded.commands);
+    const actual = monthCheckpoint(
+      Number(snapshot.turnNumber),
+      step.result,
+      recorded.commands,
+      file.formatVersion,
+    );
+    const finalCatalogue = catalogueFingerprint(step.result.finalSnapshot);
+    if (file.formatVersion >= DYNAMIC_HASH_FORMAT_VERSION && finalCatalogue !== catalogue) {
+      const turnNumber = actual.turnNumber;
+      return fail({
+        month,
+        turnNumber,
+        where: "catalogue",
+        expected: catalogue,
+        actual: finalCatalogue,
+      });
+    }
     for (const ledger of LEDGER_ORDER) {
       const difference = firstLedgerDifference(
         recorded.ledgers[ledger].entryHashes,

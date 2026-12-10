@@ -1,6 +1,7 @@
 import type { CampaignSnapshot, NationState, Ship } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
@@ -95,7 +96,7 @@ function makeSnapshot(ships: Ship[]): CampaignSnapshot {
 const envelope = (body: CommandBody, from: CampaignSnapshot): CommandEnvelope<CommandBody> => ({
   commandId: `cmd-${body.type}`,
   version: "0.1.0",
-  expectedSnapshotHash: sha256Hex(canonicalSerialize(from)),
+  expectedSnapshotHash: snapshotConcurrencyToken(from),
   idempotencyKey: `ik-${body.type}-${JSON.stringify(body)}`,
   timestamp: "test",
   body,

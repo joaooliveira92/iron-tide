@@ -2,6 +2,7 @@ import type { CampaignSnapshot, NationState } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { CommandLifecycle } from "@bluewave/commands";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -37,7 +38,7 @@ const envelope = (
 ): CommandEnvelope<CommandBody> => ({
   commandId: `c-${id}`,
   version: "0.1.0",
-  expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+  expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
   idempotencyKey: `ik-${id}`,
   timestamp: "test",
   body,

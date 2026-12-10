@@ -152,7 +152,7 @@ export {
 export { monthPipeline } from "./phases.js";
 export type { ReplayMismatch, ReplayResult, ReplayStepResult } from "./replay.js";
 export { ReplayVerifier } from "./replay.js";
-export { unifiedSnapshotHash } from "@bluewave/campaign";
+export { dynamicStateHash, unifiedSnapshotHash } from "@bluewave/campaign";
 export type {
   TacticalBattleDivergence,
   TacticalBattleVerification,

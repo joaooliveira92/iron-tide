@@ -22,7 +22,7 @@ import {
   monthPipeline,
   ReplayVerifier,
   type PhasePermissions,
-  unifiedSnapshotHash,
+  dynamicStateHash,
 } from "../src/index.js";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
 
@@ -370,7 +370,7 @@ function makeBudgetCommand(
   budget: SafeInt,
   overrides?: Partial<CommandEnvelope<BudgetProjectCommand>>,
 ): CommandEnvelope<BudgetProjectCommand> {
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = dynamicStateHash(snapshot);
   return {
     commandId: `cmd-${projectId}-${String(budget)}`,
     version: "0.1.0",
@@ -418,7 +418,7 @@ describe("Full-slice integration", () => {
     const r1 = run();
     const r2 = run();
 
-    expect(unifiedSnapshotHash(r1.finalSnapshot)).toBe(unifiedSnapshotHash(r2.finalSnapshot));
+    expect(dynamicStateHash(r1.finalSnapshot)).toBe(dynamicStateHash(r2.finalSnapshot));
     expect(r1.commandLedger.hash()).toBe(r2.commandLedger.hash());
     expect(r1.eventLedger.hash()).toBe(r2.eventLedger.hash());
     expect(r1.financialLedger.hash()).toBe(r2.financialLedger.hash());
@@ -463,7 +463,7 @@ describe("Full-slice integration", () => {
       snapshot,
       [cmd],
       originalLedger,
-      unifiedSnapshotHash(original.finalSnapshot),
+      dynamicStateHash(original.finalSnapshot),
       "replay-seed",
       collector,
     );
@@ -540,7 +540,7 @@ describe("Full-slice integration", () => {
     const cmdFra: CommandEnvelope<BudgetProjectCommand> = {
       commandId: "cmd-fra-overbudget",
       version: "0.1.0",
-      expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+      expectedSnapshotHash: dynamicStateHash(snapshot),
       idempotencyKey: "ik-fra-overbudget",
       timestamp: "integration-test",
       body: {
