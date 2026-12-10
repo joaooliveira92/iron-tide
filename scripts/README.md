@@ -33,7 +33,7 @@ Several gates run embedded `--self-test` fixtures first; the `gate:*` DAG in
 - `assert-no-library-console.mjs` — no `console.*` in library modules.
 - `assert-no-effect-hooks.mjs` — zero-tolerance ban on `useEffect`/`useLayoutEffect`/`useInsertionEffect` outside tests and `useExternalSync.ts`.
 - `link-claude-skills.mjs` — recreate the `.claude/skills` → `.agents/skills` symlinks.
-- `docs-check.cjs` — markdown links and anchors.
+- `docs-check.cjs` — links, anchors, `.ai/` `docs/` refs.
 - `verify-doc-budgets.mjs` — word ceilings in `doc-budgets.manifest.json` (`--list`).
 - `verify-package-agents.mjs` — every package has an `AGENTS.md` (or an exemption) whose `Class` matches the runtime-free gate.
 - `verify-package-dependencies.mjs` — dependency policy (no floating specs, `effect` `workspace:*`).
