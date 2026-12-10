@@ -13,7 +13,7 @@ do not exist in this repository, and `git log --all` shows they never have:
 
 - no `.ai/briefs/<slug>.md` (`.ai/briefs/` is empty);
 - no `.scratch/ship-building/` spec or `issues/` (the P-2 effort's tickets);
-- `docs/PROGRESS.md` and `docs/OPEN-ISSUES.md` — both are required reading per
+- `PROGRESS.md` and `OPEN-ISSUES.md` (under `docs/`; absent from this checkout) — both are required reading per
   `.opencode/command/sprint.md` §"Load your operating context" — are absent;
 - `golden/hashes.json` is absent, so the mandatory validation gate's golden-hash
   verify cannot run (`node scripts/verify-golden-hashes.cjs` → UNAVAILABLE);
@@ -49,8 +49,8 @@ remote configured, no `origin`. Branch is `refactor/comment-prune-sweep-a`.
 ### Option A: Obtain the full Bluewave checkout, then resume P-2
 
 - Restore/point the agent at the complete repository — `.ai/briefs/`, the
-  `.scratch/ship-building/` spec + tickets, `docs/PROGRESS.md`,
-  `docs/OPEN-ISSUES.md`, `golden/hashes.json`, `DESIGN-55` and the ADR corpus.
+  `.scratch/ship-building/` spec + tickets, `PROGRESS.md`,
+  `OPEN-ISSUES.md` (both under `docs/`), `golden/hashes.json`, `DESIGN-55` and the ADR corpus.
 - Then run the P-2 sprint (ticket 30 → acceptance gate) per the plan.
 - Advantages: preserves the plan's ordering and authority; deterministic gate runnable.
 - Risks: none to canonical state; requires a correct checkout.

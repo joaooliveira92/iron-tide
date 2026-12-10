@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { decodeAiPostureRules } from "../src/index.js";
+import { NATION_TRAIT_IDS, decodeAiPostureRules } from "../src/index.js";
 
 const provenance = {
   sourceStatus: "BALANCE_TARGET",
@@ -57,5 +57,19 @@ describe("decodeAiPostureRules", () => {
 
   it("rejects unknown keys", () => {
     expect(decodeAiPostureRules(rules({ extra: 1 })).ok).toBe(false);
+  });
+});
+
+describe("traitResearchFields keys", () => {
+  it.each([...NATION_TRAIT_IDS])("accepts trait %s", (trait) => {
+    expect(decodeAiPostureRules(rules({ traitResearchFields: { [trait]: ["GUNNERY"] } })).ok).toBe(
+      true,
+    );
+  });
+
+  it("rejects a key that is not a nation trait", () => {
+    expect(decodeAiPostureRules(rules({ traitResearchFields: { not_a_trait: [] } })).ok).toBe(
+      false,
+    );
   });
 });
