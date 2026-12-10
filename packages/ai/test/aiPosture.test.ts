@@ -145,7 +145,7 @@ describe("explanation trees", () => {
       projectId: "b-ship",
       amount: 12,
     });
-    expect(tree.formulaId).toBe("ai.budget_choice");
+    expect(tree.formulaId).toBe("ai_budget_choice");
     expect(tree.inputs).toMatchObject({
       rivalId: "ger",
       projectId: "b-ship",
@@ -165,7 +165,7 @@ describe("explanation trees", () => {
       focus: ["TORPEDOES"],
       high: new Set(["TORPEDOES", "GUNNERY"]),
     });
-    expect(tree.formulaId).toBe("ai.research_choice");
+    expect(tree.formulaId).toBe("ai_research_choice");
     expect(tree.inputs).toMatchObject({ rivalId: "none", focusFields: "TORPEDOES" });
     expect(tree.inputs["highFields"]).toBe("GUNNERY,TORPEDOES");
     expect(tree.result).toBe(2);
