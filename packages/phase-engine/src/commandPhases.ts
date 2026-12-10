@@ -411,7 +411,7 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
   const shipBuilding = ctx.engineOptions?.shipBuilding;
   const warRules = ctx.engineOptions?.warDeclaration;
   const warOptions =
-    warRules === undefined || ctx.playerNationId === undefined
+    warRules === undefined
       ? undefined
       : {
           rules: warRules,
