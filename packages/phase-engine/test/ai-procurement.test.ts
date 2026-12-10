@@ -81,6 +81,7 @@ function makeContext(
     nations: new Map([[nationId, nation]]),
     designs: new Map(),
     designFamilies: new Map(),
+    world: { technologies: [] },
   };
   let current = snapshot as unknown as CampaignSnapshot;
   const handle: SnapshotHandle = {
