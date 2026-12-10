@@ -1,7 +1,7 @@
 import { Result, Schema, SchemaIssue } from "effect";
 
 import { CONTENT_DECODE_OPTIONS } from "./decode.js";
-import { NationTraitSchema } from "./nation.js";
+import { NATION_TRAIT_IDS, NationTraitSchema, type NationTrait } from "./nation.js";
 import { ProvenanceSchema } from "./provenance.js";
 import { CANONICAL_RESEARCH_FIELD_IDS } from "./research-fields.js";
 
@@ -9,19 +9,11 @@ const ResearchFieldIdSchema = Schema.Literals(CANONICAL_RESEARCH_FIELD_IDS);
 
 const FieldListSchema = Schema.Array(ResearchFieldIdSchema);
 
-const TraitResearchFieldsSchema = Schema.Struct({
-  efficient_shipbuilding: Schema.optionalKey(FieldListSchema),
-  undeveloped_shipbuilding: Schema.optionalKey(FieldListSchema),
-  global_naval_power: Schema.optionalKey(FieldListSchema),
-  cautious: Schema.optionalKey(FieldListSchema),
-  poor_education: Schema.optionalKey(FieldListSchema),
-  surprise_attack: Schema.optionalKey(FieldListSchema),
-  inconsistent_naval_policy: Schema.optionalKey(FieldListSchema),
-  attention_to_detail: Schema.optionalKey(FieldListSchema),
-  technology_leader: Schema.optionalKey(FieldListSchema),
-  hidden_faults: Schema.optionalKey(FieldListSchema),
-  kamikaze: Schema.optionalKey(FieldListSchema),
-});
+const TraitResearchFieldsSchema = Schema.Struct(
+  Object.fromEntries(
+    NATION_TRAIT_IDS.map((trait) => [trait, Schema.optionalKey(FieldListSchema)] as const),
+  ) as { readonly [Trait in NationTrait]: Schema.optionalKey<typeof FieldListSchema> },
+);
 
 export const AiPostureRulesSchema = Schema.Struct({
   sectionVersion: Schema.Literal(1),

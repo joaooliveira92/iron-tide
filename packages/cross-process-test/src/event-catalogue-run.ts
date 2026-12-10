@@ -1,5 +1,9 @@
 import type { CampaignSnapshot } from "@bluewave/campaign";
-import { eventResolutionFromRulesets, tensionDriftFromRulesets } from "@bluewave/content-compiler";
+import {
+  aiPostureFromRulesets,
+  eventResolutionFromRulesets,
+  tensionDriftFromRulesets,
+} from "@bluewave/content-compiler";
 import { SafeInt } from "@bluewave/contracts";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { Data } from "effect";
@@ -60,11 +64,13 @@ export function runEventCatalogue(seed: string, monthCount: number): EventRun {
   const catalogue = bundle.campaign?.events ?? [];
   const events: EventEngineContent = { rules: resolution.value, catalogue };
   const drift = tensionDriftFromRulesets(bundle.rulesets);
+  const posture = aiPostureFromRulesets(bundle.rulesets);
   const constructionEvents = bundle.campaign?.constructionEvents;
   const options: MonthExecutorEngineOptions = {
     events,
     playerNationId: EVENT_RUN_PLAYER,
     ...(drift !== undefined && drift.ok ? { tensionDrift: drift.value } : {}),
+    ...(posture !== undefined && posture.ok ? { aiPosture: posture.value } : {}),
     ...(constructionEvents !== undefined ? { constructionEvents } : {}),
   };
   let current: CampaignSnapshot = state.snapshot;
