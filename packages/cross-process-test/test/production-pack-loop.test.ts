@@ -11,7 +11,11 @@ import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { CampaignCompiler } from "@bluewave/campaign/compiler";
 import type { CampaignState, CampaignSnapshot } from "@bluewave/campaign";
-import { snapshotConcurrencyToken, unifiedSnapshotHash } from "@bluewave/campaign";
+import {
+  dynamicStateHash,
+  snapshotConcurrencyToken,
+  unifiedSnapshotHash,
+} from "@bluewave/campaign";
 import type { CommandEnvelope, BudgetProjectCommand } from "@bluewave/commands";
 import { CURRENT_COMPATIBILITY_VERSION, SaveStore } from "@bluewave/persistence";
 import { MonthExecutor, ReplayVerifier } from "@bluewave/phase-engine";
@@ -113,7 +117,7 @@ describe("production pack (content/production/1880) full loop", () => {
       expect(loaded.state.snapshot.campaignId).toBe(snapshot.campaignId);
 
       const replayVerifier = new ReplayVerifier();
-      const closingSnapshotHash = unifiedSnapshotHash(monthResult.finalSnapshot);
+      const closingSnapshotHash = dynamicStateHash(monthResult.finalSnapshot);
       const replayResult = replayVerifier.verify(
         snapshot,
         [cmd],

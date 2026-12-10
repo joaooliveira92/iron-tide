@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import type { CampaignSnapshot, CampaignState, NationState } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { dynamicStateHash, unifiedSnapshotHash } from "@bluewave/campaign";
 import { CampaignCompiler } from "@bluewave/campaign/compiler";
 import { generate } from "@bluewave/combat";
 import type { BudgetProjectCommand, CommandEnvelope } from "@bluewave/commands";
@@ -354,7 +354,7 @@ function makeBudgetCommand(
   projectId: string,
   budget: SafeInt,
 ): CommandEnvelope<BudgetProjectCommand> {
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = dynamicStateHash(snapshot);
   return {
     commandId: `cmd-${projectId}-${String(budget)}`,
     version: "0.1.0",
@@ -470,7 +470,7 @@ function run(): void {
       snapshot,
       [cmd],
       monthResult.commandLedger,
-      closingSnapshotHash,
+      dynamicStateHash(monthResult.finalSnapshot),
       "deterministic-seed",
       collector,
     );
