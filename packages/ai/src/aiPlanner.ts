@@ -47,6 +47,11 @@ export interface AiPlanningResult {
   readonly explanations?: readonly ExplanationTree[];
 }
 
+interface PlannedCommand {
+  readonly command: CommandEnvelope<CommandBody>;
+  readonly explanation: ExplanationTree | undefined;
+}
+
 function assertSafeInt(n: unknown): number {
   if (typeof n !== "number" || !SafeInt.isSafeInt(n)) {
     throw new AiError({ message: "Not SafeInt" });
@@ -150,20 +155,20 @@ export class AiPlanner {
     }
 
     try {
-      const budgetCommand = this.buildBudgetCommand(
+      const budget = this.buildBudgetCommand(
         nationId,
         nation,
         engine,
         generator,
         rivalOf(snapshot, nationId, posture),
         posture,
-        explanations,
       );
-      if (budgetCommand) {
-        envelopes.push(budgetCommand);
-        const outcome = lifecycle.process(budgetCommand, snapshot, slot, idempotencyMap);
+      if (budget) {
+        envelopes.push(budget.command);
+        const outcome = lifecycle.process(budget.command, snapshot, slot, idempotencyMap);
         if (outcome.type === "success") {
-          accepted.push(budgetCommand);
+          accepted.push(budget.command);
+          if (budget.explanation) explanations.push(budget.explanation);
         } else {
           const diag = (outcome as { diagnostic?: Diagnostic }).diagnostic;
           if (diag) diagnostics.push(diag);
@@ -188,7 +193,7 @@ export class AiPlanner {
     }
 
     try {
-      const researchCommand = this.buildResearchPriorityCommand(
+      const research = this.buildResearchPriorityCommand(
         nationId,
         engine,
         generator,
@@ -196,13 +201,13 @@ export class AiPlanner {
         nation,
         rivalOf(snapshot, nationId, posture),
         posture,
-        explanations,
       );
-      if (researchCommand) {
-        envelopes.push(researchCommand);
-        const outcome = lifecycle.process(researchCommand, snapshot, slot, idempotencyMap);
+      if (research) {
+        envelopes.push(research.command);
+        const outcome = lifecycle.process(research.command, snapshot, slot, idempotencyMap);
         if (outcome.type === "success") {
-          accepted.push(researchCommand);
+          accepted.push(research.command);
+          if (research.explanation) explanations.push(research.explanation);
         } else {
           const diag = (outcome as { diagnostic?: Diagnostic }).diagnostic;
           if (diag) diagnostics.push(diag);
@@ -267,8 +272,7 @@ export class AiPlanner {
     generator: AiCommandGenerator,
     rivalId: string | undefined,
     posture: AiPostureRules | undefined,
-    explanations: ExplanationTree[],
-  ): CommandEnvelope<CommandBody> | undefined {
+  ): PlannedCommand | undefined {
     const hasRival = rivalId !== undefined;
     const projects = (nation as { constructionProjects?: unknown }).constructionProjects;
     if (!Array.isArray(projects)) return undefined;
@@ -338,21 +342,23 @@ export class AiPlanner {
     if (!chosen) return undefined;
 
     const amount = drawUniform(stream, SafeInt.ONE, chosen.maxAmount);
-    if (posture !== undefined) {
-      explanations.push(
-        explainBudgetChoice({
-          nationId,
-          rivalId,
-          rivalTensionFloor: posture.rivalTensionFloor,
-          shipTraits: shipPreferringTraitsOf(nation.traits ?? [], posture),
-          legalProjects: legalCount,
-          candidateProjects: legal.length,
-          projectId: chosen.projectId,
-          amount,
-        }),
-      );
-    }
-    return generator.buildBudgetCommand(nationId, chosen.projectId, amount);
+    const explanation =
+      posture === undefined
+        ? undefined
+        : explainBudgetChoice({
+            nationId,
+            rivalId,
+            rivalTensionFloor: posture.rivalTensionFloor,
+            shipTraits: shipPreferringTraitsOf(nation.traits ?? [], posture),
+            legalProjects: legalCount,
+            candidateProjects: legal.length,
+            projectId: chosen.projectId,
+            amount,
+          });
+    return {
+      command: generator.buildBudgetCommand(nationId, chosen.projectId, amount),
+      explanation,
+    };
   }
 
   private buildResearchPriorityCommand(
@@ -363,8 +369,7 @@ export class AiPlanner {
     nation: NationState,
     rivalId: string | undefined,
     posture: AiPostureRules | undefined,
-    explanations: ExplanationTree[],
-  ): CommandEnvelope<CommandBody> | undefined {
+  ): PlannedCommand | undefined {
     const hasRival = rivalId !== undefined;
     const fields = CANONICAL_RESEARCH_FIELD_IDS;
     if (allocation !== undefined) {
@@ -390,19 +395,21 @@ export class AiPlanner {
               priorities[field] = SafeInt(RESEARCH_FIELD_PRIORITY_WEIGHTS.MEDIUM);
           }
         }
-        if (posture !== undefined) {
-          explanations.push(
-            explainResearchChoice({
-              nationId,
-              rivalId,
-              rivalTensionFloor: posture.rivalTensionFloor,
-              traits: nation.traits ?? [],
-              focus,
-              high: focused,
-            }),
-          );
-        }
-        return generator.buildResearchPriorityCommand(nationId, priorities);
+        const explanation =
+          posture === undefined
+            ? undefined
+            : explainResearchChoice({
+                nationId,
+                rivalId,
+                rivalTensionFloor: posture.rivalTensionFloor,
+                traits: nation.traits ?? [],
+                focus,
+                high: focused,
+              });
+        return {
+          command: generator.buildResearchPriorityCommand(nationId, priorities),
+          explanation,
+        };
       }
     }
     const n = fields.length;
@@ -430,18 +437,17 @@ export class AiPlanner {
     }
     const focus = researchFocusFields(nation.traits ?? [], hasRival, posture);
     const highSet = applyResearchFocus(new Set(shuffled.slice(0, highCount)), focus);
-    if (posture !== undefined) {
-      explanations.push(
-        explainResearchChoice({
-          nationId,
-          rivalId,
-          rivalTensionFloor: posture.rivalTensionFloor,
-          traits: nation.traits ?? [],
-          focus,
-          high: highSet,
-        }),
-      );
-    }
+    const explanation =
+      posture === undefined
+        ? undefined
+        : explainResearchChoice({
+            nationId,
+            rivalId,
+            rivalTensionFloor: posture.rivalTensionFloor,
+            traits: nation.traits ?? [],
+            focus,
+            high: highSet,
+          });
 
     const fieldPriorities: Record<string, SafeInt> = {};
     for (const field of fields) {
@@ -450,6 +456,9 @@ export class AiPlanner {
         : SafeInt(RESEARCH_FIELD_PRIORITY_WEIGHTS.MEDIUM);
     }
 
-    return generator.buildResearchPriorityCommand(nationId, fieldPriorities);
+    return {
+      command: generator.buildResearchPriorityCommand(nationId, fieldPriorities),
+      explanation,
+    };
   }
 }
