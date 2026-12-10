@@ -62,8 +62,15 @@ function plan(
   allocation?: Readonly<Record<string, number>>,
   engine: RandomEngine = new RandomEngine(seed),
   rules: AiPostureRules | null = POSTURE_RULES,
+  rejectedKinds: readonly ("budget" | "research")[] = [],
 ) {
-  const lifecycle = { process: vi.fn(() => ({ type: "success" })) } as never;
+  const lifecycle = {
+    process: vi.fn((envelope: { body: { projectId?: string } }) =>
+      rejectedKinds.includes(envelope.body.projectId === undefined ? "research" : "budget")
+        ? { type: "rejected" }
+        : { type: "success" },
+    ),
+  } as never;
   const result = new AiPlanner().generate(
     snap,
     engine,
@@ -200,6 +207,40 @@ describe("AiPlanner rivals and traits", () => {
     expect(budgetTree?.intermediate).toEqual({ legalProjects: 3, candidateProjects: 1 });
     expect(researchTree?.inputs).toMatchObject({ rivalId: "ger", traits: "global_naval_power" });
     expect(String(researchTree?.inputs["highFields"])).toContain("GUNNERY");
+  });
+
+  it("keeps no budget explanation when the budget command is rejected", () => {
+    const { explanations, budget, research } = plan(
+      snapshot({ tension: 7, traits: ["global_naval_power"] }),
+      "why",
+      undefined,
+      undefined,
+      POSTURE_RULES,
+      ["budget"],
+    );
+    expect(budget).toBeDefined();
+    expect(research).toBeDefined();
+    expect(explanations.map((t) => t.formulaId)).toEqual(["ai.research_choice"]);
+  });
+
+  it("keeps no research explanation when the research command is rejected", () => {
+    const { explanations } = plan(
+      snapshot({ tension: 7, traits: ["global_naval_power"] }),
+      "why",
+      undefined,
+      undefined,
+      POSTURE_RULES,
+      ["research"],
+    );
+    expect(explanations.map((t) => t.formulaId)).toEqual(["ai.budget_choice"]);
+  });
+
+  it("keeps no explanation when every command is rejected", () => {
+    const result = plan(snapshot({ tension: 7 }), "why", undefined, undefined, POSTURE_RULES, [
+      "budget",
+      "research",
+    ]);
+    expect(result.explanations).toEqual([]);
   });
 
   it("is deterministic for identical inputs", () => {
