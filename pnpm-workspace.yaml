@@ -31,6 +31,7 @@ overrides:
   # allows an event-loop DoS. Pin the patched release; satisfies every ^1.x
   # consumer. Remove once the tree resolves >=1.2.2 on its own.
   "source-map-js": "1.2.2"
+  ws: ">=8.23.0"
 peerDependencyRules:
   allowAny:
     - vite
