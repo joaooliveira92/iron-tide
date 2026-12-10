@@ -7,7 +7,12 @@ import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { SaveStore } from "@bluewave/persistence";
 import { runSync } from "@bluewave/test-support";
 import { describe, expect, it } from "vite-plus/test";
-import { MonthExecutor, ReplayVerifier, unifiedSnapshotHash } from "../src/index.js";
+import {
+  MonthExecutor,
+  ReplayVerifier,
+  dynamicStateHash,
+  unifiedSnapshotHash,
+} from "../src/index.js";
 import {
   ATTACKER_NATION,
   buildBattleManifest,
@@ -59,7 +64,7 @@ describe("replay: save/load/replay a war campaign with resolved battles + weathe
       const month1 = executor.execute(snapshot0, [], CAMPAIGN_SEED, collector);
       expect(month1.success).toBe(true);
       const snapshot1 = month1.finalSnapshot;
-      const closingHash = unifiedSnapshotHash(snapshot1);
+      const closingHash = dynamicStateHash(snapshot1);
 
       expect(snapshot1.wars.battles.length).toBe(1);
       expect(snapshot1.wars.battles[0]!.phase).toBe("resolved");

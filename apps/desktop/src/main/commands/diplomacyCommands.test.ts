@@ -9,7 +9,8 @@ import type {
   WarDeclaration,
 } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
-import { canonicalSerialize, createEnvelope, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
+import { createEnvelope } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { SaveStore } from "@bluewave/persistence";
 import { CANONICAL_RESEARCH_FIELD_IDS, type CommitMonthResponse } from "@bluewave/campaign-engine";
@@ -40,8 +41,7 @@ import type {
 } from "../../shared/diplomacy-contract.js";
 import type { ResearchPriorityOutcome } from "../../shared/research-contract.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = resolve(__dirname, "../../../../..");
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const GENERATED_ARTIFACT = resolve(REPO_ROOT, "content", "generated", "1880");
 
 const makeRuntime = () => ManagedRuntime.make(desktopMainLayer());
@@ -272,7 +272,7 @@ describe("diplomacy commands", () => {
       expect(queued.issuerClass).toBe("PLAYER");
       expect(queued.issuerParticipantId).toBe("uk");
       expect(queued.expectedSnapshotHash).toBe(
-        sha256Hex(canonicalSerialize(requireSessionState("type-declare-session").snapshot)),
+        snapshotConcurrencyToken(requireSessionState("type-declare-session").snapshot),
       );
       expect(queued.idempotencyKey).toContain("/0/uk/DeclareWar");
       expect(queued.timestamp).toBe("1910-01-01T00:00:00.000Z");

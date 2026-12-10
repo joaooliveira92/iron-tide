@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { sha256Hex, canonicalSerialize } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
-import { ReplayVerifier, unifiedSnapshotHash } from "@bluewave/phase-engine";
+import { ReplayVerifier, dynamicStateHash } from "@bluewave/phase-engine";
 import { Result } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -38,7 +38,7 @@ describe("replay format v2: recorded command envelopes", () => {
     const decoded = decodeReplayFile(recorded);
     expect(Result.isSuccess(decoded)).toBe(true);
     if (!Result.isSuccess(decoded)) return;
-    expect(decoded.success.formatVersion).toBe(3);
+    expect(decoded.success.formatVersion).toBe(4);
     expect(decoded.success.months.map((m) => m.commands.length)).toEqual([2, 0, 1, 1, 2, 1]);
     expect(decoded.success.months[0]!.commands.map((c) => c.body.type)).toEqual([
       "SetShipReadiness",
@@ -157,14 +157,14 @@ describe("replay format v2: recorded command envelopes", () => {
       snapshot,
       commands,
       first.result.commandLedger,
-      unifiedSnapshotHash(first.result.finalSnapshot),
+      dynamicStateHash(first.result.finalSnapshot),
       seed,
       original,
       fleetManagementOptions(),
     );
     expect(result.mismatches).toEqual([]);
     expect(result.match).toBe(true);
-    expect(sha256Hex(canonicalSerialize(snapshot))).toBe(
+    expect(snapshotConcurrencyToken(snapshot)).toBe(
       (commands as { expectedSnapshotHash: string }[])[0]!.expectedSnapshotHash,
     );
   });

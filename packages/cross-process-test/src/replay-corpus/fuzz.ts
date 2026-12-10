@@ -1,5 +1,5 @@
 import { monthlyRevenue, researchCap } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, unifiedSnapshotHash } from "@bluewave/campaign";
 import type { CampaignSlot, CampaignSnapshot } from "@bluewave/campaign";
 import {
   APPROPRIATION_RATE_MAX_BP,
@@ -19,7 +19,7 @@ import {
   RESEARCH_FIELD_PRIORITY_WEIGHTS,
 } from "@bluewave/content-schema";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, hashWithContext, sha256Hex } from "@bluewave/deterministic";
+import { canonicalSerialize, hashWithContext } from "@bluewave/deterministic";
 import { RandomEngine, splitSeed, type RandomStream } from "@bluewave/random";
 import { Data, Result, Schema } from "effect";
 
@@ -119,7 +119,7 @@ function acceptedEnvelopes(
   snapshot: CampaignSnapshot,
   slot: CampaignSlot,
 ): CommandEnvelope<CommandBody>[] {
-  const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+  const snapshotHash = snapshotConcurrencyToken(snapshot);
   const lifecycle = new CommandLifecycle();
   const commands: CommandEnvelope<CommandBody>[] = [];
   for (const [index, body] of bodies.entries()) {

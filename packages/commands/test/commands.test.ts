@@ -1,8 +1,8 @@
 ﻿import { describe, it, expect } from "vite-plus/test";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { CANONICAL_RESEARCH_FIELD_IDS } from "@bluewave/content-schema";
 import type { CampaignSnapshot, CampaignSlot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import type { CommandEnvelope, CommandBody } from "../src/index.js";
 import { CommandLifecycle, CommandIdempotencyMap, CommandLedger } from "../src/index.js";
 import { FIXTURE_PRESTIGE_RULES } from "./prestige-fixture.js";
@@ -68,7 +68,7 @@ function makeEnvelope(
   overrides: Partial<CommandEnvelope<CommandBody>> = {},
 ): CommandEnvelope<CommandBody> {
   const snapshot = makeTestSnapshot();
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = snapshotConcurrencyToken(snapshot);
   return {
     commandId: "cmd-1",
     version: "0.1.0",
@@ -83,7 +83,7 @@ function makeEnvelope(
 describe("CommandEnvelope", () => {
   it("creates a valid command envelope", () => {
     const snapshot = makeTestSnapshot();
-    const hash = sha256Hex(canonicalSerialize(snapshot));
+    const hash = snapshotConcurrencyToken(snapshot);
     const envelope: CommandEnvelope<CommandBody> = {
       commandId: "cmd-1",
       version: "0.1.0",
@@ -174,7 +174,7 @@ function makePriorityEnvelope(
   overrides: Partial<CommandEnvelope<CommandBody>> = {},
 ): CommandEnvelope<CommandBody> {
   const snapshot = makeTestSnapshot();
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = snapshotConcurrencyToken(snapshot);
   return {
     commandId: "cmd-prio-1",
     version: "0.1.0",
@@ -308,7 +308,7 @@ describe("division commands (AC-3)", () => {
     return {
       commandId: `cmd-${body.type}`,
       version: "0.1.0",
-      expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+      expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
       idempotencyKey: `ik-${body.type}`,
       timestamp: "test",
       body,
@@ -671,7 +671,7 @@ describe("StartRebuild validation", () => {
     const envelope: CommandEnvelope<CommandBody> = {
       commandId: "c1",
       version: "0.1.0",
-      expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+      expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
       idempotencyKey: "k1",
       timestamp: "t",
       body: {

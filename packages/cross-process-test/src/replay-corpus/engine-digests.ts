@@ -1,4 +1,4 @@
-import { unifiedSnapshotHash, type CampaignSnapshot } from "@bluewave/campaign";
+import { dynamicStateHash, type CampaignSnapshot } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
@@ -25,7 +25,7 @@ export function replayVerificationHash(input: VerifierInput): string {
     input.snapshot,
     input.commands as CommandEnvelope<CommandBody>[],
     input.result.commandLedger,
-    unifiedSnapshotHash(input.result.finalSnapshot),
+    dynamicStateHash(input.result.finalSnapshot),
     input.seed,
     new DiagnosticCollector(),
     input.engineOptions,
