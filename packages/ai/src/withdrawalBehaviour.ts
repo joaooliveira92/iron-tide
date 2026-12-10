@@ -1,4 +1,5 @@
 import { fleetMoveProblem, seaRoute, type CampaignSnapshot } from "@bluewave/campaign";
+import { compareCodePoints } from "@bluewave/deterministic";
 import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
 
 export interface WarWithdrawal {
@@ -14,10 +15,6 @@ type WithdrawalSnapshot = Pick<CampaignSnapshot, "nations" | "world">;
 const BP = 10_000;
 
 export const AI_WAR_WITHDRAWAL_FORMULA = "ai.war_withdrawal";
-
-function compareCodePoints(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 export function completedShipsIn(
   snapshot: Pick<CampaignSnapshot, "nations">,
