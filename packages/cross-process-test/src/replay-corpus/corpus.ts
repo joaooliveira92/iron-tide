@@ -59,7 +59,6 @@ import {
   decodeReplayFile,
   legacyStampError,
   serializeReplayFile,
-  type LedgerName,
   type ReplayCommandEnvelope,
   type ReplayFile,
   type ReplayOfferAnswer,
