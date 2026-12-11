@@ -139,7 +139,7 @@ describe("AiPlanner rivals and traits", () => {
     for (const field of CANONICAL_RESEARCH_FIELD_IDS) {
       expect(research?.[field]).toBe(focused.has(field) ? 4 : 1);
     }
-    expect(explanations.some((t) => t.formulaId === "ai.research_choice")).toBe(true);
+    expect(explanations.some((t) => t.formulaId === "ai_research_choice")).toBe(true);
   });
 
   it("keeps a complete research allocation untouched when no focus applies", () => {
@@ -196,8 +196,8 @@ describe("AiPlanner rivals and traits", () => {
       snapshot({ tension: 7, traits: ["global_naval_power"] }),
       "why",
     );
-    const budgetTree = explanations.find((t) => t.formulaId === "ai.budget_choice");
-    const researchTree = explanations.find((t) => t.formulaId === "ai.research_choice");
+    const budgetTree = explanations.find((t) => t.formulaId === "ai_budget_choice");
+    const researchTree = explanations.find((t) => t.formulaId === "ai_research_choice");
     expect(budgetTree?.inputs).toMatchObject({
       nationId: "usa",
       rivalId: "ger",
@@ -221,7 +221,7 @@ describe("AiPlanner rivals and traits", () => {
     );
     expect(budget).toBeDefined();
     expect(research).toBeDefined();
-    expect(explanations.map((t) => t.formulaId)).toEqual(["ai.research_choice"]);
+    expect(explanations.map((t) => t.formulaId)).toEqual(["ai_research_choice"]);
   });
 
   it("keeps no research explanation when the research command is rejected", () => {
@@ -233,7 +233,7 @@ describe("AiPlanner rivals and traits", () => {
       POSTURE_RULES,
       ["research"],
     );
-    expect(explanations.map((t) => t.formulaId)).toEqual(["ai.budget_choice"]);
+    expect(explanations.map((t) => t.formulaId)).toEqual(["ai_budget_choice"]);
   });
 
   it("keeps no explanation when every command is rejected", () => {
