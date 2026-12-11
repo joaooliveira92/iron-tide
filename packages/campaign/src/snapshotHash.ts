@@ -123,8 +123,14 @@ export function dynamicStateHash(snapshot: CampaignSnapshot): string {
   );
 }
 
+const concurrencyTokens = new WeakMap<CampaignSnapshot, string>();
+
 export function snapshotConcurrencyToken(snapshot: CampaignSnapshot): string {
-  return dynamicStateHash(snapshot);
+  const cached = concurrencyTokens.get(snapshot);
+  if (cached !== undefined) return cached;
+  const token = dynamicStateHash(snapshot);
+  concurrencyTokens.set(snapshot, token);
+  return token;
 }
 
 export function createCampaignSnapshotEnvelope(
