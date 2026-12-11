@@ -7,9 +7,10 @@ import {
 } from "@bluewave/content-schema";
 import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
 
-export const AI_BUDGET_FORMULA = "ai.budget_choice";
-export const AI_RESEARCH_FORMULA = "ai.research_choice";
-const AI_POSTURE_VERSION = "1";
+export const AI_BUDGET_FORMULA = "ai_budget_choice";
+export const AI_BUDGET_VERSION = "ai_budget_choice_v1";
+export const AI_RESEARCH_FORMULA = "ai_research_choice";
+export const AI_RESEARCH_VERSION = "ai_research_choice_v1";
 const RULESET_SOURCE = { kind: "ruleset", ref: "aiPosture" } as const;
 
 type PostureSnapshot = Pick<CampaignSnapshot, "politics">;
@@ -94,7 +95,7 @@ export interface BudgetChoiceEvidence {
 }
 
 export function explainBudgetChoice(evidence: BudgetChoiceEvidence): ExplanationTree {
-  return new ExplanationBuilder(AI_BUDGET_FORMULA, AI_POSTURE_VERSION)
+  return new ExplanationBuilder(AI_BUDGET_FORMULA, AI_BUDGET_VERSION)
     .withInput("nationId", evidence.nationId)
     .withInput("rivalId", evidence.rivalId ?? "none")
     .withInput("rivalTensionFloor", evidence.rivalTensionFloor)
@@ -119,7 +120,7 @@ export interface ResearchChoiceEvidence {
 
 export function explainResearchChoice(evidence: ResearchChoiceEvidence): ExplanationTree {
   const high = CANONICAL_RESEARCH_FIELD_IDS.filter((f) => evidence.high.has(f));
-  return new ExplanationBuilder(AI_RESEARCH_FORMULA, AI_POSTURE_VERSION)
+  return new ExplanationBuilder(AI_RESEARCH_FORMULA, AI_RESEARCH_VERSION)
     .withInput("nationId", evidence.nationId)
     .withInput("rivalId", evidence.rivalId ?? "none")
     .withInput("rivalTensionFloor", evidence.rivalTensionFloor)
