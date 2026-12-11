@@ -243,6 +243,7 @@ describe("live AI procurement simulation (2 nations x 3 seeds x 3 budgets x 36 m
     cancelled: number;
     expired: number;
     exceptions: number;
+    swallowed: string[];
     timeline: string;
   }
   function run(nationId: string, seed: string, treasury: number): Result {
@@ -253,6 +254,7 @@ describe("live AI procurement simulation (2 nations x 3 seeds x 3 budgets x 36 m
       cancelled: 0,
       expired: 0,
       exceptions: 0,
+      swallowed: [],
       timeline: "",
     };
     for (let m = 0; m < 36; m++) {
@@ -267,6 +269,12 @@ describe("live AI procurement simulation (2 nations x 3 seeds x 3 budgets x 36 m
       } catch {
         counts.exceptions++;
       }
+      for (const d of ctx.collector.all) {
+        if (d.code === "AI_PROCUREMENT_DEFERRED" && d.message.startsWith("procurement error:")) {
+          counts.swallowed.push(`${String(m)}: ${d.message}`);
+        }
+      }
+      ctx.collector.clear();
       const n = ctx.snapshot.current["nations"].get(nationId);
       counts.studies = (n?.designStudies ?? []).length;
       counts.orders = n?.constructionProjects.length ?? 0;
@@ -299,6 +307,7 @@ describe("live AI procurement simulation (2 nations x 3 seeds x 3 budgets x 36 m
           for (const b of BUDGETS) {
             const r = runCached(nation, seed, b);
             expect(r.exceptions, `${nation} ${seed} ${String(b)}`).toBe(0);
+            expect(r.swallowed, `${nation} ${seed} ${String(b)}`).toEqual([]);
           }
     },
   );

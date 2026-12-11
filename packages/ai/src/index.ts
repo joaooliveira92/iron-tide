@@ -34,6 +34,12 @@ export {
   explainWarDeclarationThresholds,
   warDeclarationThresholds,
 } from "./warBehaviour.js";
+export type { WarWithdrawal } from "./withdrawalBehaviour.js";
+export {
+  AI_WAR_WITHDRAWAL_FORMULA,
+  decideWarWithdrawals,
+  explainWarWithdrawal,
+} from "./withdrawalBehaviour.js";
 export type {
   SubmarinePostureDecision,
   SubmarinePostureReason,

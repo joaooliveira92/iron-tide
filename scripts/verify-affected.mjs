@@ -190,7 +190,7 @@ export function unitCommands(unit) {
   if (unit.kind === "golden") {
     return [{ label: "check:replay-corpus", argv: ["pnpm", "check:replay-corpus"] }];
   }
-  const order = ["build", "typecheck", "test", "lint"];
+  const order = ["build", "typecheck", "test", "test:heavy", "lint"];
   return order
     .filter((script) => typeof unit.scripts[script] === "string")
     .map((script) => ({ label: script, argv: ["pnpm", "--filter", unit.name, script] }));

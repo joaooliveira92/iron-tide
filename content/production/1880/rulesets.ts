@@ -420,6 +420,7 @@ export default list(RulesetManifestSchema, [
       sectionVersion: 1,
       tensionThreshold: 8,
       minimumNavalStrengthRatioBp: 5_000,
+      withdrawalStrengthRatioBp: 5_000,
       traitModifiers: {
         surprise_attack: { tensionThresholdOffset: -1, minimumNavalStrengthRatioOffsetBp: -1_000 },
         cautious: { tensionThresholdOffset: 1, minimumNavalStrengthRatioOffsetBp: 1_000 },
