@@ -11,6 +11,7 @@ import type { ExplanationTree } from "@bluewave/events";
 import type { AiCommandGenerator } from "./aiCommandGenerator.js";
 import { decideSubmarinePostureAgainst, liveWarEnemiesOf } from "./submarinePostureBehaviour.js";
 import { decideTradeDuty } from "./tradeDutyBehaviour.js";
+import { decideWarWithdrawals, explainWarWithdrawal } from "./withdrawalBehaviour.js";
 import {
   decideWarDeclaration,
   decideWarSorties,
@@ -119,11 +120,21 @@ export function planWar(
   const engaged = enemyId !== undefined;
   const primaryEnemyId = enemyId ?? fallbackEnemyId;
 
-  const sorties = engaged ? decideWarSorties(snapshot, nationId, primaryEnemyId) : [];
+  const withdrawalRatioBp = options.rules.withdrawalStrengthRatioBp;
+  const withdrawals =
+    engaged && withdrawalRatioBp !== undefined
+      ? decideWarWithdrawals(snapshot, nationId, primaryEnemyId, withdrawalRatioBp)
+      : [];
+  const withdrawingIds = new Set(withdrawals.map((withdrawal) => withdrawal.fleetId));
+  const sorties = engaged
+    ? decideWarSorties(snapshot, nationId, primaryEnemyId, withdrawalRatioBp).filter(
+        (sortie) => !withdrawingIds.has(sortie.fleetId),
+      )
+    : [];
   if (options.tradeProtection !== undefined) {
     const duty = decideTradeDuty(snapshot, nationId, primaryEnemyId, options.tradeProtection, {
       engaged,
-      sortieFleetIds: new Set(sorties.map((sortie) => sortie.fleetId)),
+      sortieFleetIds: new Set([...sorties, ...withdrawals].map((order) => order.fleetId)),
       enemyAreas: new Set(fleetAreasOf(snapshot, primaryEnemyId)),
     });
     if (duty.release.length > 0)
@@ -146,6 +157,12 @@ export function planWar(
   }
   if (!engaged) return plan;
 
+  for (const withdrawal of withdrawals) {
+    const before = plan.accepted.length;
+    submit(generator.buildMoveFleetCommand(nationId, withdrawal.fleetId, withdrawal.toAreaId));
+    if (plan.accepted.length > before && withdrawalRatioBp !== undefined)
+      plan.explanations.push(explainWarWithdrawal(nationId, withdrawalRatioBp, withdrawal));
+  }
   for (const sortie of sorties) {
     submit(generator.buildMoveFleetCommand(nationId, sortie.fleetId, sortie.toAreaId));
   }

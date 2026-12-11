@@ -6,6 +6,8 @@ import {
 } from "@bluewave/content-schema";
 import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
 
+import { completedShipsIn, isOutmatched } from "./withdrawalBehaviour.js";
+
 export type WarDeclarationReason =
   | "DECLARE"
   | "UNKNOWN_NATION"
@@ -73,12 +75,24 @@ function reachableEnemyArea(
   snapshot: WarSnapshot,
   nationId: string,
   fleetId: string,
+  enemyId: string,
   enemyAreas: readonly string[],
+  withdrawalRatioBp: number | undefined,
 ): { readonly areaId: string; readonly hops: number } | undefined {
   let best: { areaId: string; hops: number } | undefined;
   const fleet = snapshot.nations.get(nationId)?.fleets.find((f) => f.id === fleetId);
   if (fleet === undefined) return undefined;
+  const fleetShips = fleet.ships.filter((ship) => !ship.isUnderConstruction).length;
   for (const areaId of enemyAreas) {
+    if (
+      withdrawalRatioBp !== undefined &&
+      isOutmatched(
+        completedShipsIn(snapshot, nationId, areaId) + fleetShips,
+        completedShipsIn(snapshot, enemyId, areaId),
+        withdrawalRatioBp,
+      )
+    )
+      continue;
     if (fleetMoveProblem(snapshot, nationId, fleetId, areaId) !== null) continue;
     const route = seaRoute(snapshot.world, fleet.locationAreaId, areaId);
     if (route === null) continue;
@@ -91,6 +105,7 @@ export function decideWarSorties(
   snapshot: WarSnapshot,
   nationId: string,
   enemyId: string,
+  withdrawalRatioBp?: number,
 ): readonly WarSortie[] {
   const nation = snapshot.nations.get(nationId);
   if (nation === undefined) return [];
@@ -99,7 +114,14 @@ export function decideWarSorties(
   for (const fleet of [...nation.fleets].sort((a, b) => compareCodePoints(a.id, b.id))) {
     if (fleet.destinationAreaId !== undefined) continue;
     if (enemyAreas.includes(fleet.locationAreaId)) continue;
-    const target = reachableEnemyArea(snapshot, nationId, fleet.id, enemyAreas);
+    const target = reachableEnemyArea(
+      snapshot,
+      nationId,
+      fleet.id,
+      enemyId,
+      enemyAreas,
+      withdrawalRatioBp,
+    );
     if (target !== undefined) sorties.push({ fleetId: fleet.id, toAreaId: target.areaId });
   }
   return sorties;
@@ -199,7 +221,9 @@ export function decideWarDeclaration(
   const enemyAreas = fleetAreasOf(snapshot, targetId);
   const nation = snapshot.nations.get(nationId)!;
   const reachable = nation.fleets.some(
-    (fleet) => reachableEnemyArea(snapshot, nationId, fleet.id, enemyAreas) !== undefined,
+    (fleet) =>
+      reachableEnemyArea(snapshot, nationId, fleet.id, targetId, enemyAreas, undefined) !==
+      undefined,
   );
   return reachable ? { declare: true, reason: "DECLARE" } : no("UNREACHABLE");
 }
