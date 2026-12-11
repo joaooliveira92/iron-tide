@@ -32,11 +32,9 @@ const division = (conditions?: readonly "FuelShortage"[]): FleetDivisionView => 
   ],
 });
 
-const entry = (fuelShortage?: MonthlyReportFuelShortage) =>
-  ({ ...(fuelShortage === undefined ? {} : { fuelShortage }) }) as Pick<
-    MonthlyReportEntry,
-    "fuelShortage"
-  >;
+const entry = (
+  fuelShortage?: MonthlyReportFuelShortage,
+): Pick<MonthlyReportEntry, "fuelShortage"> => (fuelShortage === undefined ? {} : { fuelShortage });
 
 describe("currentFuelShortage", () => {
   it("returns the latest report's shortage while a ship still carries the condition", () => {
