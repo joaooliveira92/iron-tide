@@ -15,6 +15,7 @@ import {
 } from "./fleet-station-state.js";
 import { PresenceReadout } from "./PresenceReadout.js";
 import { StationShipTable } from "./StationShipTable.js";
+import { FuelShortageNotice } from "../components/FuelShortageNotice.js";
 import { PresenceWarnings } from "../components/PresenceWarnings.js";
 import type { FleetStationState } from "./fleet-station-model.js";
 import { useFleetHotkeys } from "../hooks/useFleetHotkeys.js";
@@ -92,6 +93,10 @@ export function FleetStationView({
             </Button>
           )}
         </div>
+      )}
+
+      {state.fuelShortage === undefined ? null : (
+        <FuelShortageNotice fuel={state.fuelShortage} divisions={state.divisions} />
       )}
 
       <PresenceWarnings warnings={state.presenceWarnings} areaName={areaName} />

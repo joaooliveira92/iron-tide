@@ -27,6 +27,8 @@ import { compileProductionCampaignFromArtifact } from "../compiler.js";
 import { projectCommandExit } from "../runtime/bridgeResult.js";
 import { programFor, type AnyCommandHandler } from "../commandProgramFixtures.js";
 import { desktopMainLayer } from "../runtime/desktopMainLayer.js";
+import { saveMonthlyReports } from "../monthlyReports.js";
+import { VALID_MONTHLY_REPORT } from "../monthlyReportFixtures.js";
 import { toSaveableState } from "../saveHelpers.js";
 import { commitMonthProgram } from "./commitMonth.js";
 import {
@@ -212,6 +214,52 @@ describe("fleet commands (Effect programs)", () => {
     expect(portsmouth!.capacity).toBe(
       Number(ukPorts.find((p) => p.id === "gbr_portsmouth")!.level),
     );
+  });
+
+  it("carries the latest fuel shortage only while a ship is still short of fuel", async () => {
+    const saveDir = resolve(saveRoot, "save-uk-fuel");
+    const state = registerProductionSession("session-uk-fuel", saveDir, "uk");
+    const fuelShortage = {
+      month: "1880-03",
+      warMonths: 12,
+      blockaded: true,
+      nationBp: 1200,
+      affectedShips: [{ shipId: "gbr_dreadnought", name: "HMS Dreadnought" }],
+      cancelledMoveFleetIds: ["fleet_gbr_home"],
+    };
+    saveMonthlyReports(saveDir, { reports: [{ ...VALID_MONTHLY_REPORT, fuelShortage }] });
+
+    const calm = await inspectFleetScreen("session-uk-fuel");
+    expect(calm.outcome === "success" && calm.value.fuelShortage).toBeUndefined();
+
+    const uk = state.snapshot.nations.get("uk")!;
+    const marked = {
+      ...uk,
+      fleets: uk.fleets.map((fleet) => ({
+        ...fleet,
+        ships: fleet.ships.map((ship) =>
+          ship.id === "gbr_dreadnought" ? { ...ship, fuelShortage: true as const } : ship,
+        ),
+      })),
+    };
+    registerCampaignSession({
+      ...getCampaignSession("session-uk-fuel")!,
+      state: {
+        ...state,
+        snapshot: {
+          ...state.snapshot,
+          nations: new Map([...state.snapshot.nations, ["uk", marked]]),
+        },
+      },
+    });
+
+    const short = await inspectFleetScreen("session-uk-fuel");
+    if (short.outcome !== "success") throw new Error("inspect failed");
+    expect(short.value.fuelShortage).toEqual(fuelShortage);
+    const dreadnought = short.value.divisions
+      .flatMap((division) => division.ships)
+      .find((ship) => ship.shipId === "gbr_dreadnought");
+    expect(dreadnought?.conditions).toEqual(["FuelShortage"]);
   });
 
   it("carries ship ids and the live presence readout (S-5 09, production pack authors the section, ADR-0266)", async () => {

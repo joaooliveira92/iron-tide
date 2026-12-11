@@ -453,15 +453,15 @@
     },
     {
       "id": "fuel-shortage",
-      "player_verb": "See a fuel shortage cancel a move or keep a ship out of battle",
-      "status": "dormant-by-decision",
+      "player_verb": "See a fuel shortage and the moves it cancelled",
+      "status": "reachable",
       "engine_package": "phase-engine",
       "engine_modules": [],
       "engine_symbols": ["applyFuelShortageForMonth"],
-      "main_commands": [],
-      "renderer_screen": null,
-      "evidence_test": null,
-      "decision": "#1216"
+      "main_commands": ["inspectFleetScreen", "readMonthlyReports"],
+      "renderer_screen": "screens/fleet/station/FleetStationSection.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/fleet/station/FleetStationView.test.tsx",
+      "decision": null
     },
     {
       "id": "trade-duty",

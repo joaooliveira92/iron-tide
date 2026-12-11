@@ -1,5 +1,7 @@
 export const FUEL_REPORT_MESSAGES = {
   "fleet.condition.FuelShortage": "Fuel shortage",
+  "fleet.fuel.cancelled":
+    "Move cancelled for {fleet}: its ships ran short of fuel and stayed in port.",
   "reports.fuel.title": "Fuel shortage",
   "reports.fuel.line":
     "In {month} fuel ran short for {affected} of your ships after {warMonths} months at war (nation rate {percent}%).",
