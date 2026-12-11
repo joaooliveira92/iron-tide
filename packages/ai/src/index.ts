@@ -21,6 +21,7 @@ export {
   decideRevolutionPeaceTerm,
 } from "./peaceBehaviour.js";
 export type { AiWarOptions } from "./aiWarPlanner.js";
+export { planWar } from "./aiWarPlanner.js";
 export type {
   WarDeclarationDecision,
   WarDeclarationReason,

@@ -59,6 +59,16 @@ function warTargetsOf(
     : others;
 }
 
+function declarationTargetOf(
+  snapshot: CampaignSnapshot,
+  nationId: string,
+  options: AiWarOptions,
+): string | undefined {
+  const targets = warTargetsOf(snapshot, nationId, options.playerNationId);
+  if (targets.some((target) => isLiveWarAgainst(snapshot, nationId, target))) return undefined;
+  return targets.find((target) => shouldDeclare(snapshot, nationId, target, options));
+}
+
 function shouldDeclare(
   snapshot: CampaignSnapshot,
   nationId: string,
@@ -68,7 +78,7 @@ function shouldDeclare(
   if (!decideWarDeclaration(snapshot, nationId, targetId, options.rules).declare) return false;
   if (targetId === options.playerNationId) return true;
   if (nationId < targetId) return true;
-  return !decideWarDeclaration(snapshot, targetId, nationId, options.rules).declare;
+  return declarationTargetOf(snapshot, targetId, options) !== nationId;
 }
 
 export function planWar(
@@ -109,12 +119,11 @@ export function planWar(
     const thresholds = warDeclarationThresholds(snapshot, nationId, options.rules);
     if (thresholds.appliedTraits.length > 0)
       plan.explanations.push(explainWarDeclarationThresholds(nationId, options.rules, thresholds));
-    for (const target of targets) {
-      if (!shouldDeclare(snapshot, nationId, target, options)) continue;
+    const target = declarationTargetOf(snapshot, nationId, options);
+    if (target !== undefined) {
       const before = plan.accepted.length;
       submit(generator.buildDeclareWarCommand(nationId, target));
       if (plan.accepted.length > before) enemyId = target;
-      break;
     }
   }
   const engaged = enemyId !== undefined;
