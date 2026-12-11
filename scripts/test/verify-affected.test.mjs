@@ -95,6 +95,31 @@ void test("verify:affected selects one package and its dependents", () => {
   );
 });
 
+void test("verify:affected runs a package's test:heavy lane after its test, before lint", () => {
+  const heavy = {
+    dir: "packages/h",
+    name: "@x/h",
+    kind: "package",
+    scripts: {
+      build: "tsc -b",
+      test: "vp test run",
+      "test:heavy": "node heavy.mjs",
+      lint: "vp lint .",
+    },
+    dependencies: ["@x/a"],
+    exports: null,
+  };
+  const plan = planAffected({
+    paths: ["packages/a/src/x.ts"],
+    workspaces: [...WORKSPACES, heavy],
+  });
+  const unit = plan.units.find((candidate) => candidate.name === "@x/h");
+  assert.deepEqual(
+    unitCommands(unit).map((command) => command.label),
+    ["build", "test", "test:heavy", "lint"],
+  );
+});
+
 void test("verify:affected selects multiple packages deterministically", () => {
   const plan = planAffected({
     paths: ["packages/b/src/y.ts", "packages/a/src/x.ts"],
