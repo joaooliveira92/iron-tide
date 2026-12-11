@@ -14,7 +14,8 @@ type WithdrawalSnapshot = Pick<CampaignSnapshot, "nations" | "world">;
 
 const BP = 10_000;
 
-export const AI_WAR_WITHDRAWAL_FORMULA = "ai.war_withdrawal";
+export const AI_WAR_WITHDRAWAL_FORMULA = "ai_war_withdrawal";
+export const AI_WAR_WITHDRAWAL_VERSION = "ai_war_withdrawal_v1";
 
 export function completedShipsIn(
   snapshot: Pick<CampaignSnapshot, "nations">,
@@ -68,7 +69,7 @@ export function explainWarWithdrawal(
   ratioBp: number,
   withdrawal: WarWithdrawal,
 ): ExplanationTree {
-  return new ExplanationBuilder(AI_WAR_WITHDRAWAL_FORMULA, "1")
+  return new ExplanationBuilder(AI_WAR_WITHDRAWAL_FORMULA, AI_WAR_WITHDRAWAL_VERSION)
     .withInput("nationId", nationId)
     .withInput("fleetId", withdrawal.fleetId)
     .withInput("areaId", withdrawal.fromAreaId)
