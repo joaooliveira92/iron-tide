@@ -219,6 +219,24 @@ describe("dynamic state hash", () => {
     expect(snapshotConcurrencyToken(snapshot())).toBe(dynamicStateHash(snapshot()));
   });
 
+  it("hashes an unchanged snapshot object once and a replaced one afresh", () => {
+    let reads = 0;
+    const counted = snapshot();
+    Object.defineProperty(counted, "rulesetVersion", {
+      get() {
+        reads += 1;
+        return "r1";
+      },
+      enumerable: true,
+    });
+    const first = snapshotConcurrencyToken(counted);
+    const reads1 = reads;
+    expect(snapshotConcurrencyToken(counted)).toBe(first);
+    expect(reads).toBe(reads1);
+    const replaced = { ...snapshot(), rulesetVersion: "r2" } as CampaignSnapshot;
+    expect(snapshotConcurrencyToken(replaced)).not.toBe(first);
+  });
+
   it("does not mutate its input", () => {
     const input = withTechnologies([tech("a")]);
     dynamicStateHash(input);
