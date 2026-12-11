@@ -10,6 +10,7 @@ import type {
 } from "@bluewave/campaign-engine";
 import type { ExplanationTree } from "@bluewave/events";
 import type { CommandEnvelope } from "./bridge-contract.js";
+import type { MonthlyReportFuelShortage } from "./reports-contract.js";
 
 import type { FleetTradeProjection } from "@bluewave/campaign-engine";
 
@@ -44,6 +45,7 @@ export interface FleetScreenProjection {
   readonly training?: FleetTrainingProjection;
   readonly exercise?: FleetExerciseProjection;
   readonly trade?: FleetTradeProjection;
+  readonly fuelShortage?: MonthlyReportFuelShortage;
 }
 
 export type TradeDutyRequest = "TRADE_PROTECTION" | "RAIDER" | "NONE";

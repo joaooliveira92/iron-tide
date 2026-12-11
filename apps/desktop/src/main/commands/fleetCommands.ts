@@ -41,6 +41,8 @@ import { CampaignSessionStore } from "../runtime/campaignSessionStore.js";
 import { CommandFailed, CommandRejected, type CommandError } from "../runtime/commandError.js";
 import type { CommandHandler } from "../runtime/commandProgram.js";
 import { ContentArtifact } from "../runtime/contentArtifact.js";
+import { ReportsStore } from "../runtime/sidecarStores.js";
+import { currentFuelShortage } from "./fleetFuelShortage.js";
 import { CommandQueue, type PendingCommandEntry } from "../runtime/commandQueue.js";
 import { queuedPresenceWarnings } from "./fleetPresenceWarnings.js";
 import { tradeProjectionFor } from "./tradeDutyCommands.js";
@@ -282,6 +284,9 @@ export const inspectFleetScreenProgram: CommandHandler<"inspectFleetScreen"> = (
     );
     const queuedEntries = yield* queue.entries(record.sessionId);
     const presenceWarnings = queuedPresenceWarnings(record, queuedEntries, shipBuilding.presence);
+    const reports = yield* ReportsStore;
+    const reportData = yield* reports.load(record.saveDir);
+    const fuelShortage = currentFuelShortage(reportData.reports, view.divisions);
     const projection: FleetScreenProjection = {
       revision: Number(record.state.snapshot.turnNumber),
       month: record.month,
@@ -297,6 +302,7 @@ export const inspectFleetScreenProgram: CommandHandler<"inspectFleetScreen"> = (
       ...(training === undefined ? {} : { training }),
       ...(exercise === undefined ? {} : { exercise }),
       ...(trade === undefined ? {} : { trade }),
+      ...(fuelShortage === undefined ? {} : { fuelShortage }),
     };
 
     return { outcome: "success" as const, value: projection, diagnostics: [] };

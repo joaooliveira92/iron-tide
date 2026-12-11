@@ -4,8 +4,8 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 
 | Status | Rows |
 | --- | --- |
-| reachable | 45 |
-| dormant-by-decision | 18 |
+| reachable | 46 |
+| dormant-by-decision | 17 |
 | internal | 18 |
 
 ## Reachable
@@ -43,6 +43,7 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | presence-shortfall-prestige | Lose prestige for an uncovered station | `shell/status-strip/cards/PrestigeCard.tsx` | `apps/desktop/src/renderer/shell/PrestigePresenceShortfall.test.tsx` |
 | presence-queued-order-warning | Be warned that a queued order leaves a station short | `screens/fleet/components/PresenceWarnings.tsx` | `apps/desktop/src/renderer/screens/fleet/components/PresenceWarnings.test.tsx` |
 | fleet-morale | See fleet morale fall | `shell/status-strip/panels/NationPanel.tsx` | `apps/desktop/src/renderer/shell/StatusStrip.test.tsx` |
+| fuel-shortage | See a fuel shortage and the moves it cancelled | `screens/fleet/station/FleetStationSection.tsx` | `apps/desktop/src/renderer/screens/fleet/station/FleetStationView.test.tsx` |
 | trade-duty | Assign trade or raider duty | `screens/fleet/trade/FleetTradeSection.tsx` | `apps/desktop/src/renderer/screens/fleet/trade/FleetTradeView.test.tsx` |
 | submarine-policy | Set submarine warfare policy | `screens/diplomacy/components/SubmarinePolicyPanel.tsx` | `apps/desktop/src/main/commands/diplomacySubmarinePolicy.test.ts` |
 | presence-revolt-pressure | See unrest after uncovered stations | `shell/status-strip/panels/NationPanel.tsx` | `apps/desktop/src/renderer/shell/StatusStripUnrest.test.tsx` |
@@ -64,7 +65,6 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | --- | --- | --- |
 | construction-events | Learn why a build slipped or cost more | #584 |
 | event-answer-unrest | See unrest rise or fall after a crisis answer | #427 |
-| fuel-shortage | See a fuel shortage cancel a move or keep a ship out of battle | #1216 |
 | invasion-target | Select or cancel an invasion target within range | #1003 |
 | invasion-range | See how far an invasion can reach and what changes it | #1003 |
 | division-battle-experience | Divisions gain experience from the battles they fight | #276 |
