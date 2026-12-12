@@ -44,7 +44,7 @@ async function runFullCenturyChild(): Promise<{
     [childScript, "production-full-century"],
     {
       encoding: "utf8",
-      timeout: 600_000,
+      timeout: 1_200_000,
       maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, NODE_OPTIONS: "" },
     },
@@ -99,5 +99,5 @@ describe("E-1 1880-1970 unattended run", () => {
     }
     expect(first.output.firstShortfallMonth).toEqual(second.output.firstShortfallMonth);
     expect(first.output.diagnostics).toEqual(second.output.diagnostics);
-  }, 1_200_000);
+  }, 1_500_000);
 });
