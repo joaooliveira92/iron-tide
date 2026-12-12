@@ -1,5 +1,6 @@
 import type {
   CompiledPartModel,
+  CompiledTerrain,
   ContentPack,
   PresentationContent,
   UiCatalogue,
@@ -44,6 +45,7 @@ export interface CompilerInput {
   eventFiles?: string[];
   constructionEventFiles?: string[];
   presentationFiles?: string[];
+  terrainFiles?: string[];
   uiFiles?: string[];
 }
 
@@ -98,6 +100,7 @@ export interface CompilerOutput {
   envelopeHash: string;
   bundle: ContentBundle;
   contentVersion: string;
+  terrain?: CompiledTerrain;
 }
 
 export interface CompilerStage<I, O> {
@@ -136,11 +139,22 @@ export {
 } from "./releaseGate.js";
 export { safePath } from "./safePath.js";
 export { battleOffersFromRulesets } from "./battleOfferRules.js";
+export { fleetMoraleFromRulesets } from "./fleetMoraleRules.js";
+export { fuelShortageFromRulesets } from "./fuelShortageRules.js";
+export { tradeProtectionFromRulesets } from "./tradeProtectionRules.js";
+export { unrestFromRulesets } from "./unrestRules.js";
+export { baseGrowthFromRulesets } from "./baseGrowthRules.js";
+export { researchReturnsFromRulesets } from "./researchReturnsRules.js";
+export { colonyIncomeFromRulesets } from "./colonyIncomeRules.js";
 export { tensionDriftFromRulesets } from "./tensionDriftRules.js";
 export { peaceBehaviourFromRulesets } from "./peaceBehaviourRules.js";
+export { aiPostureFromRulesets } from "./aiPostureRules.js";
+export { warDeclarationFromRulesets } from "./warDeclarationRules.js";
+export { invasionFromRulesets } from "./invasionRules.js";
 export { eventResolutionFromRulesets } from "./eventResolutionRules.js";
 export { gunneryFromRulesets } from "./gunneryRules.js";
 export { missilesFromRulesets } from "./missilesRules.js";
+export { navigationFromRulesets } from "./navigationRules.js";
 export { fleetManagementFromRulesets } from "./fleetManagementRules.js";
 export { presenceFromRulesets, type PresenceValues } from "./presenceRules.js";
 export { discoverShipBuildingFiles, type ShipBuildingFileGroups } from "./shipBuildingDiscovery.js";
@@ -151,6 +165,14 @@ export {
   loadContentModule,
   type ContentModuleLoad,
 } from "./contentModule.js";
+export {
+  TERRAIN_ARTIFACT_FILENAME,
+  buildTerrainArtifact,
+  verifyTerrainArtifact,
+  type TerrainArtifact,
+  type TerrainEnvelope,
+  type TerrainVerification,
+} from "./terrainArtifact.js";
 export {
   CONTENT_ARTIFACT_FILENAME,
   CONTENT_BUNDLE_ARTIFACT_KIND,
@@ -166,5 +188,6 @@ export {
   type ContentBundleManifest,
   type ContentBundleVerification,
   type ContentLock,
+  type ContentLockMode,
   type ContentLockVerification,
 } from "./artifact.js";

@@ -1,11 +1,17 @@
 import {
   discoveryDrawWeight,
+  effectiveAppropriationRateBp,
   eligibleResearchFields,
+  effectiveResearchResources,
   eligibleTechnologiesForField,
+  fundedResearch,
+  monthlyRevenue,
+  researchCap,
   settleOutflow,
   technologyCatalogueOf,
   type CampaignSnapshot,
   type NationState,
+  type ResearchReturnsRules,
   type TechnologyCatalogue,
 } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
@@ -40,10 +46,17 @@ function drawWeighted(
   return weights[weights.length - 1]?.[0] ?? "";
 }
 
-function computeResearchResources(actualPaidExpenditure: SafeInt): SafeInt {
+function computeResearchResources(
+  actualPaidExpenditure: SafeInt,
+  revenue: SafeInt,
+  returns: ResearchReturnsRules | undefined,
+): SafeInt {
   if ((actualPaidExpenditure as number) <= 0) return SafeInt.ZERO;
   return SafeInt.div(
-    SafeInt.mul(actualPaidExpenditure, RESEARCH_RESOURCE_CONVERSION_BP),
+    SafeInt.mul(
+      effectiveResearchResources(actualPaidExpenditure, revenue, returns),
+      RESEARCH_RESOURCE_CONVERSION_BP,
+    ),
     SafeInt(10_000),
     "floor",
   );
@@ -95,6 +108,7 @@ export function resolveResearchNations(
   collector: DiagnosticCollector,
   nextSeq: () => SafeInt,
   campaignMonth: string,
+  returns?: ResearchReturnsRules,
 ): CampaignSnapshot["nations"] {
   let nextNations: Map<string, NationState> | null = null;
 
@@ -114,12 +128,25 @@ export function resolveResearchNations(
       continue;
     }
 
-    const settlement = settleOutflow(research["researchBudget"], nation["treasury"]);
+    const revenue = monthlyRevenue(
+      nation["baseResources"],
+      effectiveAppropriationRateBp(nation, campaignMonth),
+    );
+    const requested = research["researchBudget"];
+    const funded = fundedResearch(requested, revenue);
+    if (funded < requested)
+      collector.addInfo(
+        "RESEARCH_CLAMPED_TO_CAP",
+        `Nation ${nationId} research budget ${String(requested)} is above the cap of ${String(researchCap(revenue))} at the current appropriation rate; ${String(funded)} is paid`,
+        { stage: "resolve_research", entityId: nationId },
+      );
+
+    const settlement = settleOutflow(funded, nation["treasury"]);
     reportOutflowShortfall(collector, nationId, "research", settlement, "resolve_research");
     const actualPaidExpenditure = settlement.paid;
-    const effectiveResources = computeResearchResources(actualPaidExpenditure);
+    const effectiveResources = computeResearchResources(actualPaidExpenditure, revenue, returns);
 
-    if ((effectiveResources as number) <= 0) {
+    if ((actualPaidExpenditure as number) <= 0) {
       if ((settlement.shortfall as number) > 0)
         financialLedger.append(
           makeLedgerEntry(
@@ -362,6 +389,7 @@ export function runResearchPhase(ctx: PhaseContext): PhaseRunOutcome {
     ctx.collector,
     ctx.nextSeq,
     ctx.campaignMonth,
+    ctx.engineOptions?.researchReturns,
   );
   if (next !== nations) ctx.snapshot.write("nations", next);
   return { status: "continue" };

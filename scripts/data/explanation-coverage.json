@@ -79,6 +79,7 @@
         "maintenance": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "obligation": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "research": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
+        "colonyIncome": "Explained by the report_treasury.colonyIncome child of treasuryExplanation; the numeric field is not itself an ExplanationTree, so the gate counts the tree.",
         "other": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "closing": "Not yet explained; #300 covers this area and re-exempts any field it does not explain."
       }
@@ -97,6 +98,7 @@
       "exempt": {
         "treasury": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "monthlyAppropriation": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
+        "colonyIncome": "Not yet explained; #300 covers this area and re-exempts any field it does not explain. Dormant until colony values are authored (#1165).",
         "shipyardCapacity": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "constructionSpend": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "researchSpend": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
@@ -120,7 +122,7 @@
       "exempt": {
         "revision": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "projectedSurplusDeficit": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
-        "unrest": "Not yet explained; the strip note names the sources (#826) but no tree lists each change. #300 covers this area."
+        "unrest": "Accumulated unrest level; the unrest_change tree explains the last movement, not the accumulated total (#1020)."
       }
     },
     {
@@ -179,6 +181,75 @@
         "experienceGain": "Explained by experienceGainExplanation; the numeric field is not itself an ExplanationTree, so the gate counts the tree.",
         "nextExerciseYear": "Calendar projection from the campaign month; the view carries no month arithmetic to decompose.",
         "heldInNextExerciseYear": "Accumulated annual counter; the view carries no per-exercise history to decompose."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/fleet-contract.ts",
+      "type": "FleetExerciseTensionPreview",
+      "area": "fleet",
+      "issue": "#586",
+      "covered": {
+        "explanation": "fleet_exercise_tension"
+      },
+      "exempt": {
+        "minShips": "Content constant (fleetManagement.exercise.tension.minShips); there is no engine calculation to decompose.",
+        "increase": "Content constant (fleetManagement.exercise.tension.increase); there is no engine calculation to decompose.",
+        "ceiling": "Content constant (fleetManagement.exercise.tension.ceiling); there is no engine calculation to decompose."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/fleet-contract.ts",
+      "type": "FleetExerciseTensionRow",
+      "area": "fleet",
+      "issue": "#586",
+      "covered": {},
+      "exempt": {
+        "before": "Current relation tension read from the campaign state; explained by FleetExerciseTensionPreview.explanation.",
+        "after": "Predicted tension; explained by FleetExerciseTensionPreview.explanation."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/reports-contract.ts",
+      "type": "MonthlyReportExerciseTension",
+      "area": "fleet",
+      "issue": "#586",
+      "covered": {},
+      "exempt": {
+        "before": "Event fact recorded by ExerciseTensionRaised; the exercise card carries the explanation tree.",
+        "after": "Event fact recorded by ExerciseTensionRaised; the exercise card carries the explanation tree."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/reports-contract.ts",
+      "type": "MonthlyReportNeutralWar",
+      "area": "reports",
+      "issue": "#1144",
+      "covered": {},
+      "exempt": {
+        "tension": "Event fact recorded by NeutralWarEntered; the entry rule is a certain declaration once pair tension reaches 10 (#413), so the report line states the tension and the cause rather than a derived formula."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/reports-contract.ts",
+      "type": "MonthlyReportFuelShortage",
+      "area": "reports",
+      "issue": "#1216",
+      "covered": {
+        "explanation": "fuel_shortage"
+      },
+      "exempt": {
+        "warMonths": "Event fact recorded by FuelShortageSuffered; it is an input of the explanation tree.",
+        "nationBp": "Event fact recorded by FuelShortageSuffered; the explanation tree reproduces it and is omitted when it differs."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/reports-contract.ts",
+      "type": "MonthlyReportFleetExercise",
+      "area": "fleet",
+      "issue": "#586",
+      "covered": {},
+      "exempt": {
+        "completed.experienceGained": "Event fact recorded by FleetExerciseCompleted; the gain is explained on the exercise card by fleet_exercise_gain."
       }
     },
     {
@@ -307,6 +378,7 @@
         "month.year": "Campaign month metadata, not a derived value.",
         "economy.treasury": "Re-export of the economy treasury; the economy trees are the provenance (ADR-0304).",
         "economy.monthlyAppropriation": "Re-export of the economy appropriation; economy_appropriation is the provenance.",
+        "economy.colonyIncome": "Re-export of the outlook colony income; the economy net tree is the provenance. Dormant until colony values are authored (#1165).",
         "economy.shipyardCapacity": "Sum of the nation's port capacities; the ports are the components, with no separate view tree.",
         "economy.dockMaxBuildDisplacementKg": "Dock possession state; it has no derived formula.",
         "economy.maxConcurrentConstructionMassKg": "National-capacity rule (dock size × national multiple); the main process computes it without a view tree yet.",
@@ -502,9 +574,12 @@
       "covered": {
         "budgetExplanation": "research_budget",
         "capExplanation": "research_cap",
-        "floorExplanation": "research_floor"
+        "floorExplanation": "research_floor",
+        "returnsExplanation": "research_returns"
       },
       "exempt": {
+        "researchEffective": "Explained by returnsExplanation; the numeric field is not itself an ExplanationTree, so the gate counts the tree.",
+        "researchEffectiveRateBp": "Explained by returnsExplanation; the numeric field is not itself an ExplanationTree, so the gate counts the tree.",
         "turnNumber": "Not yet explained; #303 covers this area and re-exempts any field it does not explain.",
         "minimumResearchSpend": "Not yet explained; #303 covers this area and re-exempts any field it does not explain.",
         "researchBudget": "Not yet explained; #303 covers this area and re-exempts any field it does not explain.",
@@ -648,6 +723,36 @@
       }
     },
     {
+      "file": "packages/campaign-engine/src/fleet-morale-projection.ts",
+      "type": "PlayerProjectionFleetMorale",
+      "area": "strategic",
+      "issue": "#884",
+      "covered": {
+        "changeExplanation": "fleet_morale_change"
+      },
+      "exempt": {
+        "current": "Accumulated morale state; the change tree explains the last movement, not the accumulated total (ADR-0307).",
+        "max": "Fixed scale ceiling of the 0 to 100 meter; it has no derived formula.",
+        "lastChange.before": "Shown as the \"Morale before\" line of fleet_morale_change.",
+        "lastChange.after": "Shown as the fleet_morale_change result, equal to the displayed after value.",
+        "lastChange.delta": "Shown as the sum of the driver and clamp lines of fleet_morale_change."
+      }
+    },
+    {
+      "file": "packages/campaign-engine/src/unrest-projection.ts",
+      "type": "PlayerProjectionUnrestChange",
+      "area": "strategic",
+      "issue": "#1020",
+      "covered": {
+        "changeExplanation": "unrest_change"
+      },
+      "exempt": {
+        "before": "Shown as the \"Unrest before\" line of unrest_change.",
+        "after": "Shown as the unrest_change result, equal to the displayed after value.",
+        "delta": "Shown as the sum of the driver and clamp lines of unrest_change."
+      }
+    },
+    {
       "file": "packages/campaign-engine/src/projection.ts",
       "type": "PlayerProjectionCareer",
       "area": "strategic",
@@ -655,38 +760,6 @@
       "covered": {},
       "exempt": {
         "score": "Final prestige snapshot at career end; the score is the provenance, with no derived formula."
-      }
-    },
-    {
-      "file": "packages/combat/src/battleResolution/playerSessionTypes.ts",
-      "type": "PlayerBattleShipView",
-      "area": "battle",
-      "issue": "#305",
-      "covered": {
-        "gunneryAccuracy": "gunnery_accuracy",
-        "torpedoSolution": "torpedo_solution",
-        "damageControl": "damage_control",
-        "loss": "battle_loss",
-        "motion": "ship_motion"
-      },
-      "exempt": {
-        "hitPoints": "Not yet explained; #305 covers this area and re-exempts any field it does not explain.",
-        "maxHitPoints": "Not yet explained; #305 covers this area and re-exempts any field it does not explain.",
-        "headingDeg": "Own ships print it as a compass course in the unit panel with no explanation tree yet; a hostile value only orients its map symbol and is never printed.",
-        "speedBp": "Own ships print it with the ship_motion tree; a hostile value only sizes its map wake and is never printed.",
-        "contactConfidenceBp": "Hostile contacts only; it fades the map symbol and is never printed."
-      }
-    },
-    {
-      "file": "packages/combat/src/battleResolution/playerSessionTypes.ts",
-      "type": "PlayerBattleView",
-      "area": "battle",
-      "issue": "#305",
-      "covered": {},
-      "exempt": {
-        "minute": "Not yet explained; #305 covers this area and re-exempts any field it does not explain.",
-        "maxMinutes": "Not yet explained; #305 covers this area and re-exempts any field it does not explain.",
-        "weather.visibilityNm": "Not yet explained; #305 covers this area and re-exempts any field it does not explain."
       }
     },
     {
@@ -849,6 +922,26 @@
         "startingRevision": "Turn metadata (the revision the pending turn started from), not a derived value.",
         "nextInterruptionOrdinal": "Turn counter, not a derived value.",
         "recordedInputCount": "Count of recorded inputs, not a derived value."
+      }
+    },
+    {
+      "file": "apps/desktop/src/shared/reports-contract.ts",
+      "type": "MonthlyReportTradeProtection",
+      "area": "reports",
+      "issue": "#1143",
+      "covered": {
+        "submarineExplanation": "submarine_trade"
+      },
+      "exempt": {
+        "quota": "Recorded TradeProtectionAssessed value; the fleet screen explains it with fleet_trade_quota and submarineExplanation explains the submarine term.",
+        "assigned": "Recorded TradeProtectionAssessed value; the fleet screen explains it with the assigned-ships tree.",
+        "shortfall": "Recorded TradeProtectionAssessed value; the fleet screen explains it with the shortfall tree.",
+        "shortfallBp": "Recorded TradeProtectionAssessed value; the fleet screen explains it and submarineExplanation records it as an input.",
+        "loss.raiderHits": "Count of recorded raider draw outcomes, not a derived value.",
+        "loss.submarineHits": "Count of recorded submarine draw outcomes; submarineExplanation explains the chance each draw used.",
+        "loss.lossBp": "Recorded MerchantLossSuffered value: pool before minus pool after.",
+        "loss.poolBefore": "Recorded merchant pool at the start of the month.",
+        "loss.poolAfter": "Recorded merchant pool at the end of the month."
       }
     }
   ]

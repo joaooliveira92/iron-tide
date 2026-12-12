@@ -1,6 +1,5 @@
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
-import type { CampaignSnapshot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, type CampaignSnapshot } from "@bluewave/campaign";
 import { describe, expect, it } from "vite-plus/test";
 import { CommandLifecycle, type CommandBody, type CommandEnvelope } from "../src/index.js";
 import { FIXTURE_PRESTIGE_RULES } from "./prestige-fixture.js";
@@ -66,7 +65,7 @@ function allocation(s: CampaignSnapshot, rate: number, research: number) {
   const envelope: CommandEnvelope<CommandBody> = {
     commandId: "alloc",
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(s)),
+    expectedSnapshotHash: snapshotConcurrencyToken(s),
     idempotencyKey: "ik-alloc",
     timestamp: "test",
     body: {

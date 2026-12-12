@@ -189,7 +189,9 @@ export {
 export { UiCatalogueSchema, type UiCatalogue } from "./ui-catalogue.js";
 export { isInternationalizationPath, parseUiCatalogue, type UiCatalogueParse } from "./i18n.js";
 export type { Possession } from "./possession.js";
-export { PossessionSchema } from "./possession.js";
+export { COLONY_VALUE_BP_MAX, PossessionSchema } from "./possession.js";
+export type { ColonyIncomeRules, ColonyIncomeRulesDecoded } from "./colony-income-rules.js";
+export { ColonyIncomeRulesSchema, decodeColonyIncomeRules } from "./colony-income-rules.js";
 export type { ResearchFieldId } from "./research-fields.js";
 export {
   CANONICAL_RESEARCH_FIELD_IDS,
@@ -198,6 +200,16 @@ export {
 } from "./research-fields.js";
 export type { PeaceBehaviourRules, PeaceBehaviourRulesDecoded } from "./peace-behaviour.js";
 export { decodePeaceBehaviourRules, PeaceBehaviourRulesSchema } from "./peace-behaviour.js";
+export type { InvasionRules, InvasionRulesDecoded } from "./invasion-rules.js";
+export { decodeInvasionRules, InvasionRulesSchema } from "./invasion-rules.js";
+export type { AiPostureRules, AiPostureRulesDecoded } from "./ai-posture.js";
+export { AiPostureRulesSchema, decodeAiPostureRules } from "./ai-posture.js";
+export type {
+  WarDeclarationRules,
+  WarDeclarationRulesDecoded,
+  WarDeclarationTraitModifier,
+} from "./war-declaration.js";
+export { decodeWarDeclarationRules, WarDeclarationRulesSchema } from "./war-declaration.js";
 export type { RouteEdge } from "./route.js";
 export { RouteEdgeSchema } from "./route.js";
 export { validateAgainstSchema } from "./schema-validator.js";
@@ -216,6 +228,35 @@ export {
 } from "./fleet-management-rules.js";
 export type { BattleOfferRules, BattleOfferRulesDecoded } from "./battle-offer-rules.js";
 export { BattleOfferRulesSchema, decodeBattleOfferRules } from "./battle-offer-rules.js";
+export type {
+  CompiledTerrain,
+  CompiledTerrainRecord,
+  TerrainArea,
+  TerrainBox,
+  TerrainPolygonSource,
+  TerrainRules,
+  TerrainRulesDecoded,
+  TerrainVertex,
+} from "./terrain.js";
+export {
+  CompiledTerrainExclusionSchema,
+  CompiledTerrainPolygonSchema,
+  CompiledTerrainRecordSchema,
+  CompiledTerrainSchema,
+  TERRAIN_ARTIFACT_KIND,
+  TERRAIN_COMPATIBILITY_VERSION,
+  TERRAIN_COORDINATE_LIMIT_M,
+  TERRAIN_HASH_DOMAIN,
+  TERRAIN_LAYERS,
+  TERRAIN_VERSION,
+  TerrainAreaSchema,
+  TerrainBaseSchema,
+  TerrainBoxSchema,
+  TerrainPolygonSchema,
+  TerrainRulesSchema,
+  TerrainVertexSchema,
+  decodeTerrainRules,
+} from "./terrain.js";
 export type { GunneryRules, GunneryRulesDecoded } from "./gunnery-rules.js";
 export { GunneryRulesSchema, decodeGunneryRules } from "./gunnery-rules.js";
 export type { MissileClassRules, MissilesRules, MissilesRulesDecoded } from "./missiles-rules.js";
@@ -224,6 +265,22 @@ export {
   MissilesRulesSchema,
   decodeMissilesRules,
 } from "./missiles-rules.js";
+export type {
+  NavigationFoulingClassRules,
+  NavigationMachineryClass,
+  NavigationOrderingIssue,
+  NavigationRules,
+  NavigationRulesDecoded,
+  NavigationSeparationRules,
+} from "./navigation-rules.js";
+export {
+  NAVIGATION_MACHINERY_CLASSES,
+  NavigationFoulingClassSchema,
+  NavigationRulesSchema,
+  NavigationSeparationSchema,
+  decodeNavigationRules,
+  navigationOrderingIssues,
+} from "./navigation-rules.js";
 export type {
   EventAnswerEffectRules,
   EventResolutionRules,
@@ -240,6 +297,33 @@ export {
   EventTraitAnswerEffectSchema,
   EventTraitShiftSchema,
 } from "./event-resolution-rules.js";
+export type {
+  RaiderInterceptionRules,
+  ShortfallPrestigeRules,
+  SubmarineThreatRules,
+  TradeProtectionRules,
+  TradeProtectionRulesDecoded,
+} from "./trade-protection-rules.js";
+export {
+  decodeTradeProtectionRules,
+  TradeProtectionRulesSchema,
+} from "./trade-protection-rules.js";
+export type { FleetMoraleRules, FleetMoraleRulesDecoded } from "./fleet-morale-rules.js";
+export { decodeFleetMoraleRules, FleetMoraleRulesSchema } from "./fleet-morale-rules.js";
+export type { FuelShortageRules, FuelShortageRulesDecoded } from "./fuel-shortage-rules.js";
+export { decodeFuelShortageRules, FuelShortageRulesSchema } from "./fuel-shortage-rules.js";
+export type { BaseGrowthRules, BaseGrowthRulesDecoded } from "./base-growth-rules.js";
+export { BaseGrowthRulesSchema, decodeBaseGrowthRules } from "./base-growth-rules.js";
+export type {
+  ResearchReturnsRules,
+  ResearchReturnsRulesDecoded,
+} from "./research-returns-rules.js";
+export {
+  ResearchReturnsRulesSchema,
+  decodeResearchReturnsRules,
+} from "./research-returns-rules.js";
+export type { UnrestRules, UnrestRulesDecoded } from "./unrest-rules.js";
+export { decodeUnrestRules, UnrestRulesSchema } from "./unrest-rules.js";
 export type { TensionDriftRules, TensionDriftRulesDecoded } from "./tension-drift-rules.js";
 export { decodeTensionDriftRules, TensionDriftRulesSchema } from "./tension-drift-rules.js";
 export type { PresenceRules, PresenceRulesDecoded } from "./presence-rules.js";

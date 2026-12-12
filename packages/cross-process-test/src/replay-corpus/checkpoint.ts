@@ -1,14 +1,48 @@
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { dynamicStateHash, unifiedSnapshotHash, type CampaignSnapshot } from "@bluewave/campaign";
 import { canonicalSerialize, compareCodePoints, hashWithContext } from "@bluewave/deterministic";
 import type { MonthResult } from "@bluewave/phase-engine";
 
-import type { LedgerName, ReplayFile } from "./format.js";
+import {
+  DYNAMIC_HASH_FORMAT_VERSION,
+  REPLAY_FORMAT_VERSION,
+  type LedgerName,
+  type ReplayFile,
+} from "./format.js";
+
+const CATALOGUE_CONTEXT = "bluewave/replay-corpus/catalogue/v1";
+
+export function catalogueFingerprint(snapshot: CampaignSnapshot): string {
+  return hashWithContext(canonicalSerialize(snapshot.world.technologies ?? []), CATALOGUE_CONTEXT);
+}
+
+export function replayStateHash(formatVersion: number, snapshot: CampaignSnapshot): string {
+  return formatVersion >= DYNAMIC_HASH_FORMAT_VERSION
+    ? dynamicStateHash(snapshot)
+    : unifiedSnapshotHash(snapshot);
+}
 
 type MonthCheckpoint = ReplayFile["months"][number];
 
 const ENTRY_CONTEXT = "bluewave/replay-corpus/ledger-entry/v1";
 
 export const LEDGER_ORDER: readonly LedgerName[] = ["command", "event", "financial", "random"];
+
+export function firstLedgerDifference(
+  expected: readonly string[],
+  actual: readonly string[],
+): { entryIndex: number; expected: string; actual: string } | undefined {
+  const length = Math.max(expected.length, actual.length);
+  for (let entryIndex = 0; entryIndex < length; entryIndex++) {
+    if (expected[entryIndex] !== actual[entryIndex]) {
+      return {
+        entryIndex,
+        expected: expected[entryIndex] ?? "(missing)",
+        actual: actual[entryIndex] ?? "(missing)",
+      };
+    }
+  }
+  return undefined;
+}
 
 function plain(value: unknown): unknown {
   if (value instanceof Map) {
@@ -45,11 +79,12 @@ export function monthCheckpoint(
   turnNumber: number,
   result: MonthResult,
   commands: MonthCheckpoint["commands"] = [],
+  formatVersion: number = REPLAY_FORMAT_VERSION,
 ): MonthCheckpoint {
   return {
     turnNumber,
     commands,
-    snapshotHash: unifiedSnapshotHash(result.finalSnapshot),
+    snapshotHash: replayStateHash(formatVersion, result.finalSnapshot),
     ledgers: {
       command: ledgerCheckpoint(result.commandLedger.all),
       event: ledgerCheckpoint(result.eventLedger.all),

@@ -1,5 +1,6 @@
 import { CommandLifecycle, type CommandBody, type CommandEnvelope } from "@bluewave/commands";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
+import { sha256Hex } from "@bluewave/deterministic";
 import { Effect } from "effect";
 import type { BridgeResult } from "../../shared/bridge-contract.js";
 import type { CampaignSessionRecord } from "../campaignSessions.js";
@@ -36,7 +37,7 @@ export function buildPlayerEnvelope<Body extends CommandBody>(
   return {
     commandId,
     version: PLAYER_ENVELOPE_VERSION,
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey,
     timestamp: deterministicTimestamp(record),
     body,

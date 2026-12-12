@@ -27,12 +27,13 @@ Several gates run embedded `--self-test` fixtures first; the `gate:*` DAG in
 - `assert-runtime-free.mjs` — runtime-free import boundary.
 - `assert-authoritative-determinism.mjs` — no ambient time/RNG/env/filesystem enumeration in pure packages.
 - `assert-tagged-errors.mjs` — every error class carries a `_tag` (`--scope engine|surface`).
-- `assert-boundary-decode.mjs` — reject `JSON.parse(...) as T` (`--scope compiler|desktop|cli|persistence`).
+- `assert-boundary-decode.mjs` — reject `JSON.parse(...) as T` (`--scope compiler|desktop|cli|persistence|replay`).
 - `assert-no-stage-io.mjs` — no `node:fs`/`node:child_process` in compiler stages.
 - `assert-canonical-serialization.mjs` — no raw `JSON.stringify` in authoritative roots.
 - `assert-no-library-console.mjs` — no `console.*` in library modules.
+- `assert-no-effect-hooks.mjs` — zero-tolerance ban on `useEffect`/`useLayoutEffect`/`useInsertionEffect` outside tests and `useExternalSync.ts`.
 - `link-claude-skills.mjs` — recreate the `.claude/skills` → `.agents/skills` symlinks.
-- `docs-check.cjs` — markdown links and anchors.
+- `docs-check.cjs` — links, anchors, `.ai/` `docs/` refs.
 - `verify-doc-budgets.mjs` — word ceilings in `doc-budgets.manifest.json` (`--list`).
 - `verify-package-agents.mjs` — every package has an `AGENTS.md` (or an exemption) whose `Class` matches the runtime-free gate.
 - `verify-package-dependencies.mjs` — dependency policy (no floating specs, `effect` `workspace:*`).
@@ -48,6 +49,7 @@ Several gates run embedded `--self-test` fixtures first; the `gate:*` DAG in
 - `verify-vitest-config-parity.mjs` — every package spreads `vitest-shared.mjs`.
 - `verify-worktrees.mjs` — warn-only: drift reported by `pnpm worktrees audit`, run offline.
 - `verify-content-lock.mjs`, `verify-content-gate.mjs` — built content matches the lock; no shipping placeholders.
+- `content-lock-promotion.mjs` (`pnpm promote:content-lock`) — cuts `promote/<date>` from `origin/dev`, commits the lock hash; `check-dev` fails if dev has one ([procedure](../docs/agents/content-lock-promotion.md)).
 - `verify-codemod-determinism.mjs` — content codemod byte-identical and idempotent across processes.
 
 ## `pnpm check` extras (also CI)

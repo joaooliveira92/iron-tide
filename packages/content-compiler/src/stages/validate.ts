@@ -20,7 +20,6 @@ import {
   PlatformSchema,
   PortSchema,
   PossessionSchema,
-  PresentationContentSchema,
   PropulsionPlantSchema,
   ReferenceDesignSchema,
   ReferenceDesignLoadoutSchema,
@@ -31,18 +30,20 @@ import {
   ShipTypeRecordSchema,
   SlotTemplateSchema,
   TechnologyPrerequisiteChainSchema,
-  UiCatalogueSchema,
   validateAgainstSchema,
   type ContentSchema,
   decodeBattleOfferRules,
   decodeEventResolutionRules,
   decodeFleetManagementRules,
   decodeGunneryRules,
-  decodeMissilesRules,
   decodePresenceRules,
 } from "@bluewave/content-schema";
 import type { DiagnosticCollector } from "@bluewave/diagnostics";
+import { validateMissilesRules } from "./validateMissiles.js";
+import { validateNavigationRules } from "./validateNavigation.js";
 import { validateDiplomacyRules } from "./validateDiplomacyRules.js";
+import { validatePresentation, validateUi } from "./validateObjects.js";
+import { validateTerrain, type TerrainValidated } from "./validateTerrain.js";
 
 import type { CampaignCollections, CompilerStage } from "../index.js";
 import type { ParseOutput } from "./parse.js";
@@ -82,6 +83,7 @@ export interface ValidateOutput {
   divisions?: unknown[];
   events?: unknown[];
   constructionEvents?: unknown[];
+  terrain?: TerrainValidated;
   presentation?: unknown;
   ui?: unknown;
 }
@@ -273,7 +275,8 @@ export class ValidateStage implements CompilerStage<ParseOutput, ValidateOutput>
     validateFleetManagementRules(validated["rulesets"] ?? [], collector);
     validateGunneryRules(validated["rulesets"] ?? [], collector);
     validateMissilesRules(validated["rulesets"] ?? [], collector);
-    validateDiplomacyRules(validated["rulesets"] ?? [], collector);
+    validateNavigationRules(validated["rulesets"] ?? [], collector);
+    validateDiplomacyRules(validated, collector);
     validateMissingReferences(validated, collector);
     validateTechnologyGraph(validated, input, collector);
 
@@ -284,6 +287,14 @@ export class ValidateStage implements CompilerStage<ParseOutput, ValidateOutput>
 
     const campaign = validateCampaignCollections(validated, input, collector);
     validateEventResolutionRules(validated["rulesets"] ?? [], campaign.events ?? [], collector);
+
+    const terrain = validateTerrain(
+      input,
+      validated["rulesets"] ?? [],
+      validated["areas"] ?? [],
+      validated["ports"] ?? [],
+      collector,
+    );
 
     const presentation = validatePresentation(input, collector);
     validatePresentationRegions(validated, presentation, input, collector);
@@ -321,30 +332,11 @@ export class ValidateStage implements CompilerStage<ParseOutput, ValidateOutput>
       divisions: [...(campaign.divisions ?? [])],
       events: [...(campaign.events ?? [])],
       constructionEvents: [...(campaign.constructionEvents ?? [])],
+      ...(terrain !== undefined ? { terrain } : {}),
       ...(presentation !== undefined ? { presentation } : {}),
       ...(ui !== undefined ? { ui } : {}),
     };
   }
-}
-
-function validatePresentation(input: ParseOutput, collector: DiagnosticCollector): unknown {
-  const raw = input.objectDocs.get("presentation");
-  if (raw === undefined) return undefined;
-  const sourcePath = input.objectSourcePaths.get("presentation") ?? "presentation.ts";
-  return validateAgainstSchema(
-    raw,
-    PresentationContentSchema,
-    "PresentationContent",
-    sourcePath,
-    collector,
-  );
-}
-
-function validateUi(input: ParseOutput, collector: DiagnosticCollector): unknown {
-  const raw = input.objectDocs.get("ui");
-  if (raw === undefined) return undefined;
-  const sourcePath = input.objectSourcePaths.get("ui") ?? "ui/en-US.json";
-  return validateAgainstSchema(raw, UiCatalogueSchema, "UiCatalogue", sourcePath, collector);
 }
 
 function validatePresentationRegions(
@@ -1441,34 +1433,6 @@ function validateGunneryRules(rulesets: readonly unknown[], collector: Diagnosti
         stage: "validate",
         entityId: rulesetId,
         remediation: `Author every gunnery value in ruleset '${rulesetId}', or remove the section to leave it dormant`,
-      },
-    );
-  }
-}
-
-function validateMissilesRules(rulesets: readonly unknown[], collector: DiagnosticCollector): void {
-  const carriers = rulesets.filter(
-    (ruleset) => (ruleset as Record<string, unknown>)["missiles"] !== undefined,
-  );
-  if (carriers.length > 1)
-    collector.addError(
-      "MISSILES_RULES_AMBIGUOUS",
-      `More than one ruleset carries a missiles section (${carriers.map((r) => String((r as Record<string, unknown>)["id"])).join(", ")}); exactly one may`,
-      { stage: "validate" },
-    );
-  for (const ruleset of rulesets) {
-    const record = ruleset as Record<string, unknown>;
-    if (record["missiles"] === undefined) continue;
-    const rulesetId = String(record["id"]);
-    const decoded = decodeMissilesRules(record["missiles"]);
-    if (decoded.ok) continue;
-    collector.addError(
-      "MISSILES_RULES_INVALID",
-      `Ruleset '${rulesetId}' missiles section is invalid at '${decoded.field}': ${decoded.message}`,
-      {
-        stage: "validate",
-        entityId: rulesetId,
-        remediation: `Author every missiles value in ruleset '${rulesetId}', or remove the section to leave it dormant`,
       },
     );
   }

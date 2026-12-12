@@ -2,7 +2,7 @@ import { describe, it, expect } from "vite-plus/test";
 import { compileDesign, toEngineDesign, type EngineAdapterOptions } from "../src/index.js";
 import { EngineAdapterError } from "../src/engineAdapter.js";
 import { UM_PER_KNOT } from "../src/units.js";
-import { ctx, draft } from "./fixtures/gunboat.js";
+import { ctx, draft, plant } from "./fixtures/gunboat.js";
 
 const opts: EngineAdapterOptions = {
   designVersionId: "des_uk_gunboat_a",
@@ -27,6 +27,12 @@ describe("toEngineDesign", () => {
       if (typeof v === "number") expect(Number.isSafeInteger(v), k).toBe(true);
     expect(e.compiledHash).toBe(c.hash);
     expect(e.nationId).toBe("uk");
+  });
+  it("carries the draft waterline length and beam in millimetres", () => {
+    expect(e.hullLengthMm).toBe(draft.hull.lengthWl);
+    expect(e.hullBeamMm).toBe(draft.hull.beam);
+    expect(e.hullLengthMm).toBeGreaterThan(0);
+    expect(e.hullBeamMm).toBeGreaterThan(0);
   });
   it("derives guns, crew, hit points and torpedo mounts from the real components", () => {
     expect(e.mainGunsCaliber).toBe(119_380);
@@ -73,5 +79,12 @@ describe("toEngineDesign", () => {
   });
   it("is deterministic", () => {
     expect(JSON.stringify(toEngineDesign(c, draft, opts))).toBe(JSON.stringify(e));
+  });
+  it("omits the fuel type for a coal plant and projects it for oil and mixed plants (#1005)", () => {
+    expect(e).not.toHaveProperty("fuelType");
+    for (const fuelType of ["OIL", "MIXED"] as const) {
+      const variant = compileDesign(draft, { ...ctx, plants: [{ ...plant, fuelType }] });
+      expect(toEngineDesign(variant, draft, opts).fuelType).toBe(fuelType);
+    }
   });
 });

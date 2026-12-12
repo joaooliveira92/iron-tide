@@ -13,7 +13,7 @@ const ExplanationSourceSchema = Schema.Struct({
   ref: nonEmptyString,
 });
 
-const ExplanationTreeSchema: Schema.Codec<ExplanationTree> = Schema.Struct({
+export const ExplanationTreeSchema: Schema.Codec<ExplanationTree> = Schema.Struct({
   formulaId: nonEmptyString,
   formulaVersion: nonEmptyString,
   inputs: Schema.Record(Schema.String, Schema.Union([Schema.Finite, Schema.String])),
@@ -47,6 +47,7 @@ const MonthlyReportReconciliationSchema = Schema.Struct({
   maintenance: int,
   obligation: int,
   research: int,
+  colonyIncome: Schema.optional(int),
   other: int,
   closing: int,
 });
@@ -125,6 +126,83 @@ const MonthlyReportPresenceSchema = Schema.Struct({
   prestigeDelta: Schema.optional(int),
 });
 
+const ExerciseMonthSchema = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}$/));
+
+const MonthlyReportFleetExerciseSchema = Schema.Struct({
+  scheduled: Schema.optional(
+    Schema.Struct({ month: ExerciseMonthSchema, shipIds: Schema.Array(nonEmptyString) }),
+  ),
+  completed: Schema.optional(
+    Schema.Struct({
+      month: ExerciseMonthSchema,
+      shipIds: Schema.Array(nonEmptyString),
+      experienceGained: nonNegativeInt,
+    }),
+  ),
+  tension: Schema.Array(
+    Schema.Struct({
+      otherNationId: nonEmptyString,
+      before: nonNegativeInt,
+      after: nonNegativeInt,
+    }),
+  ),
+});
+
+const MonthlyReportTradeProtectionSchema = Schema.Struct({
+  quota: nonNegativeInt,
+  assigned: nonNegativeInt,
+  shortfall: nonNegativeInt,
+  shortfallBp: nonNegativeInt,
+  submarineExplanation: Schema.optional(ExplanationTreeSchema),
+  loss: Schema.optional(
+    Schema.Struct({
+      raiderHits: nonNegativeInt,
+      submarineHits: Schema.optional(nonNegativeInt),
+      pressureHit: Schema.Boolean,
+      lossBp: nonNegativeInt,
+      poolBefore: nonNegativeInt,
+      poolAfter: nonNegativeInt,
+    }),
+  ),
+  raiders: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        shipId: nonEmptyString,
+        shipName: Schema.optional(nonEmptyString),
+        event: Schema.Literals(["ENGAGED", "INTERNED", "RELEASED"]),
+        encounter: Schema.optional(Schema.Literals(["INTERCEPTION", "BREAKOUT"])),
+        victimNationId: Schema.optional(nonEmptyString),
+        outcome: Schema.optional(Schema.Literals(["SURVIVED", "SUNK", "SCUTTLED", "INTERNED"])),
+        cause: Schema.optional(Schema.Literals(["FUEL_EXHAUSTION", "BREAKDOWN", "DAMAGE"])),
+      }),
+    ),
+  ),
+  warshipAttacks: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        nationId: nonEmptyString,
+        boatId: nonEmptyString,
+        victimShipId: nonEmptyString,
+        victimShipName: Schema.optional(nonEmptyString),
+        outcome: Schema.Literals(["DAMAGED", "SUNK"]),
+        damageBp: nonNegativeInt,
+      }),
+    ),
+  ),
+});
+
+const MonthlyReportUnrestSchema = Schema.Struct({
+  before: nonNegativeInt,
+  after: nonNegativeInt,
+  changes: Schema.Array(Schema.Struct({ reasonCode: nonEmptyString, delta: int })),
+  consequences: Schema.Array(
+    Schema.Struct({
+      consequence: Schema.Literals(["STRIKE", "REVOLUTION"]),
+      careerEnded: Schema.Boolean,
+    }),
+  ),
+});
+
 const StrategicPrioritySchema = Schema.Struct({
   id: nonEmptyString,
   type: strategicPriorityTypeSchema,
@@ -150,6 +228,40 @@ const MonthlyReportEntrySchema = Schema.Struct({
   priorities: Schema.Array(StrategicPrioritySchema),
   battleOutcomes: Schema.Array(BattleOutcomeSchema),
   presence: Schema.optional(MonthlyReportPresenceSchema),
+  fleetExercise: Schema.optional(MonthlyReportFleetExerciseSchema),
+  tradeProtection: Schema.optional(MonthlyReportTradeProtectionSchema),
+  fuelShortage: Schema.optional(
+    Schema.Struct({
+      month: nonEmptyString,
+      warMonths: nonNegativeInt,
+      blockaded: Schema.Boolean,
+      nationBp: nonNegativeInt,
+      affectedShips: Schema.Array(Schema.Struct({ shipId: nonEmptyString, name: nonEmptyString })),
+      cancelledMoveFleetIds: Schema.Array(nonEmptyString),
+      explanation: Schema.optional(ExplanationTreeSchema),
+    }),
+  ),
+  unrest: Schema.optional(MonthlyReportUnrestSchema),
+  foreignRevolutions: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        nationId: nonEmptyString,
+        governmentBefore: nonEmptyString,
+        governmentAfter: nonEmptyString,
+      }),
+    ),
+  ),
+  neutralWars: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        role: Schema.Literals(["DECLARER", "TARGET"]),
+        otherNationId: nonEmptyString,
+        warId: nonEmptyString,
+        cause: Schema.Literal("UNRESTRICTED_SUBMARINE_INCIDENTS"),
+        tension: nonNegativeInt,
+      }),
+    ),
+  ),
 });
 
 export const MonthlyReportsSchema = Schema.Struct({

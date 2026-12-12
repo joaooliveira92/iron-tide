@@ -35,7 +35,6 @@ import {
   applyBudgetProject,
   applyDivisionCommandMonth,
   applyHaltConstruction,
-  applyMoveFleet,
   applyOfficerCommand,
   applyOrderConstruction,
   applyOrderForeignConstruction,
@@ -45,6 +44,7 @@ import {
   applySetResearchPriority,
   applySubmitDesign,
 } from "./commands.js";
+import { applyMoveFleet } from "./fleetOrders.js";
 import {
   applyDeclareBlockade,
   applyDeclareWar,
@@ -56,6 +56,9 @@ import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 import { applyReviseProject } from "./reviseProject.js";
 import { applyStartRebuild } from "./startRebuild.js";
 import { applyFleetExerciseCommand } from "./fleetExercise.js";
+import { applyInvasionTargetCommand } from "./invasionTarget.js";
+import { applySubmarinePolicyCommand } from "./submarinePolicy.js";
+import { applyTradeDutyCommand } from "./tradeDuty.js";
 import { applySpecialTrainingCommand } from "./specialTraining.js";
 import { applyShipReadinessCommand, applyStationAssignmentCommand } from "./stationAssignment.js";
 import { applyCancelConstructionProject } from "./cancelConstructionProject.js";
@@ -88,6 +91,9 @@ function applyPlayerCommand(ctx: PhaseContext, body: CommandBody, commandId: str
   if (applyShipReadinessCommand(ctx, body)) return;
   if (applySpecialTrainingCommand(ctx, body)) return;
   if (applyFleetExerciseCommand(ctx, body)) return;
+  if (applyTradeDutyCommand(ctx, body)) return;
+  if (applySubmarinePolicyCommand(ctx, body)) return;
+  if (applyInvasionTargetCommand(ctx, body)) return;
   applyConstructionCommand(ctx, body, commandId);
 }
 
@@ -153,6 +159,7 @@ function applyAdministrativeCommand(ctx: PhaseContext, body: CommandBody): boole
       ctx.snapshot.current,
       body as MoveFleetCommand,
       collector,
+      campaignMonth,
     );
     return true;
   }
@@ -402,6 +409,15 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
   const aiExecutor = new AiPhaseExecutor();
   const aiEngine = ctx.rng.engine();
   const shipBuilding = ctx.engineOptions?.shipBuilding;
+  const warRules = ctx.engineOptions?.warDeclaration;
+  const warOptions =
+    warRules === undefined
+      ? undefined
+      : {
+          rules: warRules,
+          playerNationId: ctx.playerNationId,
+          tradeProtection: ctx.engineOptions?.tradeProtection,
+        };
   for (const slot of ctx.slots) {
     if (slot["type"] !== "ai") continue;
     const nationId = slot["nationId"];
@@ -413,19 +429,24 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           .fieldPriorities,
       };
     }
-    const { commands, diagnostics } = aiExecutor.run(
+    const { commands, diagnostics, explanations } = aiExecutor.run(
       slot,
       ctx.snapshot.current,
       aiEngine,
       ctx.lifecycle,
       idempotencyMap,
       researchAllocation,
+      warOptions,
+      ctx.engineOptions?.aiPosture,
     );
     for (const diagnostic of diagnostics) {
       collector.addError(diagnostic.code, diagnostic.message, {
         stage: diagnostic.stage ?? "ai_planning",
         entityId: diagnostic.entityId,
       });
+    }
+    for (const tree of explanations) {
+      ctx.aiExplanations?.push({ nationId, campaignMonth, tree });
     }
     for (const cmd of commands) {
       const body = cmd["body"];
@@ -436,6 +457,19 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           priorityBody["nationId"],
           priorityBody["fieldPriorities"],
           collector,
+        );
+      } else if (body["type"] === "DeclareWar") {
+        ctx.snapshot.current = applyDeclareWar(
+          ctx.snapshot.current,
+          body as DeclareWarCommand,
+          campaignMonth,
+        );
+      } else if (body["type"] === "MoveFleet") {
+        ctx.snapshot.current = applyMoveFleet(
+          ctx.snapshot.current,
+          body as MoveFleetCommand,
+          collector,
+          campaignMonth,
         );
       } else if (body["type"] === "budget_project") {
         ctx.snapshot.current = applyBudgetProject(
@@ -448,6 +482,8 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           eventLedger,
           collector,
         );
+      } else if (!applySubmarinePolicyCommand(ctx, body)) {
+        applyTradeDutyCommand(ctx, body);
       }
     }
   }
@@ -468,6 +504,6 @@ export const commandCollectionPhase: MonthPhase = {
 export const aiPlanningPhase: MonthPhase = {
   id: "ai_planning",
   name: "AI Planning",
-  permissions: { reads: "all", writes: ["nations"], rng: true },
+  permissions: { reads: "all", writes: ["nations", "wars", "politics"], rng: true },
   run: runAiPlanningPhase,
 };

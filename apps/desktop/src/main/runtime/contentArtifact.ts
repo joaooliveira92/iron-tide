@@ -1,10 +1,20 @@
 import type {
   BattleOfferRules,
   FleetManagementRules,
+  FleetMoraleRules,
+  FuelShortageRules,
   GunneryRules,
   MissilesRules,
   PeaceBehaviourRules,
+  TradeProtectionRules,
   TensionDriftRules,
+  WarDeclarationRules,
+  AiPostureRules,
+  InvasionRules,
+  UnrestRules,
+  BaseGrowthRules,
+  ResearchReturnsRules,
+  ColonyIncomeRules,
 } from "@bluewave/content-schema";
 import type { LegacyFleetInput } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
@@ -16,6 +26,8 @@ import type {
   PresentationContentDto,
   UiCatalogueDto,
 } from "../../shared/content-contract.js";
+import { loadBattleMinefields, type BattleMinefieldsByArea } from "../battleMinefields.js";
+import { loadBattleTerrain, type BattleTerrainByArea } from "../battleTerrain.js";
 import { compileProductionCampaignFromArtifact } from "../compiler.js";
 import { ContentArtifactError } from "../contentArtifact.js";
 import { resolveGeneratedContentDir } from "../contentPack.js";
@@ -32,8 +44,18 @@ import {
   loadConstructionEvents,
   type ConstructionEventRules,
   loadEventContent,
+  loadFleetMoraleRules,
+  loadFuelShortageRules,
+  loadUnrestRules,
+  loadBaseGrowthRules,
+  loadResearchReturnsRules,
+  loadColonyIncomeRules,
   loadPeaceBehaviourRules,
   loadTensionDriftRules,
+  loadTradeProtectionRules,
+  loadWarDeclarationRules,
+  loadAiPostureRules,
+  loadInvasionRules,
   shipBuildingContentHash,
 } from "../shipBuildingContent.js";
 import { CommandFailed } from "./commandError.js";
@@ -74,6 +96,30 @@ export class ContentArtifact extends Context.Service<
     >;
     readonly loadGunneryRules: () => Effect.Effect<GunneryRules | undefined, CommandFailed>;
     readonly loadMissilesRules: () => Effect.Effect<MissilesRules | undefined, CommandFailed>;
+    readonly loadBattleTerrain: () => Effect.Effect<BattleTerrainByArea | undefined, CommandFailed>;
+    readonly loadBattleMinefields: () => Effect.Effect<
+      BattleMinefieldsByArea | undefined,
+      CommandFailed
+    >;
+    readonly loadFleetMoraleRules: () => Effect.Effect<FleetMoraleRules | undefined, CommandFailed>;
+    readonly loadFuelShortageRules: () => Effect.Effect<
+      FuelShortageRules | undefined,
+      CommandFailed
+    >;
+    readonly loadTradeProtectionRules: () => Effect.Effect<
+      TradeProtectionRules | undefined,
+      CommandFailed
+    >;
+    readonly loadUnrestRules: () => Effect.Effect<UnrestRules | undefined, CommandFailed>;
+    readonly loadBaseGrowthRules: () => Effect.Effect<BaseGrowthRules | undefined, CommandFailed>;
+    readonly loadResearchReturnsRules: () => Effect.Effect<
+      ResearchReturnsRules | undefined,
+      CommandFailed
+    >;
+    readonly loadColonyIncomeRules: () => Effect.Effect<
+      ColonyIncomeRules | undefined,
+      CommandFailed
+    >;
     readonly loadTensionDriftRules: () => Effect.Effect<
       TensionDriftRules | undefined,
       CommandFailed
@@ -82,6 +128,12 @@ export class ContentArtifact extends Context.Service<
       PeaceBehaviourRules | undefined,
       CommandFailed
     >;
+    readonly loadWarDeclarationRules: () => Effect.Effect<
+      WarDeclarationRules | undefined,
+      CommandFailed
+    >;
+    readonly loadAiPostureRules: () => Effect.Effect<AiPostureRules | undefined, CommandFailed>;
+    readonly loadInvasionRules: () => Effect.Effect<InvasionRules | undefined, CommandFailed>;
     readonly loadEventContent: () => Effect.Effect<EventEngineContent | undefined, CommandFailed>;
     readonly loadConstructionEvents: () => Effect.Effect<
       ConstructionEventRules | undefined,
@@ -138,10 +190,33 @@ export function contentArtifactLayer(
       Effect.try({ try: () => loadGunneryRules(), catch: contentUnavailable }),
     loadMissilesRules: () =>
       Effect.try({ try: () => loadMissilesRules(), catch: contentUnavailable }),
+    loadBattleTerrain: () =>
+      Effect.try({ try: () => loadBattleTerrain(), catch: contentUnavailable }),
+    loadBattleMinefields: () =>
+      Effect.try({ try: () => loadBattleMinefields(), catch: contentUnavailable }),
+    loadFleetMoraleRules: () =>
+      Effect.try({ try: () => loadFleetMoraleRules(), catch: contentUnavailable }),
+    loadFuelShortageRules: () =>
+      Effect.try({ try: () => loadFuelShortageRules(), catch: contentUnavailable }),
+    loadTradeProtectionRules: () =>
+      Effect.try({ try: () => loadTradeProtectionRules(), catch: contentUnavailable }),
+    loadUnrestRules: () => Effect.try({ try: () => loadUnrestRules(), catch: contentUnavailable }),
+    loadBaseGrowthRules: () =>
+      Effect.try({ try: () => loadBaseGrowthRules(), catch: contentUnavailable }),
+    loadResearchReturnsRules: () =>
+      Effect.try({ try: () => loadResearchReturnsRules(), catch: contentUnavailable }),
+    loadColonyIncomeRules: () =>
+      Effect.try({ try: () => loadColonyIncomeRules(), catch: contentUnavailable }),
     loadTensionDriftRules: () =>
       Effect.try({ try: () => loadTensionDriftRules(), catch: contentUnavailable }),
     loadPeaceBehaviourRules: () =>
       Effect.try({ try: () => loadPeaceBehaviourRules(), catch: contentUnavailable }),
+    loadWarDeclarationRules: () =>
+      Effect.try({ try: () => loadWarDeclarationRules(), catch: contentUnavailable }),
+    loadAiPostureRules: () =>
+      Effect.try({ try: () => loadAiPostureRules(), catch: contentUnavailable }),
+    loadInvasionRules: () =>
+      Effect.try({ try: () => loadInvasionRules(), catch: contentUnavailable }),
     loadEventContent: () =>
       Effect.try({ try: () => loadEventContent(), catch: contentUnavailable }),
     loadConstructionEvents: () =>

@@ -96,6 +96,14 @@ for (const file of LINK_SCOPE) {
   }
 }
 
+const { backtickScope, findDanglingDocRefs } = require("./lib/docs-backticks.cjs");
+
+const backtick = findDanglingDocRefs({
+  root,
+  files: backtickScope(tracked(".ai")),
+});
+problems.push(...backtick.problems);
+
 if (warnings.length) {
   console.warn("docs-check: warnings");
   for (const w of warnings) console.warn(`  - ${w}`);
@@ -105,4 +113,6 @@ if (problems.length) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`docs-check: ok (${linkCount} links, ${anchorLinkCount} anchored)`);
+console.log(
+  `docs-check: ok (${linkCount} links, ${anchorLinkCount} anchored, ${backtick.refCount} backticked docs refs)`,
+);

@@ -1,6 +1,6 @@
 import type { CampaignSnapshot } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { HULL_TYPE_FOR_SHIP_TYPE } from "@bluewave/ship-design";
 import { describe, expect, it } from "vite-plus/test";
@@ -49,7 +49,7 @@ function submit(
   return {
     commandId: `sd-${id}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `ik-${id}`,
     timestamp: "test",
     body: {
@@ -116,20 +116,13 @@ const ship = (n: number, designVersionId: string, over: Record<string, unknown> 
   }) as never;
 const withFleet = (base: CampaignSnapshot, ships: unknown[], projects: unknown[] = []) => {
   const nation = base.nations.get(ATTACKER_NATION)!;
-  return {
-    ...base,
-    nations: new Map([
-      ...base.nations,
-      [
-        ATTACKER_NATION,
-        {
-          ...nation,
-          fleets: [{ id: "f", nationId: ATTACKER_NATION, name: "f", ships, locationAreaId: "a-1" }],
-          constructionProjects: projects,
-        },
-      ],
-    ]),
-  } as unknown as CampaignSnapshot;
+  const nations = new Map(base.nations);
+  nations.set(ATTACKER_NATION, {
+    ...nation,
+    fleets: [{ id: "f", nationId: ATTACKER_NATION, name: "f", ships, locationAreaId: "a-1" }],
+    constructionProjects: projects,
+  } as never);
+  return { ...base, nations } as unknown as CampaignSnapshot;
 };
 const amcProject = (n: number, status = "ACTIVE") => ({
   id: `con_amc_${n}`,

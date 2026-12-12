@@ -735,6 +735,23 @@ export default list(TechnologyPrerequisiteChainSchema, [
     year: 1916,
   },
   {
+    id: "m_asw_q_ship_decoy",
+    name: "Q-Ship Decoy Tactics",
+    category: "PRE_WAR",
+    researchFieldId: "MINES_AND_ASW",
+    prerequisites: [
+      {
+        techId: "m_asw_automatic_contact_mine",
+      },
+      {
+        techId: "sub_practical_military_design",
+      },
+    ],
+    cost: 220,
+    discoveryWeight: 9000,
+    year: 1914,
+  },
+  {
     id: "sub_diesel_electric",
     name: "Diesel-Electric Submarine Propulsion",
     category: "PRE_WAR",

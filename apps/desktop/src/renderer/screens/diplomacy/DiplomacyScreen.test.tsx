@@ -10,6 +10,7 @@ import type { DiplomacyScreenState } from "./diplomacy-screen-state.js";
 import {
   initialDiplomacyScreenState,
   diplomacyBeginAction,
+  diplomacyBeginPolicy,
   diplomacyBeginSubmit,
   diplomacyLoadSuccess,
   diplomacySubmitRejected,
@@ -82,6 +83,7 @@ const fixtureProjection = {
     },
   ],
   areas: [{ areaId: "med_gibraltar", name: "Gibraltar" }],
+  submarinePolicy: "PRIZE_RULES",
   revision: 1,
   month: { month: 2, year: 1880 },
 };
@@ -101,8 +103,10 @@ const hookMocks = vi.hoisted(() => {
   const submit = vi.fn();
   const reload = vi.fn().mockResolvedValue(undefined);
   const canSubmit = false;
+  const setSubmarinePolicy = vi.fn();
   return {
     stateFn,
+    setSubmarinePolicy,
     setRowAction,
     setPeaceAction,
     setPeaceTerms,
@@ -143,6 +147,7 @@ vi.mock("./hooks/useDiplomacyScreen.js", () => ({
     state: hookMocks.stateFn(),
     loadError: null,
     setRowAction: hookMocks.setRowAction,
+    setSubmarinePolicy: hookMocks.setSubmarinePolicy,
     setPeaceAction: hookMocks.setPeaceAction,
     setPeaceTerms: hookMocks.setPeaceTerms,
     setBlockadeArea: hookMocks.setBlockadeArea,
@@ -212,12 +217,7 @@ describe("DiplomacyScreen", () => {
     openTab("Not modelled");
     const panel = screen.getByTestId("war-deferred");
     expect(panel.textContent).toContain("Not yet modelled by the engine");
-    for (const name of [
-      "Trade protection",
-      "Anti-submarine strength",
-      "Submarine warfare policy",
-      "Invasion planning",
-    ]) {
+    for (const name of ["Trade protection", "Anti-submarine strength", "Invasion planning"]) {
       expect(panel.textContent).toContain(name);
     }
     expect(panel.textContent).not.toMatch(/\d+\s*(of|\/)\s*\d+/);
@@ -347,6 +347,21 @@ describe("DiplomacyScreen", () => {
     expect(dossier().getByRole("heading", { name: "Germany" })).not.toBeNull();
   });
 
+  it("offers the submarine warfare policy on the overview and drafts the chosen one", () => {
+    render(<DiplomacyScreen sessionId="ses-1" />);
+    const panel = within(screen.getByTestId("submarine-policy"));
+    expect(panel.getByText(/may gain one tension/)).not.toBeNull();
+    fireEvent.click(panel.getByRole("button", { name: /Unrestricted warfare/ }));
+    expect(hookMocks.setSubmarinePolicy).toHaveBeenCalledWith("UNRESTRICTED");
+  });
+
+  it("shows a drafted submarine policy in the orders bar and submits it", () => {
+    hookMocks.stateFn.mockReturnValue(diplomacyBeginPolicy(makeLoaded(), "UNRESTRICTED"));
+    render(<DiplomacyScreen sessionId="ses-1" />);
+    const bar = within(screen.getByRole("group", { name: "Orders" }));
+    expect(bar.getByText("Submarine policy: Unrestricted warfare")).not.toBeNull();
+  });
+
   it("drafts the clicked action for the selected nation", () => {
     render(<DiplomacyScreen sessionId="ses-1" />);
     selectNation(/^Germany/);
@@ -461,5 +476,42 @@ describe("DiplomacyScreen", () => {
     rerender(<DiplomacyScreen sessionId="ses-1" />);
 
     expect(screen.getByTestId("diplomacy-workspace")).not.toBeNull();
+  });
+
+  it("collapses and restores the inspector with Ctrl+B", () => {
+    render(<DiplomacyScreen sessionId="ses-1" />);
+    const grid = screen.getByTestId("diplomacy-grid");
+    const open = grid.style.getPropertyValue("--inspector-width");
+    expect(open).not.toBe("36px");
+    fireEvent.keyDown(screen.getByTestId("diplomacy-workspace"), { key: "b", ctrlKey: true });
+    expect(grid.style.getPropertyValue("--inspector-width")).toBe("36px");
+    fireEvent.keyDown(screen.getByTestId("diplomacy-workspace"), { key: "B", metaKey: true });
+    expect(grid.style.getPropertyValue("--inspector-width")).toBe(open);
+  });
+
+  it("keeps the nation selected while switching its inspector tab", () => {
+    render(<DiplomacyScreen sessionId="ses-1" />);
+    selectNation(/^Germany/);
+    openTab("Battles");
+    expect(screen.queryByTestId("nation-dossier")).toBeNull();
+    expect(screen.getAllByText("Germany").length).toBeGreaterThan(0);
+    openTab("Dossier");
+    expect(dossier().getByRole("heading", { name: "Germany" })).not.toBeNull();
+  });
+
+  it("switches overview tabs without selecting a nation", () => {
+    render(<DiplomacyScreen sessionId="ses-1" />);
+    openTab("Not modelled");
+    expect(screen.queryByTestId("overview-summary")).toBeNull();
+    openTab("Summary");
+    expect(screen.getByTestId("overview-summary")).not.toBeNull();
+  });
+
+  it("hides a chart layer when its toggle is cleared", () => {
+    render(<DiplomacyScreen sessionId="ses-1" />);
+    expect(screen.getByLabelText("Tension rings")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Layers/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Range rings and bearings" }));
+    expect(screen.queryByLabelText("Tension rings")).toBeNull();
   });
 });

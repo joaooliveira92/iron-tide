@@ -26,7 +26,7 @@ skill (`.agents/skills/to-spec`).
 - `.ai/AUTONOMOUS-AGENT.md` — autonomy and stop conditions.
 - The **`to-spec`** skill for the required spec format and publication rules.
   Readiness is the `ready-for-agent` triage label (`docs/agents/triage-labels.md`).
-- `.ai/REQUIREMENTS.md` + `docs/requirements/REQUIREMENT-MAP.md`.
+- `.ai/REQUIREMENTS.md`.
 - The milestone brief (`.ai/briefs/<slug>.md`) or conversation context; the
   governing DESIGN-* docs; `RULES.md`; `.ai/SPRINT-PLAN.md` row.
 - `docs/agents/issue-tracker.md` — GitHub is the pipeline's store; publish the spec

@@ -17,6 +17,7 @@ import {
   toCampaignBattleResult,
 } from "./battles.js";
 import { battleAbsencesFor } from "./battleAbsences.js";
+import { battleMinefieldsOf, battleTerrainOf } from "./battleTerrain.js";
 import { gunQualityRulesForBattle } from "./battleGunQuality.js";
 import { trainingEffectsFor } from "./battleTraining.js";
 import { applyBattleExperience } from "./battleExperience.js";
@@ -31,7 +32,9 @@ import {
 import { battleOfferAnsweredEvent } from "./events.js";
 import { applyRecordedBattleResult, consumeBattleResult } from "./interruption.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
+import { applyRaiderBattleDispositions } from "./raiderBattleDisposition.js";
 import { applyPrestigeChange } from "./prestigeApplication.js";
+import { applyUnrestContributions } from "./unrestApplication.js";
 
 type AutoResolutionManifest = Parameters<typeof resolve>[0]["manifest"];
 
@@ -61,6 +64,7 @@ export function runBattleGenerationPhase(ctx: PhaseContext): PhaseRunOutcome {
     resolveShipType: resolveGenerationShipType,
     resolveReadiness: (shipId) => resolveCampaignBattleReadiness(ctx.snapshot.current, shipId),
     ...(minimumStrength === undefined ? {} : { minimumStrength }),
+    raiderEncounters: ctx.raiderEncounters ?? [],
   });
 
   const surviving = applyEnemyDeclines(ctx, generated);
@@ -102,18 +106,24 @@ export function runBattleGenerationPhase(ctx: PhaseContext): PhaseRunOutcome {
     };
   });
 
-  const reservedShipIds = new Set(generationResult.manifests.flatMap((m) => m["persistentAssets"]));
+  const battleOfShip = new Map<string, string>();
+  generationResult.manifests.forEach((manifest, i) => {
+    for (const shipId of manifest["persistentAssets"]) {
+      if (!battleOfShip.has(shipId)) battleOfShip.set(shipId, generationResult.battleIds[i]!);
+    }
+  });
   const updatedNations = new Map<string, NationState>();
   for (const [nid, nation] of ctx.snapshot.current["nations"]) {
-    if (reservedShipIds.size === 0) {
+    if (battleOfShip.size === 0) {
       updatedNations.set(nid, nation);
       continue;
     }
     const fleets = nation["fleets"].map((f) => ({
       ...f,
-      ships: f["ships"].map((s) =>
-        reservedShipIds.has(s["id"]) ? { ...s, inBattleId: generationResult.battleIds[0] } : s,
-      ),
+      ships: f["ships"].map((s) => {
+        const battleId = battleOfShip.get(s["id"]);
+        return battleId === undefined ? s : { ...s, inBattleId: battleId };
+      }),
     }));
     updatedNations.set(nid, { ...nation, fleets });
   }
@@ -146,6 +156,10 @@ export function runBattleResolutionPhase(ctx: PhaseContext): PhaseRunOutcome {
     resolveBattle(ctx, battle, resolver, randomEngine);
     if (ctx.interruption?.suspended !== undefined) return { status: "finish", success: true };
   }
+  applyRaiderBattleDispositions(
+    ctx,
+    battles.map((b) => b["id"]),
+  );
   scoreResolvedBattles(
     ctx,
     battles.map((b) => b["id"]),
@@ -157,7 +171,31 @@ export function runBattleResolutionPhase(ctx: PhaseContext): PhaseRunOutcome {
   return { status: "continue" };
 }
 
+function scoreBattleUnrest(ctx: PhaseContext, battleIds: readonly string[]): void {
+  const rules = ctx.engineOptions?.unrest;
+  if (rules === undefined) return;
+  const ids = new Set(battleIds);
+  const resolved = ctx.snapshot.current["wars"]["battles"]
+    .filter((b) => ids.has(b["id"]) && b["phase"] === "resolved")
+    .sort((a, b) => (a["id"] < b["id"] ? -1 : a["id"] > b["id"] ? 1 : 0));
+  for (const battle of resolved) {
+    const result = battle["result"];
+    if (result === undefined) continue;
+    if (result.loserId !== null) {
+      applyUnrestContributions(ctx, result.loserId, [
+        { reasonCode: "DEFEAT", delta: rules.defeatRise },
+      ]);
+    }
+    if (result.winnerId !== null) {
+      applyUnrestContributions(ctx, result.winnerId, [
+        { reasonCode: "VICTORY", delta: -rules.victoryRelief },
+      ]);
+    }
+  }
+}
+
 function scoreResolvedBattles(ctx: PhaseContext, battleIds: readonly string[]): void {
+  scoreBattleUnrest(ctx, battleIds);
   const player = ctx.playerNationId;
   if (player === undefined) return;
   const ids = new Set(battleIds);
@@ -361,6 +399,8 @@ function resolveViaTacticalAuto(
       ...(ctx.engineOptions?.missilesRules === undefined
         ? {}
         : { missilesRules: ctx.engineOptions.missilesRules }),
+      ...battleTerrainOf(ctx.engineOptions?.terrain, battle["areaId"]),
+      ...battleMinefieldsOf(ctx.engineOptions?.minefields, battle["areaId"]),
       randomLedger,
     });
 

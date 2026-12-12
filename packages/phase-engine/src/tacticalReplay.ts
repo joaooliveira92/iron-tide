@@ -7,14 +7,16 @@ import type {
 import { campaignMonthId } from "@bluewave/campaign";
 import { resolve } from "@bluewave/combat";
 import type { GunneryRadarRules } from "@bluewave/combat/battleResolution";
+import type { TerrainView } from "@bluewave/combat/terrain";
 import type { MissilesRules } from "@bluewave/content-schema";
 import type { ShipBuildingContent } from "@bluewave/ship-design";
 import { gunQualityRulesForBattle } from "./battleGunQuality.js";
+import { battleMinefieldsOf, battleTerrainOf } from "./battleTerrain.js";
+import type { TacticalMinefieldRecord } from "@bluewave/combat/collision";
+import { resolveBattleManifest } from "./battles.js";
 import { computeManifestHash } from "@bluewave/combat/generation";
 import { canonicalSerialize } from "@bluewave/deterministic";
 import { RandomLedger } from "@bluewave/random";
-
-type AutoResolutionManifest = Parameters<typeof resolve>[0]["manifest"];
 
 type RecordedBattleSurface = Pick<
   BattleResult,
@@ -48,16 +50,6 @@ const COMPARISON_FIELDS: TacticalDivergenceField[] = [
   "defenderLosses",
   "damageReport",
 ];
-
-function resolveBattleManifest(
-  snapshot: CampaignSnapshot,
-  battle: BattleInstance,
-): AutoResolutionManifest | null {
-  if (battle["manifestHash"] === undefined) return null;
-  const manifests = snapshot["wars"]["battleManifests"] ?? [];
-  const found = manifests.find((m) => m["manifestHash"] === battle["manifestHash"]);
-  return found ? (found as unknown as AutoResolutionManifest) : null;
-}
 
 function firstDivergence(
   recorded: RecordedBattleSurface,
@@ -96,6 +88,8 @@ export class TacticalReplayVerifier {
     gunneryRadar?: GunneryRadarRules,
     missilesRules?: MissilesRules,
     shipBuilding?: ShipBuildingContent,
+    terrain?: Readonly<Record<string, TerrainView>>,
+    minefields?: Readonly<Record<string, readonly TacticalMinefieldRecord[]>>,
   ): TacticalReplayResult {
     const campaignMonth = campaignMonthId(
       snapshot["startYear"],
@@ -118,6 +112,8 @@ export class TacticalReplayVerifier {
           gunneryRadar,
           missilesRules,
           shipBuilding,
+          terrain,
+          minefields,
         ),
       );
     }
@@ -133,6 +129,8 @@ export class TacticalReplayVerifier {
     gunneryRadar: GunneryRadarRules | undefined,
     missilesRules: MissilesRules | undefined,
     shipBuilding: ShipBuildingContent | undefined,
+    terrain: Readonly<Record<string, TerrainView>> | undefined,
+    minefields: Readonly<Record<string, readonly TacticalMinefieldRecord[]>> | undefined,
   ): TacticalBattleVerification {
     const manifest = resolveBattleManifest(snapshot, battle);
     if (!manifest) {
@@ -195,6 +193,8 @@ export class TacticalReplayVerifier {
         ...(gunneryRadar === undefined ? {} : { gunneryRadar }),
         ...(gunQuality === undefined ? {} : { gunQuality }),
         ...(missilesRules === undefined ? {} : { missilesRules }),
+        ...battleTerrainOf(terrain, battle["areaId"]),
+        ...battleMinefieldsOf(minefields, battle["areaId"]),
         randomLedger: new RandomLedger(),
       });
     } catch (e) {

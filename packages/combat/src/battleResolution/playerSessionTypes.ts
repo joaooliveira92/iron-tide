@@ -1,5 +1,12 @@
-import type { ExplanationTree } from "@bluewave/events";
+import type {
+  CollisionContext,
+  CollisionRules,
+  TacticalMinefieldRecord,
+} from "../collision/index.js";
+import type { TerrainView } from "../terrain/index.js";
+import type { DivisionAiMemory } from "../division-ai/memory.js";
 import type { GunneryBattery } from "../gunnery/resolve.js";
+import type { SeparationState } from "../navigation/model.js";
 import type { TacticalBattleState } from "../tactical/state.js";
 import type { TacticalShipUnit } from "../tactical/unit.js";
 import type { StrategicWeatherState, WeatherEngineContext } from "../weather/neighbour.js";
@@ -14,20 +21,54 @@ import type { GunneryRadarRules } from "./gunneryRadar.js";
 import type { GunQualityRules } from "./gunQualityRules.js";
 import type { AutoResolverNation } from "./project.js";
 import type { TrainingEffectsBySide } from "./trainingEffects.js";
-import { DIVISION_STANCES, type DivisionStance } from "../orders/index.js";
+import {
+  DIVISION_STANCES,
+  type DivisionStance,
+  type ForceOrderIssue,
+  type ForceOrderRuleset,
+  type ForceOrderSet,
+  type ForceRuntime,
+  type RealismMode,
+} from "../orders/index.js";
 
 export const PLAYER_BATTLE_STANCES = DIVISION_STANCES;
 export type PlayerBattleStance = DivisionStance;
+
+export interface PlayerBattleWaypoint {
+  readonly xMetres: number;
+  readonly yMetres: number;
+  readonly pauseOnArrival: boolean;
+}
+
+export interface PlayerBattleWaypointArrival extends PlayerBattleWaypoint {
+  readonly headingDeg: number;
+  readonly minute: number;
+}
+
+export interface WaypointRules {
+  readonly arrivalToleranceMetres: number;
+}
 
 export interface PlayerBattleDivisionOrder {
   readonly stance: PlayerBattleStance;
   readonly speedPercent: number;
   readonly courseDeg?: number;
   readonly speedKnots?: number;
+  readonly waypoint?: PlayerBattleWaypoint;
+  readonly targetHandle?: string;
 }
 
 export interface PlayerBattleOrders {
   readonly divisions: Readonly<Record<string, PlayerBattleDivisionOrder>>;
+  readonly forceOrders?: ForceOrderSet;
+}
+
+export interface PlayerForceSession {
+  readonly forceId: string;
+  readonly realismMode: RealismMode;
+  readonly ruleset: ForceOrderRuleset;
+  readonly runtime: ForceRuntime;
+  readonly lastIssues: readonly ForceOrderIssue[];
 }
 
 export interface PlayerBattleEvent {
@@ -35,61 +76,6 @@ export interface PlayerBattleEvent {
   readonly eventType: string;
   readonly actorId: string;
   readonly targetId: string;
-}
-
-export interface PlayerBattleShipView {
-  readonly shipId: string;
-  readonly name: string;
-  readonly className: string;
-  readonly shipType: string;
-  readonly sideId: string;
-  readonly divisionId: string | null;
-  readonly hitPoints: number;
-  readonly maxHitPoints: number;
-  readonly damageState: string;
-  readonly position: readonly [number, number] | null;
-  readonly headingDeg: number | null;
-  readonly speedBp: number | null;
-  readonly contactConfidenceBp: number | null;
-  readonly motion?: ExplanationTree;
-  readonly gunneryAccuracy?: ExplanationTree;
-  readonly torpedoSolution?: ExplanationTree;
-  readonly damageControl?: ExplanationTree;
-  readonly loss?: ExplanationTree;
-}
-
-export interface PlayerBattleDivisionView {
-  readonly divisionId: string;
-  readonly sideId: string;
-  readonly role: string;
-  readonly formation: string;
-  readonly flagshipId: string;
-  readonly unitIds: readonly string[];
-}
-
-export interface PlayerBattleView {
-  readonly battleId: string;
-  readonly campaignMonth: string;
-  readonly playerNationId: string;
-  readonly areaId: string;
-  readonly attackerId: string;
-  readonly defenderId: string;
-  readonly minute: number;
-  readonly maxMinutes: number;
-  readonly ended: boolean;
-  readonly endReason: string | null;
-  readonly winnerId: string | null;
-  readonly loserId: string | null;
-  readonly objectives: readonly string[];
-  readonly weather: {
-    readonly seaState: string;
-    readonly visibilityNm: number;
-    readonly precipitation: string;
-    readonly daylight: boolean;
-  };
-  readonly ships: readonly PlayerBattleShipView[];
-  readonly divisions: readonly PlayerBattleDivisionView[];
-  readonly log: readonly PlayerBattleEvent[];
 }
 
 export interface PlayerBattleResult {
@@ -116,6 +102,14 @@ export interface CreatePlayerBattleInput {
   readonly gunQuality?: GunQualityRules;
   readonly missilesRules?: MissileRules;
   readonly maxMinutes?: number;
+  readonly waypointRules?: WaypointRules;
+  readonly terrain?: TerrainView;
+  readonly minefields?: readonly TacticalMinefieldRecord[];
+  readonly collisionRules?: CollisionRules;
+}
+
+export interface PlayerDivisionAiSession {
+  readonly memory: DivisionAiMemory;
 }
 
 export interface PlayerBattleSession {
@@ -150,4 +144,10 @@ export interface PlayerBattleSession {
   >;
   readonly log: readonly PlayerBattleEvent[];
   readonly result: PlayerBattleResult | null;
+  readonly force?: PlayerForceSession;
+  readonly waypointRules?: WaypointRules;
+  readonly waypointArrivals?: Readonly<Record<string, PlayerBattleWaypointArrival>>;
+  readonly separation?: Readonly<Record<string, SeparationState>>;
+  readonly collision?: CollisionContext;
+  readonly divisionAi?: PlayerDivisionAiSession;
 }

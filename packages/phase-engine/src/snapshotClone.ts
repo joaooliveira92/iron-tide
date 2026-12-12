@@ -9,8 +9,6 @@ import type {
   CampaignWeatherState,
   CompiledDesignVersion,
   DeclinedBattleRecord,
-  DeclineCounterEntry,
-  PeaceOffer,
   ConstructionMonthUsage,
   ConstructionDelay,
   ConstructionOverrun,
@@ -27,8 +25,6 @@ import type {
   FleetState,
   IntelligenceState,
   NationState,
-  TrainingSubjectEntry,
-  FleetExerciseRecord,
   Officer,
   PermanentDivision,
   PoliticalState,
@@ -43,9 +39,17 @@ import type {
   TechnologyDefinitionData,
 } from "@bluewave/campaign";
 import type { SafeInt } from "@bluewave/contracts";
+import {
+  BATTLE_MANIFEST_FIELDS,
+  COMPILED_DESIGN_VERSION_FIELDS,
+  fields,
+  FLEET_STATE_FIELDS,
+  NATION_STATE_FIELDS,
+  SHIP_FIELDS,
+} from "./cloneFields.js";
 import { PhaseEngineError } from "./errors.js";
 import { cloneBudgetModifiers, cloneEventHistory } from "./eventStateClone.js";
-import { WAR_RECORD_FIELDS, cloneDeclineCounters, clonePeaceOffers } from "./warRecordsClone.js";
+import { WAR_OPTIONAL_RECORD_CLONES, WAR_RECORD_FIELDS } from "./warRecordsClone.js";
 
 type AreaData = WorldState["areas"][number];
 type RouteData = WorldState["routes"][number];
@@ -90,9 +94,8 @@ function cloneValue(value: unknown, seen = new WeakMap<object, unknown>()): unkn
     return out;
   }
   if (ArrayBuffer.isView(value)) {
-    if (value instanceof DataView) {
+    if (value instanceof DataView)
       return new DataView((value as DataView).buffer.slice(0), value.byteOffset, value.byteLength);
-    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return new (value as any).constructor(value as any);
   }
@@ -134,42 +137,9 @@ function recordClone<T extends object>(
   return out as T;
 }
 
-function fields<T>() {
-  return <U extends readonly (keyof T)[]>(
-    ...keys: U &
-      (Exclude<keyof T, U[number]> extends never ? unknown : never) &
-      (Exclude<U[number], keyof T> extends never ? unknown : never)
-  ): U => keys;
-}
-
 const F = {
-  Ship: fields<Ship>()(
-    "id",
-    "name",
-    "classId",
-    "nationId",
-    "locationAreaId",
-    "designVersionId",
-    "hitPoints",
-    "maxHitPoints",
-    "speed",
-    "firepower",
-    "armor",
-    "isUnderConstruction",
-    "constructionProgress",
-    "constructionTotalWork",
-    "readiness",
-    "crewQuality",
-    "repairMonthsRemaining",
-    "stationAssignment",
-    "stationAreaId",
-    "colonialServiceFitted",
-    "overBase",
-    "inBattleId",
-    "availability",
-    "availabilityProjectId",
-  ),
-  FleetState: fields<FleetState>()("id", "nationId", "name", "ships", "locationAreaId"),
+  Ship: SHIP_FIELDS,
+  FleetState: FLEET_STATE_FIELDS,
   TechnologyProgress: fields<TechnologyProgress>()("techId", "investedPoints", "completed"),
   ResearchState: fields<ResearchState>()(
     "nationId",
@@ -321,44 +291,7 @@ const F = {
     "futureDeliveryEligible",
     "month",
   ),
-  NationState: fields<NationState>()(
-    "id",
-    "name",
-    "tag",
-    "governmentType",
-    "traits",
-    "eventHistory",
-    "unrest",
-    "budgetModifiers",
-    "treasury",
-    "income",
-    "expenses",
-    "baseResources",
-    "navalAppropriationRateBp",
-    "maintenanceCost",
-    "prestige",
-    "prestigeLastChange",
-    "homeAreaId",
-    "fleets",
-    "divisions",
-    "officers",
-    "research",
-    "constructionProjects",
-    "dock",
-    "dockExpansion",
-    "designStudies",
-    "procurementIntents",
-    "foreignContracts",
-    "foreignContractPayments",
-    "foreignInsightAwards",
-    "foreignContractImpoundments",
-    "aircraft",
-    "carrierOperations",
-    "specialTraining",
-    "fleetExercise",
-    "isPlayable",
-    "isAI",
-  ),
+  NationState: NATION_STATE_FIELDS,
   DiplomaticRelation: fields<DiplomaticRelation>()(
     "nationA",
     "nationB",
@@ -373,7 +306,7 @@ const F = {
   AreaData: fields<AreaData>()("id", "name", "type", "controller", "cessionCost"),
   RouteData: fields<RouteData>()("id", "from", "to", "type", "distance"),
   PortData: fields<PortData>()("id", "name", "areaId", "nationId", "level"),
-  PossessionData: fields<PossessionData>()("id", "nationId", "areaId"),
+  PossessionData: fields<PossessionData>()("id", "nationId", "areaId", "colonyValueBp"),
   WorldState: fields<WorldState>()("areas", "routes", "ports", "technologies", "possessions"),
   TechnologyDefinitionData: fields<TechnologyDefinitionData>()(
     "techId",
@@ -433,38 +366,7 @@ const F = {
     "explanation",
     "lostShips",
   ),
-  BattleManifest: fields<BattleManifest>()(
-    "battleId",
-    "opportunityId",
-    "warId",
-    "areaId",
-    "missionType",
-    "attackerId",
-    "defenderId",
-    "acceptanceClass",
-    "missionObjectives",
-    "sides",
-    "persistentAssets",
-    "temporaryAssets",
-    "permanentDivisionIds",
-    "tacticalDivisions",
-    "commanders",
-    "weather",
-    "seaState",
-    "visibility",
-    "environment",
-    "sourceStateHashes",
-    "reservations",
-    "autoResolutionProof",
-    "provenanceRecords",
-    "battleSeed",
-    "rulesetVersion",
-    "formulaVersion",
-    "aiPolicyVersion",
-    "rngVersion",
-    "contentVersion",
-    "manifestHash",
-  ),
+  BattleManifest: BATTLE_MANIFEST_FIELDS,
   BattleManifestSide: fields<BattleManifestSide>()("sideId", "participantIds"),
   DeclinedBattleRecord: fields<DeclinedBattleRecord>()(
     "battleId",
@@ -486,34 +388,10 @@ const F = {
     "declinedBattles",
     "declineCounters",
     "peaceOffers",
+    "invasionTargets",
   ),
   CampaignSlot: fields<CampaignSlot>()("nationId", "type"),
-  CompiledDesignVersion: fields<CompiledDesignVersion>()(
-    "designVersionId",
-    "designFamilyId",
-    "className",
-    "nationId",
-    "hullType",
-    "normalizedDisplacementKg",
-    "normalizedSpeedUms",
-    "normalizedArmorUm",
-    "hitPoints",
-    "mainGunsCaliber",
-    "mainGunsCount",
-    "machineryType",
-    "crewComplement",
-    "contentVersion",
-    "compiledHash",
-    "capabilities",
-    "armament",
-    "torpedoArmament",
-    "sourceDraft",
-    "colonialServiceFitted",
-    "crampedAccommodation",
-    "shortRange",
-    "constructionCostUnits",
-    "constructionPlan",
-  ),
+  CompiledDesignVersion: COMPILED_DESIGN_VERSION_FIELDS,
   DesignFamily: fields<DesignFamily>()(
     "designFamilyId",
     "nationId",
@@ -711,12 +589,10 @@ const cloneForeignContractImpoundment = (
 ): ForeignContractImpoundmentRecord => recordClone(r, F.ForeignContractImpoundmentRecord);
 const cloneNation = (n: NationState): NationState =>
   recordClone(n, F.NationState, {
-    traits: (v) => (v === undefined ? undefined : [...(v as NonNullable<NationState["traits"]>)]),
     eventHistory: (v) => cloneEventHistory(v as NationState["eventHistory"]),
     budgetModifiers: (v) => cloneBudgetModifiers(v as NationState["budgetModifiers"]),
     fleets: (v) => (v as FleetState[]).map(cloneFleet),
     divisions: (v) => (v as PermanentDivision[]).map(cloneDivision),
-    officers: (v) => (v === undefined ? undefined : (v as Officer[]).map((o) => ({ ...o }))),
     research: (v) => cloneResearch(v as ResearchState),
     constructionProjects: (v) => (v as ConstructionProject[]).map(cloneConstructionProject),
     designStudies: (v) =>
@@ -742,12 +618,6 @@ const cloneNation = (n: NationState): NationState =>
       v === undefined
         ? undefined
         : (v as ForeignContractImpoundmentRecord[]).map(cloneForeignContractImpoundment),
-    fleetExercise: (v) =>
-      v === undefined
-        ? undefined
-        : { ...(v as FleetExerciseRecord), shipIds: [...(v as FleetExerciseRecord).shipIds] },
-    specialTraining: (v) =>
-      v === undefined ? undefined : (v as TrainingSubjectEntry[]).map((entry) => ({ ...entry })),
   });
 const cloneBattleResult = (r: BattleResult): BattleResult =>
   recordClone(r, F.BattleResult, {
@@ -861,9 +731,7 @@ export function cloneSnapshot(snapshot: CampaignSnapshot): CampaignSnapshot {
                 : (records as DeclinedBattleRecord[]).map((r) =>
                     recordClone(r, F.DeclinedBattleRecord),
                   ),
-            declineCounters: (entries) =>
-              cloneDeclineCounters(entries as DeclineCounterEntry[] | undefined),
-            peaceOffers: (offers) => clonePeaceOffers(offers as PeaceOffer[] | undefined),
+            ...WAR_OPTIONAL_RECORD_CLONES,
           },
           seen,
         ),

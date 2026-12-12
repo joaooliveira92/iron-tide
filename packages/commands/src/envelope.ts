@@ -47,7 +47,11 @@ export type CommandBody =
   | ClearForeignStationCommand
   | SetShipReadinessCommand
   | SetSpecialTrainingCommand
-  | HoldFleetExerciseCommand;
+  | HoldFleetExerciseCommand
+  | SetTradeDutyCommand
+  | SetSubmarinePolicyCommand
+  | SelectInvasionTargetCommand
+  | CancelInvasionTargetCommand;
 export interface BudgetProjectCommand {
   type: "budget_project";
   nationId: string;
@@ -111,6 +115,7 @@ export interface MoveFleetCommand {
   nationId: string;
   fleetId: string;
   toAreaId: string;
+  shipIds?: readonly string[];
 }
 export interface SubmitDesignCommand {
   type: "SubmitDesign";
@@ -256,6 +261,28 @@ export interface SetSpecialTrainingCommand {
   type: "SetSpecialTraining";
   nationId: string;
   subjects: string[];
+}
+export interface SetTradeDutyCommand {
+  type: "SetTradeDuty";
+  nationId: string;
+  shipIds: string[];
+  duty: "TRADE_PROTECTION" | "RAIDER" | "NONE";
+}
+export interface SelectInvasionTargetCommand {
+  type: "SelectInvasionTarget";
+  nationId: string;
+  warId: string;
+  areaId: string;
+}
+export interface CancelInvasionTargetCommand {
+  type: "CancelInvasionTarget";
+  nationId: string;
+  warId: string;
+}
+export interface SetSubmarinePolicyCommand {
+  type: "SetSubmarinePolicy";
+  nationId: string;
+  policy: "FLEET_SUPPORT" | "PRIZE_RULES" | "UNRESTRICTED";
 }
 export interface HoldFleetExerciseCommand {
   type: "HoldFleetExercise";

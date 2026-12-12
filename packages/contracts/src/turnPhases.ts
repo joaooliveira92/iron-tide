@@ -3,6 +3,7 @@ export const TURN_PHASES = [
   "weather_generation",
   "monthly_revenue",
   "command_collection",
+  "fleet_movement",
   "ai_planning",
   "ai_procurement",
   "appropriation",
@@ -18,6 +19,7 @@ export const TURN_PHASES = [
   "presence_measurement",
   "foreign_station_deployment",
   "base_limits",
+  "unrest",
   "sacking",
   "closing_validation",
 ] as const;

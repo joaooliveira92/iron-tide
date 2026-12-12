@@ -1,4 +1,4 @@
-import type { CampaignSnapshot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, type CampaignSnapshot } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex, compareCodePoints } from "@bluewave/deterministic";
 import type { DiagnosticCode } from "@bluewave/diagnostics";
 import type { CommandBody, CommandEnvelope } from "./envelope.js";
@@ -19,7 +19,7 @@ export function rejectValidation(
   code: string,
   message: string,
 ): LifecycleStepResult {
-  const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+  const snapshotHash = snapshotConcurrencyToken(snapshot);
   const outcome: CommandOutcome = {
     type: "rejected",
     commandId: envelope.commandId,

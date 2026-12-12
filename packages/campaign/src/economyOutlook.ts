@@ -1,8 +1,11 @@
 import { SafeInt } from "@bluewave/contracts";
 import type { AccelerationTerms } from "@bluewave/ship-design";
+import { stepBaseGrowth, type BaseGrowthRules } from "./baseGrowth.js";
+import { colonyIncomeForNation, type ColonyIncomeRules } from "./colonyIncome.js";
 import { monthlyAbsorbable } from "./constructionDraw.js";
 import { allocateConstructionFunds } from "./constructionFunding.js";
 import {
+  fundedResearch,
   monthlyNetBeforeConstruction,
   monthlyRevenue,
   researchCap,
@@ -12,8 +15,10 @@ import {
 import { effectiveAppropriationRateBp } from "./eventEffects.js";
 import { nationIsAtWar, nationMaintenanceAdders, nationMonthlyMaintenance } from "./maintenance.js";
 import { eligibleResearchFields, technologyCatalogueOf } from "./researchEligibility.js";
+import { effectiveResearchResources, type ResearchReturnsRules } from "./researchReturns.js";
 import type { CampaignSnapshot, NationState } from "./state.js";
 import { campaignMonthId } from "./timeline.js";
+import { tradeScaledRevenue, type TradeProtectionRules } from "./tradeProtection.js";
 
 export type EconomyStatus = "healthy" | "narrow" | "deficit" | "critical";
 
@@ -37,10 +42,12 @@ export interface EconomySettlement {
 
 export interface EconomyOutlook {
   readonly revenue: number;
+  readonly colonyIncome?: number;
   readonly obligations: number;
   readonly maintenance: number;
   readonly researchRequested: number;
   readonly plannedResearch: number;
+  readonly researchEffective: number;
   readonly researchCap: number;
   readonly researchUnfundedReason?: ResearchUnfundedReason;
   readonly plannedConstruction: number;
@@ -90,6 +97,10 @@ export function constructionDrawByProject(
 export interface EconomyOutlookOptions {
   readonly carryingCostPerHaltedProject?: number;
   readonly acceleration?: AccelerationTerms;
+  readonly researchReturns?: ResearchReturnsRules;
+  readonly colonyIncome?: ColonyIncomeRules;
+  readonly baseGrowth?: BaseGrowthRules;
+  readonly tradeProtection?: TradeProtectionRules;
 }
 
 export function economyOutlook(
@@ -105,9 +116,13 @@ export function economyOutlook(
     snapshot["startMonth"],
     snapshot["turnNumber"] as number,
   );
-  const revenue = monthlyRevenue(
-    nation["baseResources"],
-    effectiveAppropriationRateBp(nation, month),
+  const baseResources =
+    stepBaseGrowth(options.baseGrowth, nationId, nation["baseResources"], month)?.base ??
+    nation["baseResources"];
+  const revenue = tradeScaledRevenue(
+    monthlyRevenue(baseResources, effectiveAppropriationRateBp(nation, month)),
+    options.tradeProtection,
+    nation["tradeProtection"],
   );
   const maintenance = nationMonthlyMaintenance(
     nation["fleets"],
@@ -124,14 +139,26 @@ export function economyOutlook(
       snapshot["turnNumber"],
       technologyCatalogueOf(snapshot),
     ).length > 0;
-  const research = hasField ? requested : SafeInt.ZERO;
+  const research = hasField ? fundedResearch(requested, revenue) : SafeInt.ZERO;
   let unfundedReason: ResearchUnfundedReason | undefined;
   if ((requested as number) > 0 && !hasField) unfundedReason = "NO_ELIGIBLE_RESEARCH_FIELD";
   else if ((requested as number) > (cap as number)) unfundedReason = "ABOVE_CAP";
 
-  const net = monthlyNetBeforeConstruction({ revenue, obligations, maintenance, research });
+  const colony = colonyIncomeForNation(
+    options.colonyIncome,
+    snapshot["world"]["possessions"] ?? [],
+    nationId,
+    baseResources,
+    month,
+  );
+  const colonyAmount = colony?.amount ?? SafeInt.ZERO;
 
-  let funds = SafeInt.add(nation["treasury"], revenue);
+  const net = SafeInt.add(
+    monthlyNetBeforeConstruction({ revenue, obligations, maintenance, research }),
+    colonyAmount,
+  );
+
+  let funds = SafeInt.add(SafeInt.add(nation["treasury"], revenue), colonyAmount);
   const haltedCount = nation["constructionProjects"].filter((p) => p["status"] === "HALTED").length;
   const carrying = settleOutflow(
     SafeInt((options.carryingCostPerHaltedProject ?? 0) * haltedCount),
@@ -179,10 +206,16 @@ export function economyOutlook(
   const runway = runwayMonths(nation["treasury"], net);
   return {
     revenue: revenue as number,
+    ...(colony === undefined ? {} : { colonyIncome: colony.amount as number }),
     obligations: obligations as number,
     maintenance: maintenance as number,
     researchRequested: requested as number,
     plannedResearch: research as number,
+    researchEffective: effectiveResearchResources(
+      paid.research,
+      revenue,
+      options.researchReturns,
+    ) as number,
     researchCap: cap as number,
     ...(unfundedReason === undefined ? {} : { researchUnfundedReason: unfundedReason }),
     plannedConstruction: construction as number,

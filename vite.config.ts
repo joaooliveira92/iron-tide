@@ -139,6 +139,10 @@ export default defineConfig({
         command: "node scripts/assert-boundary-decode.mjs --scope persistence",
         dependsOn: ["gate:boundary-decode-self-test"],
       },
+      "gate:boundary-decode-replay": {
+        command: "node scripts/assert-boundary-decode.mjs --scope replay",
+        dependsOn: ["gate:boundary-decode-self-test"],
+      },
       "gate:boundary-decode-options": {
         command: "node scripts/assert-boundary-decode.mjs --scope decode-options",
         dependsOn: ["gate:boundary-decode-self-test"],
@@ -167,6 +171,14 @@ export default defineConfig({
         command: "node scripts/assert-no-library-console.mjs",
         dependsOn: ["gate:library-console-self-test"],
       },
+      "gate:effect-hooks-self-test": {
+        command: "node scripts/assert-no-effect-hooks.mjs --self-test",
+        dependsOn: ["gate:git-state"],
+      },
+      "gate:effect-hooks": {
+        command: "node scripts/assert-no-effect-hooks.mjs",
+        dependsOn: ["gate:effect-hooks-self-test"],
+      },
       "gate:claude-skill-links": {
         command: "node scripts/link-claude-skills.mjs",
         dependsOn: ["gate:git-state"],
@@ -186,6 +198,10 @@ export default defineConfig({
       },
       "gate:dependency-policy": {
         command: "node scripts/verify-package-dependencies.mjs",
+        dependsOn: ["gate:git-state"],
+      },
+      "gate:dependabot-target": {
+        command: "node scripts/verify-dependabot-target.mjs",
         dependsOn: ["gate:git-state"],
       },
       "gate:workspace-graph-self-test": {
@@ -290,7 +306,7 @@ export default defineConfig({
       },
       "gate:codemod-determinism": {
         command: "node scripts/verify-codemod-determinism.mjs",
-        dependsOn: ["gate:git-state"],
+        dependsOn: ["gate:content-lock"],
       },
       "gate:yaml-boundary-self-test": {
         command: "node scripts/assert-no-foreign-yaml.mjs --self-test",
@@ -304,6 +320,7 @@ export default defineConfig({
         command: "node -p 0",
         dependsOn: [
           "gate:single-copy",
+          "gate:dependabot-target",
           "gate:runtime-free",
           "gate:determinism",
           "gate:tagged-errors-engine",
@@ -312,10 +329,12 @@ export default defineConfig({
           "gate:boundary-decode-desktop",
           "gate:boundary-decode-cli",
           "gate:boundary-decode-persistence",
+          "gate:boundary-decode-replay",
           "gate:boundary-decode-options",
           "gate:stage-io",
           "gate:canonical-serialization",
           "gate:library-console",
+          "gate:effect-hooks",
           "gate:claude-skill-links",
           "gate:docs",
           "gate:doc-budgets",

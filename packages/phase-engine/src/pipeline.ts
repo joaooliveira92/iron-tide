@@ -1,4 +1,9 @@
-import type { CampaignSnapshot, PresenceMeasurementRules } from "@bluewave/campaign";
+import type {
+  CampaignSnapshot,
+  ColonyIncomeRules,
+  PresenceMeasurementRules,
+  ResearchReturnsRules,
+} from "@bluewave/campaign";
 import { BluewaveError, TURN_PHASES, type SafeInt, type TurnPhase } from "@bluewave/contracts";
 import type {
   CommandBody,
@@ -6,24 +11,35 @@ import type {
   CommandLedger,
   CommandLifecycle,
 } from "@bluewave/commands";
+import type { TacticalMinefieldRecord } from "@bluewave/combat/collision";
+import type { RaiderEncounter } from "@bluewave/combat/generation";
+import type { TerrainView } from "@bluewave/combat/terrain";
 import type { DiagnosticCollector } from "@bluewave/diagnostics";
 import type { EventLedger } from "@bluewave/events";
 import { RandomEngine, type RandomLedger } from "@bluewave/random";
 import type {
+  BaseGrowthRules,
   BattleOfferRules,
   ConstructionEvent,
   FleetManagementRules,
+  FleetMoraleRules,
+  FuelShortageRules,
   GunneryRules,
+  InvasionRules,
   MissilesRules,
   PeaceBehaviourRules,
   TensionDriftRules,
+  TradeProtectionRules,
+  WarDeclarationRules,
+  AiPostureRules,
+  UnrestRules,
   EventResolutionRules,
   GameEvent,
 } from "@bluewave/content-schema";
 import type { ShipBuildingContent } from "@bluewave/ship-design";
 import type { FinancialLedger } from "./financial-ledger.js";
 import type { InterruptionChannel, InterruptionState } from "./interruption.js";
-import type { StrategicWeatherPhaseOptions } from "./monthContext.js";
+import type { AiExplanationRecord, StrategicWeatherPhaseOptions } from "./monthContext.js";
 
 export const PHASE_ACCESS_DENIED = "PHASE_ACCESS_DENIED" as const;
 
@@ -68,8 +84,20 @@ export interface MonthExecutorEngineOptions {
   readonly fleetManagement?: FleetManagementRules;
   readonly gunneryRules?: GunneryRules;
   readonly missilesRules?: MissilesRules;
+  readonly terrain?: Readonly<Record<string, TerrainView>>;
+  readonly minefields?: Readonly<Record<string, readonly TacticalMinefieldRecord[]>>;
   readonly tensionDrift?: TensionDriftRules;
+  readonly fleetMorale?: FleetMoraleRules;
+  readonly fuelShortage?: FuelShortageRules;
+  readonly tradeProtection?: TradeProtectionRules;
+  readonly unrest?: UnrestRules;
+  readonly baseGrowth?: BaseGrowthRules;
+  readonly researchReturns?: ResearchReturnsRules;
+  readonly colonyIncome?: ColonyIncomeRules;
   readonly peaceBehaviour?: PeaceBehaviourRules;
+  readonly warDeclaration?: WarDeclarationRules;
+  readonly aiPosture?: AiPostureRules;
+  readonly invasion?: InvasionRules;
   readonly events?: EventEngineContent;
   readonly constructionEvents?: readonly ConstructionEvent[];
 }
@@ -86,6 +114,7 @@ export interface MonthRunState {
   readonly eventLedger: EventLedger;
   readonly randomLedger: RandomLedger;
   readonly financialLedger: FinancialLedger;
+  readonly aiExplanations?: AiExplanationRecord[];
   readonly lifecycle: CommandLifecycle;
   readonly collector: DiagnosticCollector;
   readonly options?: StrategicWeatherPhaseOptions;
@@ -94,6 +123,7 @@ export interface MonthRunState {
   readonly playerNationId?: string;
   readonly battleOffers?: BattleOfferRules;
   readonly fleetManagement?: FleetManagementRules;
+  readonly raiderEncounters?: RaiderEncounter[];
   readonly nextSeq: () => SafeInt;
 }
 

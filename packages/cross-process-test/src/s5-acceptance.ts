@@ -1,7 +1,6 @@
 import type { CampaignSnapshot, Ship } from "@bluewave/campaign";
-import { isPresenceExempt, measurePresence } from "@bluewave/campaign";
+import { isPresenceExempt, measurePresence, snapshotConcurrencyToken } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import type { DomainEventBody } from "@bluewave/events";
 import {
@@ -90,7 +89,7 @@ export interface S5Observation {
 const envelope = (body: CommandBody, from: CampaignSnapshot): Env => ({
   commandId: `cmd-${body.type}`,
   version: "0.1.0",
-  expectedSnapshotHash: sha256Hex(canonicalSerialize(from)),
+  expectedSnapshotHash: snapshotConcurrencyToken(from),
   idempotencyKey: `ik-${body.type}-${JSON.stringify(body)}`,
   timestamp: "s5-acceptance",
   body,

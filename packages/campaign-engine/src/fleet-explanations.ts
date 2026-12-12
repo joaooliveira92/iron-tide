@@ -118,6 +118,59 @@ export function explainExerciseGain(experienceGain: number): ExplanationTree {
     .build();
 }
 
+const SERVICE_EXPERIENCE_SOURCE = {
+  kind: "ruleset",
+  ref: "fleet_management.divisionExperience.service",
+} as const;
+
+export function explainServiceExperience(input: {
+  readonly monthlyGrowth: number;
+  readonly cap: number;
+  readonly current: number;
+}): ExplanationTree {
+  const gain = Math.max(
+    0,
+    Math.min(100, input.cap, input.current + input.monthlyGrowth) - input.current,
+  );
+  return new ExplanationBuilder("division_service_experience", FLEET_FORMULA_VERSION)
+    .withInput("monthlyGrowth", input.monthlyGrowth)
+    .withInput("cap", input.cap)
+    .withInput("current", input.current)
+    .withResult(gain)
+    .withOperation("clamp")
+    .withSource(SERVICE_EXPERIENCE_SOURCE)
+    .build();
+}
+
+const EXERCISE_TENSION_SOURCE = {
+  kind: "ruleset",
+  ref: "fleet_management.exercise.tension",
+} as const;
+
+function exerciseTensionChild(suffix: string, value: number): ExplanationTree {
+  return new ExplanationBuilder(`fleet_exercise_tension.${suffix}`, FLEET_FORMULA_VERSION)
+    .withInput("amount", value)
+    .withResult(value)
+    .withSource(EXERCISE_TENSION_SOURCE)
+    .build();
+}
+
+export function explainExerciseTension(
+  rules: { readonly minShips: number; readonly increase: number; readonly ceiling: number },
+  powersAffected: number,
+): ExplanationTree {
+  return new ExplanationBuilder("fleet_exercise_tension", FLEET_FORMULA_VERSION)
+    .withInput("minShips", rules.minShips)
+    .withInput("increase", rules.increase)
+    .withInput("ceiling", rules.ceiling)
+    .withResult(powersAffected)
+    .withSource(EXERCISE_TENSION_SOURCE)
+    .addChild(exerciseTensionChild("threshold", rules.minShips))
+    .addChild(exerciseTensionChild("step", rules.increase))
+    .addChild(exerciseTensionChild("ceiling", rules.ceiling))
+    .build();
+}
+
 export function explainPresenceShortfall(
   requiredTons: number,
   presentTons: number,

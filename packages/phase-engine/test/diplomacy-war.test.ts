@@ -5,7 +5,7 @@ import { SafeInt } from "@bluewave/contracts";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
-import { stationAreaIds } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, stationAreaIds } from "@bluewave/campaign";
 import { MonthExecutor, monthPipeline } from "../src/index.js";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
 
@@ -142,7 +142,7 @@ function makeCommand(
   return {
     commandId: `cmd-${body.type}-${Math.random()}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `idem-${body.type}-${Math.random()}`,
     timestamp: "2024-01-01T00:00:00Z",
     body,
@@ -337,7 +337,7 @@ describe("B10c diplomacy & war acceptance (criteria 1-14)", () => {
     const cmd = makeCommand(
       snapshot,
       { type: "AcceptPeace", nationId: "GBR", warId: snapshot.wars.wars[0]!.id },
-      { expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)) },
+      { expectedSnapshotHash: snapshotConcurrencyToken(snapshot) },
     );
     const result = new MonthExecutor().execute(snapshot, [cmd], "seed", new DiagnosticCollector());
     const war = result.finalSnapshot.wars.wars[0]!;

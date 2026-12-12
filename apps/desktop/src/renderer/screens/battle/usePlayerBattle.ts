@@ -1,4 +1,3 @@
-import type { PlayerBattleView } from "@bluewave/combat/battleResolution";
 import { useCallback } from "react";
 import type { BridgeResult } from "../../../shared/bridge-contract.js";
 import type {
@@ -21,11 +20,12 @@ import {
   useCommandScreenWorkflow,
   type RequestLifecycle,
 } from "../../lib/command-screen-workflow.js";
+import { projectTacticalView, type TacticalView } from "./tactical/tactical-view.js";
 
 export type BattleResume = "fresh" | "resumed";
 
 export interface PlayerBattleState extends RequestLifecycle {
-  readonly view: PlayerBattleView | null;
+  readonly view: TacticalView | null;
   readonly orders: DivisionOrders;
   readonly acceptedOrders: DivisionOrders;
   readonly resume: BattleResume;
@@ -47,7 +47,7 @@ const initialState = (): PlayerBattleState => ({
 });
 
 export interface UsePlayerBattleReturn {
-  readonly view: PlayerBattleView | null;
+  readonly view: TacticalView | null;
   readonly resume: BattleResume;
   readonly acceptedOrders: DivisionOrders;
   readonly error: string | null;
@@ -55,6 +55,7 @@ export interface UsePlayerBattleReturn {
   readonly orderFor: (divisionId: string) => DivisionOrder;
   readonly setOrder: (divisionId: string, patch: Partial<DivisionOrder>) => void;
   readonly releaseCourse: (divisionId: string) => void;
+  readonly setTarget: (divisionId: string, targetHandle: string | null) => void;
   readonly advance: (mode: "minute" | "to_end") => void;
   readonly submit: () => void;
 }
@@ -80,14 +81,17 @@ export function usePlayerBattle(
           ? { ...result, value: { ...result.value, revision: 0 } }
           : result;
       },
-      project: (projection) => ({
-        view: projection.view,
-        orders: standingOrdersFor(projection.view, projection.lastOrders),
-        acceptedOrders: standingOrdersFor(projection.view, projection.lastOrders),
-        resume: projection.resumed ? "resumed" : "fresh",
-      }),
+      project: (projection) => {
+        const view = projectTacticalView(projection.battleView);
+        return {
+          view,
+          orders: standingOrdersFor(view, projection.lastOrders),
+          acceptedOrders: standingOrdersFor(view, projection.lastOrders),
+          resume: projection.resumed ? "resumed" : "fresh",
+        };
+      },
       accept: (value) => ({
-        patch: value === null ? {} : { view: value.view },
+        patch: value === null ? {} : { view: projectTacticalView(value.battleView) },
         notice: "",
       }),
     }),
@@ -125,6 +129,18 @@ export function usePlayerBattle(
         const existing = current.orders[divisionId] ?? DEFAULT_DIVISION_ORDER;
         const { courseDeg: _course, speedKnots: _knots, ...stance } = existing;
         return { ...current, orders: { ...current.orders, [divisionId]: stance } };
+      });
+    },
+    [updateState],
+  );
+
+  const setTarget = useCallback(
+    (divisionId: string, targetHandle: string | null): void => {
+      updateState((current) => {
+        const { targetHandle: _previous, ...rest } =
+          current.orders[divisionId] ?? DEFAULT_DIVISION_ORDER;
+        const next = targetHandle === null ? rest : { ...rest, targetHandle };
+        return { ...current, orders: { ...current.orders, [divisionId]: next } };
       });
     },
     [updateState],
@@ -171,6 +187,7 @@ export function usePlayerBattle(
     orderFor,
     setOrder,
     releaseCourse,
+    setTarget,
     advance,
     submit,
   };

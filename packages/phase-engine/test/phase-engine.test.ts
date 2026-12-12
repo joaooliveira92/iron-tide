@@ -1,7 +1,7 @@
 import type { CampaignSnapshot, NationState } from "@bluewave/campaign";
 import { CommandLedger, CommandLifecycle } from "@bluewave/commands";
 import { SafeInt, TURN_PHASES, type TurnPhase } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { EventLedger } from "@bluewave/events";
 import { RandomLedger } from "@bluewave/random";
@@ -118,6 +118,7 @@ describe("MonthPipeline", () => {
       "weather_generation",
       "monthly_revenue",
       "command_collection",
+      "fleet_movement",
       "ai_planning",
       "ai_procurement",
       "appropriation",
@@ -133,6 +134,7 @@ describe("MonthPipeline", () => {
       "presence_measurement",
       "foreign_station_deployment",
       "base_limits",
+      "unrest",
       "sacking",
       "closing_validation",
     ]);
@@ -141,6 +143,7 @@ describe("MonthPipeline", () => {
       "phase:weather_generation",
       "phase:monthly_revenue",
       "phase:command_collection",
+      "phase:fleet_movement",
       "phase:ai_planning",
       "phase:ai_procurement",
       "phase:appropriation",
@@ -157,6 +160,7 @@ describe("MonthPipeline", () => {
       "phase:presence_measurement",
       "phase:foreign_station_deployment",
       "phase:base_limits",
+      "phase:unrest",
       "phase:sacking",
       "phase:closing_validation",
     ]);
@@ -415,7 +419,7 @@ describe("Opening/closing validation via MonthExecutor", () => {
     const result = new MonthExecutor().execute(snapshot, [], "test-seed", collector);
 
     expect(result["success"]).toBe(true);
-    const _expectedHash = sha256Hex(canonicalSerialize(snapshot));
+    const _expectedHash = snapshotConcurrencyToken(snapshot);
     expect(result["success"]).toBe(true);
   });
 });

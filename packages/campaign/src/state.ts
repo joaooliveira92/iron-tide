@@ -1,18 +1,21 @@
 import type { Bp, Money, SafeInt } from "@bluewave/contracts";
 import type { CapabilityData, GovernmentType, NationTrait } from "@bluewave/content-schema";
-import type {
-  AppliedPrestigeRule,
-  CareerResult,
-  PrestigeBounds,
-  PrestigeReasonCode,
-  PrestigeValueSet,
-} from "./prestige.js";
+import type { CareerResult, PrestigeValueSet } from "./prestige.js";
+import type { PrestigeLastChange } from "./prestigeLastChange.js";
 import type { CompiledArmamentMount, CompiledTorpedo } from "@bluewave/armament";
 import type { CanonicalEnvelope } from "@bluewave/deterministic";
 import type { BattleAbsence } from "./battleAbsence.js";
+import type { FleetState } from "./fleetState.js";
+
+export type { FleetState };
 import type { BudgetModifier, NationEventHistory } from "./eventState.js";
 import type { FleetExerciseRecord } from "./fleetExercise.js";
+import type { FleetMoraleLastChange } from "./fleetMorale.js";
+import type { UnrestLastChange } from "./unrest.js";
 import type { TrainingSubjectEntry } from "./specialTraining.js";
+import type { SubmarinePolicy } from "./submarinePolicy.js";
+import type { TradeProtectionState } from "./tradeProtection.js";
+import type { ShipInternment } from "./raiderInterception.js";
 import type { WarOptionalRecords } from "./warRecords.js";
 import type { PermanentDivision } from "./division.js";
 import type { Officer } from "./officers.js";
@@ -47,6 +50,8 @@ export interface Ship {
   inBattleId?: string;
   availability?: ShipAvailability;
   availabilityProjectId?: string;
+  internment?: ShipInternment;
+  fuelShortage?: true;
 }
 
 export interface OverBaseFlag {
@@ -57,14 +62,6 @@ export function isShipOperational(
   ship: Pick<Ship, "isUnderConstruction" | "availability">,
 ): boolean {
   return !ship.isUnderConstruction && ship.availability !== "UNAVAILABLE";
-}
-
-export interface FleetState {
-  id: string;
-  nationId: string;
-  name: string;
-  ships: Ship[];
-  locationAreaId: string;
 }
 
 export interface TechnologyProgress {
@@ -103,12 +100,15 @@ export interface CompiledDesignVersion {
   crewComplement: SafeInt;
   contentVersion: string;
   compiledHash: string;
+  hullLengthMm?: SafeInt;
+  hullBeamMm?: SafeInt;
   capabilities?: readonly DesignCapability[];
   armament?: readonly CompiledArmamentMount[];
   torpedoArmament?: readonly CompiledTorpedoMount[];
   sourceDraft?: Readonly<Record<string, unknown>>;
   colonialServiceFitted?: true;
   crampedAccommodation?: true;
+  fuelType?: "OIL" | "MIXED";
   shortRange?: true;
   constructionCostUnits?: SafeInt;
   constructionPlan?: ConstructionPlanRecord;
@@ -226,6 +226,7 @@ export interface BattleManifest {
   rngVersion: string;
   contentVersion: string;
   manifestHash: string;
+  shortRangeStartUm?: number;
 }
 
 export interface WarState extends WarOptionalRecords {
@@ -365,6 +366,9 @@ export interface NationState {
   traits?: NationTrait[];
   eventHistory?: NationEventHistory;
   unrest?: number;
+  unrestLastChange?: UnrestLastChange;
+  fleetMorale?: number;
+  fleetMoraleLastChange?: FleetMoraleLastChange;
   budgetModifiers?: BudgetModifier[];
   treasury: SafeInt;
   income: SafeInt;
@@ -392,6 +396,8 @@ export interface NationState {
   carrierOperations?: Record<string, unknown>;
   specialTraining?: TrainingSubjectEntry[];
   fleetExercise?: FleetExerciseRecord;
+  tradeProtection?: TradeProtectionState;
+  submarinePolicy?: SubmarinePolicy;
   isPlayable: boolean;
   isAI: boolean;
 }
@@ -540,6 +546,7 @@ export interface PossessionData {
   id: string;
   nationId: string;
   areaId: string;
+  colonyValueBp?: SafeInt;
 }
 
 export interface TechnologyDefinitionData {
@@ -617,17 +624,6 @@ export interface CampaignWeatherState {
   formulaVersion: string;
   rngVersion: string;
   stateHash: string;
-}
-
-export interface PrestigeLastChange {
-  reasonCode: PrestigeReasonCode | (string & {});
-  before: SafeInt;
-  after: SafeInt;
-  delta: SafeInt;
-  month: string;
-  appliedRule?: AppliedPrestigeRule;
-  unclampedAfter?: SafeInt;
-  bounds?: PrestigeBounds;
 }
 
 export interface CampaignSnapshot {

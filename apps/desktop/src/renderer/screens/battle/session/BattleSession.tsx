@@ -57,11 +57,14 @@ export function BattleSessionProvider({
   });
   const zoomIn = useStableCallback(camera.zoomIn);
   const zoomOut = useStableCallback(camera.zoomOut);
+  const zoomToRectangle = useStableCallback(camera.zoomToRectangle);
   const fit = useStableCallback(camera.fit);
   const focus = useStableCallback(camera.focus);
+  const toggleFollow = useStableCallback(camera.toggleFollow);
   const selectDivision = useStableCallback(selection.selectDivision);
   const setOrder = useStableCallback(battle.setOrder);
   const releaseCourse = useStableCallback(battle.releaseCourse);
+  const setTarget = useStableCallback(battle.setTarget);
   const submit = useStableCallback(battle.submit);
 
   const entries = useMemo(() => (view === null ? [] : projectCombatLog(view)), [view]);
@@ -125,8 +128,8 @@ export function BattleSessionProvider({
   );
 
   const cameraState = useMemo<BattleSessionCamera>(
-    () => ({ camera: camera.camera, viewport: camera.viewport }),
-    [camera.camera, camera.viewport],
+    () => ({ camera: camera.camera, following: camera.following, viewport: camera.viewport }),
+    [camera.camera, camera.following, camera.viewport],
   );
 
   const { toggleRunning, setScale } = clock;
@@ -140,8 +143,10 @@ export function BattleSessionProvider({
       fightToEnd,
       zoomIn,
       zoomOut,
+      zoomToRectangle,
       fit,
       focus,
+      toggleFollow,
       changeCamera,
       setViewport,
       setOverlay,
@@ -151,6 +156,7 @@ export function BattleSessionProvider({
       previewCourse,
       setOrder,
       releaseCourse,
+      setTarget,
       submit,
     }),
     [
@@ -160,8 +166,10 @@ export function BattleSessionProvider({
       fightToEnd,
       zoomIn,
       zoomOut,
+      zoomToRectangle,
       fit,
       focus,
+      toggleFollow,
       changeCamera,
       setViewport,
       setOverlay,
@@ -171,6 +179,7 @@ export function BattleSessionProvider({
       previewCourse,
       setOrder,
       releaseCourse,
+      setTarget,
       submit,
     ],
   );

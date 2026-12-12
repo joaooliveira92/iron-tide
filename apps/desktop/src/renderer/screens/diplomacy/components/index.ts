@@ -9,6 +9,7 @@ export { OrdersBar } from "./OrdersBar.js";
 export { OverviewSummary } from "./OverviewSummary.js";
 export { PlotStage } from "./PlotStage.js";
 export { RailFooter } from "./RailFooter.js";
+export { SubmarinePolicyPanel } from "./SubmarinePolicyPanel.js";
 export { TensionGauge } from "./TensionGauge.js";
 export { WarFront } from "./WarFront.js";
 export { InfoHover } from "./InfoHover.js";

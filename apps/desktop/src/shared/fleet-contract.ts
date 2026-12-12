@@ -10,6 +10,9 @@ import type {
 } from "@bluewave/campaign-engine";
 import type { ExplanationTree } from "@bluewave/events";
 import type { CommandEnvelope } from "./bridge-contract.js";
+import type { MonthlyReportFuelShortage } from "./reports-contract.js";
+
+import type { FleetTradeProjection } from "@bluewave/campaign-engine";
 
 export type {
   FleetArea,
@@ -18,6 +21,9 @@ export type {
   FleetOverBaseShip,
   FleetPort,
   FleetShipView,
+  FleetTradeDuty,
+  FleetTradeProjection,
+  FleetTradeShipView,
   PlayerProjectionPresence,
   PlayerProjectionStation,
   PresenceWarningView,
@@ -38,6 +44,22 @@ export interface FleetScreenProjection {
   readonly presenceWarnings?: readonly PresenceWarningView[];
   readonly training?: FleetTrainingProjection;
   readonly exercise?: FleetExerciseProjection;
+  readonly trade?: FleetTradeProjection;
+  readonly fuelShortage?: MonthlyReportFuelShortage;
+}
+
+export type TradeDutyRequest = "TRADE_PROTECTION" | "RAIDER" | "NONE";
+
+export interface SubmitTradeDutyPayload extends CommandEnvelope {
+  readonly duty: TradeDutyRequest;
+  readonly shipIds: readonly string[];
+}
+
+export interface TradeDutyOutcome {
+  readonly commandId: string;
+  readonly duty: TradeDutyRequest;
+  readonly shipCount: number;
+  readonly appliedOnNextTurn: true;
 }
 
 export type TrainingSubjectId = "GUNNERY" | "NIGHT_FIGHTING" | "TORPEDO_TACTICS" | "DAMAGE_CONTROL";
@@ -70,7 +92,22 @@ export interface FleetTrainingProjection {
   readonly selections: readonly FleetTrainingSelectionView[];
 }
 
+export interface FleetExerciseTensionRow {
+  readonly otherNationId: string;
+  readonly before: number;
+  readonly after: number;
+}
+
+export interface FleetExerciseTensionPreview {
+  readonly minShips: number;
+  readonly increase: number;
+  readonly ceiling: number;
+  readonly rows: readonly FleetExerciseTensionRow[];
+  readonly explanation: ExplanationTree;
+}
+
 export interface FleetExerciseProjection {
+  readonly tensionPreview?: FleetExerciseTensionPreview;
   readonly maxPerCalendarYear: number;
   readonly maintenanceMultiple: number;
   readonly experienceGain: number;
@@ -109,6 +146,7 @@ export interface SubmitMovementCommandPayload extends CommandEnvelope {
   readonly divisionId: string;
   readonly fromAreaId: string;
   readonly toAreaId: string;
+  readonly shipIds?: readonly string[];
 }
 
 export interface ReplaceMovementCommandPayload extends SubmitMovementCommandPayload {

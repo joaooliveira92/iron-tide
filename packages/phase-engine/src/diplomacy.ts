@@ -28,6 +28,12 @@ import type {
 import { SafeInt } from "@bluewave/contracts";
 import type { DomainEventEnvelope } from "@bluewave/events";
 import { Result } from "effect";
+
+import { exerciseTensionRaisedEvent } from "./fleetExercise.js";
+import { applySubmarineIncidentsForMonth } from "./submarineIncidents.js";
+import { applySubmarineNeutralEntryForMonth } from "./submarineNeutralEntry.js";
+import { applySubmarineWarshipAttacksForMonth } from "./submarineWarshipAttacks.js";
+import { applyTradeProtectionForMonth } from "./tradeProtectionMonth.js";
 import { possessionTransferredEvent } from "./events.js";
 import { applyEventsForMonth } from "./eventDraw.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
@@ -37,7 +43,13 @@ function pairKey(a: string, b: string): string {
   return [a, b].sort().join("\u0000");
 }
 
-export function getPairRelation(snapshot: CampaignSnapshot, a: string, b: string) {
+export type DeclareWarState = Pick<CampaignSnapshot, "nations" | "politics" | "wars">;
+
+export function getPairRelation(
+  snapshot: Pick<CampaignSnapshot, "politics">,
+  a: string,
+  b: string,
+) {
   const key = pairKey(a, b);
   return (
     snapshot["politics"]["relations"].find((r) => pairKey(r["nationA"], r["nationB"]) === key) ??
@@ -45,8 +57,8 @@ export function getPairRelation(snapshot: CampaignSnapshot, a: string, b: string
   );
 }
 
-export function updateRelation(
-  snapshot: CampaignSnapshot,
+export function updateRelation<S extends Pick<CampaignSnapshot, "politics">>(
+  snapshot: S,
   a: string,
   b: string,
   patch: Partial<{
@@ -54,7 +66,7 @@ export function updateRelation(
     tension: number;
     nap: boolean;
   }>,
-): CampaignSnapshot {
+): S {
   const key = pairKey(a, b);
   const relations = snapshot["politics"]["relations"].map((r) =>
     pairKey(r["nationA"], r["nationB"]) === key
@@ -71,11 +83,11 @@ export function updateRelation(
   };
 }
 
-export function applyDeclareWar(
-  snapshot: CampaignSnapshot,
+export function applyDeclareWar<S extends DeclareWarState>(
+  snapshot: S,
   body: DeclareWarCommand,
   campaignMonth: string,
-): CampaignSnapshot {
+): S {
   const declarer = body["nationId"];
   const target = body["targetNationId"];
   const warId = `war_${declarer}_${target}_${campaignMonth}`;
@@ -378,13 +390,32 @@ function applyExerciseTensionForMonth(ctx: PhaseContext): void {
   )) {
     const record = nation["fleetExercise"];
     if (record === undefined || record.month !== ctx.campaignMonth) continue;
-    next = applyExerciseTension(next, nationId, record.shipIds.length, rules);
+    for (let index = 0; index < next.length; index += 1) {
+      const before = next[index]!;
+      const raised = applyExerciseTension([before], nationId, record.shipIds.length, rules)[0]!;
+      if (raised === before) continue;
+      next = next.map((relation, at) => (at === index ? raised : relation));
+      ctx.eventLedger.append(
+        exerciseTensionRaisedEvent(
+          nationId,
+          otherNationOf(before, nationId),
+          before.tension,
+          raised.tension,
+          ctx.nextSeq(),
+          ctx.campaignMonth,
+        ),
+      );
+    }
   }
   if (next === relations) return;
   ctx.snapshot.write("politics", {
     ...ctx.snapshot.read("politics"),
     relations: [...next],
   });
+}
+
+function otherNationOf(relation: DiplomaticRelation, nationId: string): string {
+  return relation.nationA === nationId ? relation.nationB : relation.nationA;
 }
 
 function navalBudgetOf(nations: ReadonlyMap<string, NationState>, nationId: string): number {
@@ -463,6 +494,10 @@ export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   if (next !== wars) ctx.snapshot.write("wars", next);
   applyExerciseTensionForMonth(ctx);
   applyTensionDriftForMonth(ctx);
+  applyTradeProtectionForMonth(ctx);
+  applySubmarineWarshipAttacksForMonth(ctx);
+  applySubmarineIncidentsForMonth(ctx);
+  applySubmarineNeutralEntryForMonth(ctx, applyDeclareWar);
   runPeaceProposals(ctx);
   applyEventsForMonth(ctx);
   return { status: "continue" };
@@ -472,7 +507,7 @@ export const diplomacyPhase: MonthPhase = {
   id: "resolve_diplomacy",
   name: "Diplomacy Resolution",
   permissions: {
-    reads: ["wars", "nations", "politics", "world", "rulesetVersion", "prestigeRules"],
+    reads: ["wars", "nations", "politics", "world", "rulesetVersion", "prestigeRules", "designs"],
     writes: ["wars", "politics", "nations"],
     rng: true,
   },

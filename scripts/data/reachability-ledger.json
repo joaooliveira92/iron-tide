@@ -15,7 +15,7 @@
     },
     {
       "id": "move-fleet",
-      "player_verb": "Order a fleet along a route, one hop a month",
+      "player_verb": "Order a fleet or chosen ships along a sea route",
       "status": "reachable",
       "engine_package": "phase-engine",
       "engine_modules": [],
@@ -29,7 +29,7 @@
       "renderer_screen": "screens/strategic-map/StrategicMapScreen.tsx",
       "evidence_test": "apps/desktop/src/renderer/screens/strategic-map/StrategicMapScreen.test.tsx",
       "decision": null,
-      "note": "The map and Fleet panel share useMovementOrders, so both build the same MoveFleet body."
+      "note": "The map and Fleet panel share useMovementOrders, so both build the same MoveFleet body. Evidence covers route months and the ship picker."
     },
     {
       "id": "assign-station",
@@ -413,7 +413,7 @@
       "renderer_screen": "shell/status-strip/cards/PrestigeCard.tsx",
       "evidence_test": "apps/desktop/src/renderer/shell/PrestigeCardEvent.test.tsx",
       "decision": null,
-      "note": "An answered event moves prestige; the status strip names the last change. Explanation tree and sacking end state: brief slice 3."
+      "note": "An answered event moves prestige; the status strip names the last change."
     },
     {
       "id": "presence-shortfall-prestige",
@@ -440,12 +440,94 @@
       "decision": null
     },
     {
+      "id": "fleet-morale",
+      "player_verb": "See fleet morale fall",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": ["applyFleetMorale"],
+      "main_commands": ["resolveTurn"],
+      "renderer_screen": "shell/status-strip/panels/NationPanel.tsx",
+      "evidence_test": "apps/desktop/src/renderer/shell/StatusStrip.test.tsx",
+      "decision": null
+    },
+    {
+      "id": "fuel-shortage",
+      "player_verb": "See a fuel shortage and the moves it cancelled",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": ["applyFuelShortageForMonth"],
+      "main_commands": ["inspectFleetScreen", "readMonthlyReports"],
+      "renderer_screen": "screens/fleet/station/FleetStationSection.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/fleet/station/FleetStationView.test.tsx",
+      "decision": null
+    },
+    {
+      "id": "trade-duty",
+      "player_verb": "Assign trade or raider duty",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": [
+        "applyTradeDutyCommand",
+        "applyTradeProtectionForMonth",
+        "applyRaiderInterceptionForMonth",
+        "applyRaiderBattleDispositions"
+      ],
+      "main_commands": ["submitTradeDuty"],
+      "renderer_screen": "screens/fleet/trade/FleetTradeSection.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/fleet/trade/FleetTradeView.test.tsx",
+      "decision": null
+    },
+    {
+      "id": "submarine-policy",
+      "player_verb": "Set submarine warfare policy",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": [
+        "applySubmarinePolicyCommand",
+        "applySubmarineIncidentsForMonth",
+        "applySubmarineWarshipAttacksForMonth",
+        "applySubmarineNeutralEntryForMonth"
+      ],
+      "main_commands": ["submitDiplomacyCommand"],
+      "renderer_screen": "screens/diplomacy/components/SubmarinePolicyPanel.tsx",
+      "evidence_test": "apps/desktop/src/main/commands/diplomacySubmarinePolicy.test.ts",
+      "decision": null
+    },
+    {
+      "id": "invasion-target",
+      "player_verb": "Select or cancel an invasion target within range",
+      "status": "dormant-by-decision",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": ["applyInvasionTargetCommand"],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": "#1003"
+    },
+    {
+      "id": "invasion-range",
+      "player_verb": "See how far an invasion can reach and what changes it",
+      "status": "dormant-by-decision",
+      "engine_package": "campaign-engine",
+      "engine_modules": [],
+      "engine_symbols": ["buildStrategicMapView"],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": "#1003"
+    },
+    {
       "id": "presence-revolt-pressure",
       "player_verb": "See unrest after uncovered stations",
       "status": "reachable",
       "engine_package": "phase-engine",
       "engine_modules": [],
-      "engine_symbols": ["applyShortfallUnrest"],
+      "engine_symbols": ["applyShortfallUnrest", "applyUnrestContributions"],
       "main_commands": ["resolveTurn"],
       "renderer_screen": "shell/status-strip/panels/NationPanel.tsx",
       "evidence_test": "apps/desktop/src/renderer/shell/StatusStripUnrest.test.tsx",
@@ -592,7 +674,7 @@
       "renderer_screen": "screens/battle/PlayerBattleScreen.tsx",
       "evidence_test": "apps/desktop/src/main/commands/battleOfferCommands.test.ts",
       "decision": null,
-      "note": "The player orders stance, speed and course per division; both wire shapes compile through the versioned division order model, and fire control and torpedo doctrine are automatic."
+      "note": "The player orders stance, speed, course and a target per division; both wire shapes compile through the versioned division order model. Targets steer gunnery; torpedoes stay automatic."
     },
     {
       "id": "combat-air-combat",
@@ -645,6 +727,19 @@
       "note": "Wired into auto-resolution and the minute engine and unit-tested; no production design carries a launcher yet."
     },
     {
+      "id": "combat-navigation",
+      "player_verb": "Machinery speed effects: fouling, breakdowns, vibration",
+      "status": "dormant-by-decision",
+      "engine_package": "combat",
+      "engine_modules": ["navigation"],
+      "engine_symbols": [],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": "RULES.md#dormant-by-decision",
+      "note": "Wired into the minute engine and unit-tested; production content has no navigation ruleset section, so no battle enables it (#937)."
+    },
+    {
       "id": "combat-formation",
       "player_verb": "Formation keeping",
       "status": "dormant-by-decision",
@@ -667,6 +762,45 @@
       "renderer_screen": null,
       "evidence_test": null,
       "decision": "RULES.md#dormant-by-decision"
+    },
+    {
+      "id": "combat-terrain",
+      "player_verb": "Coast, shoals and base exclusion zones in battle",
+      "status": "internal",
+      "engine_package": "combat",
+      "engine_modules": ["terrain", "collision"],
+      "engine_symbols": [],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": null,
+      "note": "Automatic (#982): the desktop loader places each area's terrain record in the battle frame for auto and player battles. Ship collision stays inactive until content authors hull data."
+    },
+    {
+      "id": "battle-terrain-placement",
+      "player_verb": "Area terrain handed to battle resolution by campaign area",
+      "status": "internal",
+      "engine_package": "phase-engine",
+      "engine_modules": ["battleTerrain"],
+      "engine_symbols": [],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": null,
+      "note": "Automatic (#982): the battle area id selects the placed terrain view; areas without a record pass none."
+    },
+    {
+      "id": "combat-division-ai",
+      "player_verb": "Division AI orders in battle",
+      "status": "dormant-by-decision",
+      "engine_package": "combat",
+      "engine_modules": ["division-ai"],
+      "engine_symbols": [],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": "RULES.md#dormant-by-decision",
+      "note": "Division AI (#943) stays dormant."
     },
     {
       "id": "combat-coastal-defense",

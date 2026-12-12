@@ -5,7 +5,7 @@
 // @bluewave/ship-design. Every component id is unique across this directory; the compiler
 // discovers nothing on its own: pack.json's `shipBuilding.shipComponents` lists every file.
 // 15in Dahlgren SMOOTHBORE in monitor turret (US Canonicus class). Bore and gun mass 43,000 lb from the 1866 US
-// Ordnance Instructions powder-proof table; shell 330 lb and charges 50/35/60 lb from the same table (VERIFIED).
+// Ordnance Instructions powder-proof table; charges 50/35/60 lb from the same table and the 352 lb filled and sabotted shell from its gauge table (VERIFIED).
 // Muzzle velocity and the very low rate of fire are ESTIMATE. This is a SMOOTH BORE: it must never be mapped onto a
 // rifled RML family (ADR-0117). Rate of fire is deliberately far below a rifle's.
 import {
@@ -43,10 +43,10 @@ export default defineShipComponentCatalogue([
     }),
     attributes: () => ({
       caliberUm: number(381000),
-      // 330 lb proof/service shell [OI66] VERIFIED
-      shellMassG: number(149700),
-      // 50 lb distant black-powder charge over a 330 lb shell [OI66] VERIFIED
-      chargeBp: number(1515),
+      // 352 lb filled and sabotted shell [OI66 gauge table para 89] VERIFIED
+      shellMassG: number(159700),
+      // 50 lb distant black-powder charge over a 352 lb round [OI66] VERIFIED
+      chargeBp: number(1420),
       roundVolumeMl: number(260000),
       rofBaseX100: number(12),
       beamArcDeg: number(120),
@@ -67,6 +67,64 @@ export default defineShipComponentCatalogue([
     upgradePath: [],
     tags: ["gun", "heavy", "smoothbore"],
     fcClass: "heavy",
+    maintenanceMonthlyBp: 20,
+  }),
+  // 6.4-inch (100-pdr) Parrott rifle: 1866 US Ordnance Instructions para 384 gives gun 9,700 lb (4,400 kg), 8 lb rifle
+  // powder charge, 80 lb shell (36.3 kg) and 70 lb solid shot (SINGLE-SOURCE primary). Its own family so the shared
+  // 64-pdr 71-cwt family (29 kg shell) and every starter placing it keep their numbers (issue #895). Mount, cost, crew,
+  // rate of fire and round volume are copied from the 64-pdr family (ESTIMATE).
+  defineShipComponent({
+    id: "gun_rml_64in_parrott",
+    displayName: "6.4-inch Parrott rifle (100-pdr)",
+    category: "SECONDARY_GUN",
+    introduction: { fromMonth: "1880-01", obsoleteMonth: null },
+    constants: {
+      gun_kg: 4400,
+      mount_per_barrel_kg: 3000,
+      mount_fixed_kg: 1500,
+      cost_per_kg_micro: 150000,
+      mount_cost_micro: 500000000,
+    },
+    parameters: { barrels: { min: 1, max: 8, step: 1 }, rounds: { min: 50, max: 300, step: 50 } },
+    formulas: (v) => ({
+      weightKg: v.gun_kg.plus(v.mount_per_barrel_kg).times(v.barrels).plus(v.mount_fixed_kg),
+      volumeLitre: number(3).times(v.gun_kg.plus(v.mount_per_barrel_kg)).times(v.barrels),
+      costMicro: v.gun_kg
+        .times(v.barrels)
+        .times(v.cost_per_kg_micro)
+        .plus(v.mount_cost_micro.times(v.barrels)),
+      crew: number(4).times(v.barrels),
+      powerKw: number(1).times(v.barrels),
+      deckFootprintMm2: number(470).times(v.gun_kg.plus(v.mount_per_barrel_kg)).times(v.barrels),
+      heightMm: number(2200),
+      zCgMm: number(6000),
+    }),
+    attributes: () => ({
+      caliberUm: number(162560),
+      shellMassG: number(36300),
+      chargeBp: number(1000),
+      roundVolumeMl: number(18150),
+      rofBaseX100: number(33),
+      beamArcDeg: number(140),
+      maxFeedPermille: number(350),
+    }),
+    fieldProvenance: {
+      volumeLitre: { status: "estimate", rationale: "copied from gun_rml_64pdr_71cwt" },
+      costMicro: { status: "estimate", rationale: "copied from gun_rml_64pdr_71cwt" },
+      deckFootprintMm2: { status: "estimate", rationale: "copied from gun_rml_64pdr_71cwt" },
+      "attributes.roundVolumeMl": {
+        status: "estimate",
+        rationale: "0.5 mL per gram of shell like the 64-pdr rows",
+      },
+      "attributes.rofBaseX100": {
+        status: "estimate",
+        rationale: "copied from gun_rml_64pdr_71cwt",
+      },
+    },
+    requires: [],
+    upgradePath: [],
+    tags: ["gun", "light"],
+    fcClass: "light",
     maintenanceMonthlyBp: 20,
   }),
   // --- E-1 1940-1949 (ADR-0284) ---------------------------------------------------------------------------------------------

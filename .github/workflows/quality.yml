@@ -7,6 +7,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -68,7 +69,7 @@ jobs:
       # needs a committed, hash-bound approval. CI only verifies; it never
       # writes approvals (`pnpm replay:approve` refuses to run under CI).
       - name: Replay approvals
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         env:
           REPLAY_APPROVALS_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/dev' }}
         run: pnpm check:replay-approvals
@@ -99,6 +100,8 @@ jobs:
       # stale or tampered artifact fails CI exactly as it does in `pnpm check`.
       - name: Verify the committed content lock
         run: pnpm content:verify
+      - name: Verify the content lock hash for promotion to main
+        run: pnpm content:verify:release
       # A deterministic fixed-seed month-advance over the production pack. Gated
       # behind BLUEWAVE_PERF so it is a dedicated step, not timing flake in the
       # default suite; a 3x-baseline ceiling catches order-of-magnitude

@@ -12,6 +12,7 @@
     { "path": "../random" },
     { "path": "../deterministic" },
     { "path": "../diagnostics" },
+    { "path": "../events" },
     { "path": "../content-schema" }
   ]
 }

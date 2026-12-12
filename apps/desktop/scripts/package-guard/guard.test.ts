@@ -30,7 +30,6 @@ function budgeted(policy: PackagePolicy, archive: number, outside: number): Pack
     modes: {
       default: { ...policy.modes.default, budget: budget("default") },
       spike: { ...policy.modes.spike, budget: budget("spike") },
-      adapter: { ...policy.modes.adapter, budget: budget("adapter") },
     },
   };
 }
@@ -73,7 +72,7 @@ const BASE_ARCHIVE = (): Map<string, Uint8Array> =>
     ["out/renderer/index.html", text("<html></html>")],
     ["out/renderer/assets/index-abc.js", randomBytes(300_000)],
     ["out/renderer/assets/coastline-data-abc.js", randomBytes(200_000)],
-    ["node_modules/maplibre-gl/dist/maplibre-gl.js", randomBytes(2_500_000)],
+    ["node_modules/effect/dist/index.js", randomBytes(2_500_000)],
   ]);
 
 function withProductionAssets(archive: Map<string, Uint8Array>): Map<string, Uint8Array> {
@@ -250,6 +249,38 @@ describe("contamination of the default package", () => {
     expect(rules({ archive }, "default")).toContain("spike-runtime-asset@out/renderer/tiny.bwtp");
   });
 
+  it("rejects source maps shipped inside dependencies", () => {
+    const archive = DEFAULT_ARCHIVE();
+    archive.set("node_modules/maplibre-gl/dist/maplibre-gl.mjs.map", text('{"version":3}'));
+    expect(rules({ archive }, "default")).toContain(
+      "source-map@node_modules/maplibre-gl/dist/maplibre-gl.mjs.map",
+    );
+  });
+
+  it("rejects renderer-bundled libraries shipped as runtime dependencies", () => {
+    const archive = DEFAULT_ARCHIVE();
+    archive.set("node_modules/react-dom/index.js", text("module.exports = {};"));
+    archive.set("node_modules/maplibre-gl/dist/maplibre-gl.js", text("module.exports = {};"));
+    archive.set("node_modules/clsx/dist/clsx.js", text("module.exports = {};"));
+    archive.set("node_modules/cmdk/dist/index.js", text("module.exports = {};"));
+    archive.set("node_modules/tailwind-merge/dist/index.js", text("module.exports = {};"));
+    archive.set(
+      "node_modules/class-variance-authority/dist/index.js",
+      text("module.exports = {};"),
+    );
+    const found = rules({ archive }, "default");
+    expect(found).toContain("renderer-bundled-library@node_modules/react-dom/index.js");
+    expect(found).toContain(
+      "renderer-bundled-library@node_modules/maplibre-gl/dist/maplibre-gl.js",
+    );
+    expect(found).toContain("renderer-bundled-library@node_modules/clsx/dist/clsx.js");
+    expect(found).toContain("renderer-bundled-library@node_modules/cmdk/dist/index.js");
+    expect(found).toContain("renderer-bundled-library@node_modules/tailwind-merge/dist/index.js");
+    expect(found).toContain(
+      "renderer-bundled-library@node_modules/class-variance-authority/dist/index.js",
+    );
+  });
+
   it("rejects byte-identical duplicates of a map asset", () => {
     const archive = spikeArchive();
     const pack = archive.get("out/renderer/map-spike/land-tiles/land.bwtp") as Uint8Array;
@@ -312,6 +343,26 @@ describe("spike package policy", () => {
     expect(rules({ archive }, "spike")).toContain(
       "spike-pack-integrity@out/renderer/map-spike/land-tiles/land.bwtp",
     );
+  });
+
+  it("passes a spike package carrying the production-size pack and corrupt fixture", () => {
+    const archive = spikeArchive();
+    const pack = randomBytes(14_820_604);
+    archive.set("out/renderer/map-spike/land-tiles/land.bwtp", pack);
+    archive.set(
+      "out/renderer/map-spike/land-tiles/manifest.json",
+      text(
+        JSON.stringify({ integrity: { packSha256: sha(pack) }, sizes: { packBytes: pack.length } }),
+      ),
+    );
+    archive.set("out/renderer/map-spike/land-tiles-corrupt/land.bwtp", randomBytes(1_145_769));
+    archive.set("out/renderer/map-spike/land-tiles-corrupt/manifest.json", text("{}"));
+    const generous = budgeted(realPolicy, 210_000_000, 2_000_000);
+    expect(run({ archive }, "spike", generous).violations).toEqual([]);
+  });
+
+  it("defines exactly the modes a build or harness invokes", () => {
+    expect(Object.keys(realPolicy.modes).sort()).toEqual(["default", "spike"]);
   });
 
   it("rejects an allowed asset that outgrows its cap", () => {
@@ -385,6 +436,18 @@ describe("size policy", () => {
       realPolicy.modes.default.budget.archiveBytesMax;
     const allowedCaps = realPolicy.modes.spike.allow.reduce((sum, rule) => sum + rule.maxBytes, 0);
     expect(growth).toBeLessThanOrEqual(allowedCaps);
+  });
+
+  it("keeps each mode's archive budget within a fixed headroom of its measured size", () => {
+    const measured: Record<PackageMode, number> = {
+      default: 105_999_736,
+      spike: 107_077_675,
+    };
+    for (const mode of Object.keys(measured) as PackageMode[]) {
+      const headroom = realPolicy.modes[mode].budget.archiveBytesMax - measured[mode];
+      expect(headroom, mode).toBeGreaterThanOrEqual(0);
+      expect(headroom, mode).toBeLessThanOrEqual(7_000_000);
+    }
   });
 });
 

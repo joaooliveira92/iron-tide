@@ -2,7 +2,7 @@ import type { CampaignSnapshot } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
-import { MonthExecutor, ReplayVerifier, unifiedSnapshotHash } from "../src/index.js";
+import { MonthExecutor, ReplayVerifier, dynamicStateHash } from "../src/index.js";
 import { makeBattleSnapshot } from "./battle-fixtures.js";
 
 function replay(snapshot: CampaignSnapshot, expectedHash: string) {
@@ -25,7 +25,7 @@ function base(): { snapshot: CampaignSnapshot; expected: string } {
     "unified-replay-seed",
     new DiagnosticCollector(),
   );
-  return { snapshot, expected: unifiedSnapshotHash(result.finalSnapshot) };
+  return { snapshot, expected: dynamicStateHash(result.finalSnapshot) };
 }
 
 describe("replay verifier uses the unified snapshot hash", () => {

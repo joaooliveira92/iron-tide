@@ -1,3 +1,5 @@
+import { SafeInt } from "@bluewave/contracts";
+import { explainFuelShortage } from "@bluewave/campaign-engine";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CommandOutcome } from "../../../lib/command-screen-workflow.js";
@@ -136,6 +138,61 @@ describe("FleetStationView (S-5 09)", () => {
     expect(rep.getByText("Out of action")).toBeTruthy();
     const dread = within(screen.getByTestId("fleet-station-row-dread"));
     expect(dread.queryByText("Out of action")).toBeNull();
+  });
+
+  it("badges a fuel-short ship and explains the shortage with its cancelled moves", () => {
+    const short = ships.map((s) =>
+      s.shipId === "dread" ? { ...s, conditions: ["FuelShortage" as const] } : s,
+    );
+    const fuelShortage = {
+      month: "1880-03",
+      warMonths: 12,
+      blockaded: true,
+      nationBp: 1200,
+      affectedShips: [{ shipId: "dread", name: "HMS Dreadnought" }],
+      cancelledMoveFleetIds: ["f"],
+      explanation: explainFuelShortage({
+        rules: {
+          oilAccessNationIds: [],
+          baseBp: 100,
+          perWarMonthBp: 25,
+          maxNationBp: 4000,
+          blockadeMultiplierBp: 30_000,
+          referenceDisplacementKg: 20_000_000,
+          mixedShareBp: 5000,
+        },
+        warMonths: 12,
+        blockaded: true,
+        designs: [
+          { shipId: "dread", fuelType: "OIL", normalizedDisplacementKg: SafeInt(10_000_000) },
+        ],
+      }),
+    };
+    render(
+      <FleetStationView
+        {...make({
+          divisions: [{ divisionId: "f", fleetName: "Home", areaId: "home", ships: short }],
+          fuelShortage,
+        })}
+      />,
+    );
+    expect(
+      within(screen.getByTestId("fleet-station-row-dread")).getByText("Fuel shortage"),
+    ).toBeTruthy();
+    const notice = screen.getByTestId("fleet-fuel-shortage");
+    expect(notice.textContent).toContain("after 12 months at war (nation rate 12%)");
+    expect(notice.textContent).toContain("The blockade raised the base rate");
+    expect(screen.getByTestId("fleet-fuel-cancelled").textContent).toBe(
+      "Move cancelled for Home: its ships ran short of fuel and stayed in port.",
+    );
+    expect(screen.getByTestId("fleet-fuel-explanation").textContent).toContain(
+      "Blockade multiplier 30000 bp of 10000",
+    );
+  });
+
+  it("shows no fuel notice when nothing is short", () => {
+    render(<FleetStationView {...make()} />);
+    expect(screen.queryByTestId("fleet-fuel-shortage")).toBeNull();
   });
 
   it("selects ships by keyboard-operable checkboxes and sends assign or clear for the selection", async () => {

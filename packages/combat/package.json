@@ -32,6 +32,10 @@
       "types": "./src/coastal-defense/index.ts",
       "default": "./dist/coastal-defense/index.js"
     },
+    "./collision": {
+      "types": "./src/collision/index.ts",
+      "default": "./dist/collision/index.js"
+    },
     "./contact": {
       "types": "./src/contact/index.ts",
       "default": "./dist/contact/index.js"
@@ -43,6 +47,10 @@
     "./damage": {
       "types": "./src/damage/index.ts",
       "default": "./dist/damage/index.js"
+    },
+    "./division-ai": {
+      "types": "./src/division-ai/index.ts",
+      "default": "./dist/division-ai/index.js"
     },
     "./formation": {
       "types": "./src/formation/index.ts",
@@ -63,6 +71,10 @@
     "./missiles": {
       "types": "./src/missiles/index.ts",
       "default": "./dist/missiles/index.js"
+    },
+    "./navigation": {
+      "types": "./src/navigation/index.ts",
+      "default": "./dist/navigation/index.js"
     },
     "./movement": {
       "types": "./src/movement/index.ts",
@@ -91,6 +103,10 @@
     "./tactical": {
       "types": "./src/tactical/index.ts",
       "default": "./dist/tactical/index.js"
+    },
+    "./terrain": {
+      "types": "./src/terrain/index.ts",
+      "default": "./dist/terrain/index.js"
     },
     "./torpedoes": {
       "types": "./src/torpedoes/index.ts",

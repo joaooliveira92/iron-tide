@@ -3,6 +3,7 @@ import { RandomEngine } from "@bluewave/random";
 import { BATTLE_SEED_FORMULA_VERSION, deriveBattleSeed } from "../generation/seed.js";
 import { buildBattleWeather } from "../weather/neighbour.js";
 import { AUTO_RESOLUTION_MAX_MINUTES } from "./constants.js";
+import { battleCollisionOf, withCollision } from "./collisionWiring.js";
 import { projectBattle, type ProjectBattleOutput } from "./project.js";
 import type { CreatePlayerBattleInput, PlayerBattleSession } from "./playerSessionTypes.js";
 import {
@@ -16,21 +17,14 @@ export { PLAYER_BATTLE_STANCES } from "./playerSessionTypes.js";
 export type {
   CreatePlayerBattleInput,
   PlayerBattleDivisionOrder,
-  PlayerBattleDivisionView,
   PlayerBattleEvent,
   PlayerBattleOrders,
   PlayerBattleResult,
   PlayerBattleSession,
-  PlayerBattleShipView,
   PlayerBattleStance,
-  PlayerBattleView,
 } from "./playerSessionTypes.js";
 export { advancePlayerBattleMinute, runPlayerBattleToEnd } from "./playerSessionAdvance.js";
-export {
-  playerBattleResult,
-  playerBattleSessionHash,
-  playerBattleView,
-} from "./playerSessionSnapshot.js";
+export { playerBattleResult, playerBattleSessionHash } from "./playerSessionSnapshot.js";
 
 interface ProjectedBattle {
   readonly projection: ProjectBattleOutput;
@@ -131,5 +125,7 @@ export function createPlayerBattleSession(input: CreatePlayerBattleInput): Playe
     baseOrders: projection.orders,
     log: [],
     result: null,
+    ...(input.waypointRules === undefined ? {} : { waypointRules: input.waypointRules }),
+    ...withCollision(battleCollisionOf(input, projection.designs)),
   };
 }

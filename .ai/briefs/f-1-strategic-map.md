@@ -195,7 +195,9 @@ information absent from the filtered projection. A change of option in 0037 chan
   alone. Blockade has no movement effect in F-1.
 - Invasion range before W-5: not drawn, no placeholder radius and no number. The legend says "Invasion range is not
   modelled yet". F-1 and W-5 boundary: F-1 owns the layer slot, the legend row and the projection extension point; W-5
-  owns the range value, the query and the geometry, and adds them without changing the screen contract.
+  owns the range value, the query and the geometry, and adds them without changing the screen contract. W-5 slice 1
+  (#1002) added the query and the optional `invasion` projection; the legend now says "Invasion range is measured but
+  not drawn on the map yet".
 - Suez and Panama gating: not drawn and not enforced (0039). Passage glyphs come out with the fixture.
 
 ## Fixture removal

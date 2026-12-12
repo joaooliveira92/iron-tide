@@ -21,6 +21,8 @@ const nonNegativeSafeInt = safeInt.check(Schema.isGreaterThanOrEqualTo(0));
 
 const positiveSafeInt = safeInt.check(Schema.isGreaterThanOrEqualTo(1));
 
+const basisPoints = nonNegativeSafeInt.check(Schema.isLessThanOrEqualTo(10_000));
+
 const DATETIME_OFFSET_RE =
   /^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$/;
 
@@ -212,6 +214,7 @@ export const PrestigeChangedSchema = Schema.Struct({
       "BATTLE_WON",
       "DECLINED_BATTLE",
       "PRESENCE_SHORTFALL",
+      "TRADE_SHORTFALL",
     ]),
     Schema.NonEmptyString.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
   ]),
@@ -222,15 +225,144 @@ export const PrestigeChangedSchema = Schema.Struct({
   rulesetVersion: nonEmptyString,
 });
 
+export const UnrestChangedSchema = Schema.Struct({
+  kind: Schema.Literal("UnrestChanged"),
+  nationId: nonEmptyString,
+  reasonCode: Schema.NonEmptyString.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
+  before: nonNegativeSafeInt,
+  after: nonNegativeSafeInt,
+  delta: safeInt,
+  rulesetVersion: nonEmptyString,
+});
+
+export const UnrestConsequenceSchema = Schema.Struct({
+  kind: Schema.Literal("UnrestConsequence"),
+  nationId: nonEmptyString,
+  consequence: Schema.Literals(["STRIKE", "REVOLUTION"]),
+  unrest: nonNegativeSafeInt,
+  rateBeforeBp: nonNegativeSafeInt,
+  rateAfterBp: nonNegativeSafeInt,
+  careerEnded: Schema.Boolean,
+  governmentBefore: Schema.optional(nonEmptyString),
+  governmentAfter: Schema.optional(nonEmptyString),
+  rulesetVersion: nonEmptyString,
+});
+
 export const DivisionExperienceChangedSchema = Schema.Struct({
   kind: Schema.Literal("DivisionExperienceChanged"),
   nationId: nonEmptyString,
   divisionId: nonEmptyString,
   sourceId: nonEmptyString,
-  reasonCode: Schema.Literals(["BATTLE_PARTICIPATION"]),
+  reasonCode: Schema.Literals(["BATTLE_PARTICIPATION", "SERVICE_TIME"]),
   before: nonNegativeSafeInt,
   after: nonNegativeSafeInt,
   delta: nonNegativeSafeInt,
+});
+
+export const FleetExerciseScheduledSchema = Schema.Struct({
+  kind: Schema.Literal("FleetExerciseScheduled"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  shipIds: Schema.Array(nonEmptyString).check(Schema.isMinLength(1)),
+});
+
+export const FleetExerciseCompletedSchema = Schema.Struct({
+  kind: Schema.Literal("FleetExerciseCompleted"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  shipIds: Schema.Array(nonEmptyString).check(Schema.isMinLength(1)),
+  experienceGained: nonNegativeSafeInt,
+});
+
+export const ExerciseTensionRaisedSchema = Schema.Struct({
+  kind: Schema.Literal("ExerciseTensionRaised"),
+  nationId: nonEmptyString,
+  otherNationId: nonEmptyString,
+  before: nonNegativeSafeInt,
+  after: nonNegativeSafeInt,
+  delta: positiveSafeInt,
+});
+
+export const TradeProtectionAssessedSchema = Schema.Struct({
+  kind: Schema.Literal("TradeProtectionAssessed"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  quota: nonNegativeSafeInt,
+  assigned: nonNegativeSafeInt,
+  shortfall: nonNegativeSafeInt,
+  shortfallBp: basisPoints,
+});
+
+export const MerchantLossSufferedSchema = Schema.Struct({
+  kind: Schema.Literal("MerchantLossSuffered"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  raiderHits: nonNegativeSafeInt,
+  pressureHit: Schema.Boolean,
+  submarineHits: nonNegativeSafeInt,
+  lossBp: positiveSafeInt,
+  poolBefore: basisPoints,
+  poolAfter: basisPoints,
+});
+
+export const FuelShortageSufferedSchema = Schema.Struct({
+  kind: Schema.Literal("FuelShortageSuffered"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  warMonths: nonNegativeSafeInt,
+  blockaded: Schema.Boolean,
+  nationBp: basisPoints,
+  affectedShipIds: Schema.Array(nonEmptyString),
+  cancelledMoveFleetIds: Schema.Array(nonEmptyString),
+});
+
+export const RaiderEngagedSchema = Schema.Struct({
+  kind: Schema.Literal("RaiderEngaged"),
+  nationId: nonEmptyString,
+  shipId: nonEmptyString,
+  victimNationId: nonEmptyString,
+  month: discoveryMonth,
+  encounter: Schema.Literals(["INTERCEPTION", "BREAKOUT"]),
+  chanceBp: basisPoints,
+  outcome: Schema.Literals(["SURVIVED", "SUNK", "SCUTTLED", "INTERNED"]),
+  damageBp: basisPoints,
+});
+
+export const SubmarineWarshipAttackedSchema = Schema.Struct({
+  kind: Schema.Literal("SubmarineWarshipAttacked"),
+  nationId: nonEmptyString,
+  boatId: nonEmptyString,
+  victimNationId: nonEmptyString,
+  victimShipId: nonEmptyString,
+  month: discoveryMonth,
+  chanceBp: basisPoints,
+  outcome: Schema.Literals(["DAMAGED", "SUNK"]),
+  damageBp: basisPoints,
+});
+
+export const RaiderInternedSchema = Schema.Struct({
+  kind: Schema.Literal("RaiderInterned"),
+  nationId: nonEmptyString,
+  shipId: nonEmptyString,
+  month: discoveryMonth,
+  cause: Schema.Literals(["FUEL_EXHAUSTION", "BREAKDOWN", "DAMAGE"]),
+});
+
+export const RaiderReleasedSchema = Schema.Struct({
+  kind: Schema.Literal("RaiderReleased"),
+  nationId: nonEmptyString,
+  shipId: nonEmptyString,
+  month: discoveryMonth,
+});
+
+export const NeutralWarEnteredSchema = Schema.Struct({
+  kind: Schema.Literal("NeutralWarEntered"),
+  nationId: nonEmptyString,
+  targetNationId: nonEmptyString,
+  warId: nonEmptyString,
+  month: discoveryMonth,
+  cause: Schema.Literal("UNRESTRICTED_SUBMARINE_INCIDENTS"),
+  tension: positiveSafeInt,
 });
 
 export const PrestigeLossRequestedSchema = Schema.Struct({
@@ -319,7 +451,20 @@ export const DomainEventBodySchema = Schema.Union([
   DeclineThresholdReachedSchema,
   EnemyDeclinedBattleSchema,
   PrestigeChangedSchema,
+  UnrestChangedSchema,
+  UnrestConsequenceSchema,
   DivisionExperienceChangedSchema,
+  FleetExerciseScheduledSchema,
+  FleetExerciseCompletedSchema,
+  ExerciseTensionRaisedSchema,
+  TradeProtectionAssessedSchema,
+  MerchantLossSufferedSchema,
+  FuelShortageSufferedSchema,
+  RaiderEngagedSchema,
+  RaiderInternedSchema,
+  RaiderReleasedSchema,
+  NeutralWarEnteredSchema,
+  SubmarineWarshipAttackedSchema,
 ]);
 
 const eventKindList = [
@@ -349,7 +494,20 @@ const eventKindList = [
   "DeclineThresholdReached",
   "EnemyDeclinedBattle",
   "PrestigeChanged",
+  "UnrestChanged",
+  "UnrestConsequence",
   "DivisionExperienceChanged",
+  "FleetExerciseScheduled",
+  "FleetExerciseCompleted",
+  "ExerciseTensionRaised",
+  "TradeProtectionAssessed",
+  "MerchantLossSuffered",
+  "FuelShortageSuffered",
+  "RaiderEngaged",
+  "RaiderInterned",
+  "RaiderReleased",
+  "NeutralWarEntered",
+  "SubmarineWarshipAttacked",
 ] as const;
 
 export const DomainEventEnvelopeSchema = Schema.Struct({
@@ -387,12 +545,25 @@ export type ShipStationAssignmentChanged = Schema.Schema.Type<
   typeof ShipStationAssignmentChangedSchema
 >;
 export type PresenceShortfall = Schema.Schema.Type<typeof PresenceShortfallSchema>;
+export type UnrestChanged = Schema.Schema.Type<typeof UnrestChangedSchema>;
+export type UnrestConsequence = Schema.Schema.Type<typeof UnrestConsequenceSchema>;
 export type BattleOfferAnswered = Schema.Schema.Type<typeof BattleOfferAnsweredSchema>;
 export type BattleDeclined = Schema.Schema.Type<typeof BattleDeclinedSchema>;
 export type DeclineThresholdReached = Schema.Schema.Type<typeof DeclineThresholdReachedSchema>;
 export type EnemyDeclinedBattle = Schema.Schema.Type<typeof EnemyDeclinedBattleSchema>;
 export type PrestigeChanged = Schema.Schema.Type<typeof PrestigeChangedSchema>;
 export type DivisionExperienceChanged = Schema.Schema.Type<typeof DivisionExperienceChangedSchema>;
+export type FleetExerciseScheduled = Schema.Schema.Type<typeof FleetExerciseScheduledSchema>;
+export type FleetExerciseCompleted = Schema.Schema.Type<typeof FleetExerciseCompletedSchema>;
+export type ExerciseTensionRaised = Schema.Schema.Type<typeof ExerciseTensionRaisedSchema>;
+export type TradeProtectionAssessed = Schema.Schema.Type<typeof TradeProtectionAssessedSchema>;
+export type MerchantLossSuffered = Schema.Schema.Type<typeof MerchantLossSufferedSchema>;
+export type FuelShortageSuffered = Schema.Schema.Type<typeof FuelShortageSufferedSchema>;
+export type RaiderEngaged = Schema.Schema.Type<typeof RaiderEngagedSchema>;
+export type RaiderInterned = Schema.Schema.Type<typeof RaiderInternedSchema>;
+export type RaiderReleased = Schema.Schema.Type<typeof RaiderReleasedSchema>;
+export type NeutralWarEntered = Schema.Schema.Type<typeof NeutralWarEnteredSchema>;
+export type SubmarineWarshipAttacked = Schema.Schema.Type<typeof SubmarineWarshipAttackedSchema>;
 export type PrestigeLossRequested = Schema.Schema.Type<typeof PrestigeLossRequestedSchema>;
 export type RevoltPressureRequested = Schema.Schema.Type<typeof RevoltPressureRequestedSchema>;
 export type ShipDetachedToFleet = Schema.Schema.Type<typeof ShipDetachedToFleetSchema>;

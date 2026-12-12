@@ -62,6 +62,8 @@ export interface FixtureShipOpts {
   stationAreaId?: Ship["stationAreaId"];
   colonialServiceFitted?: Ship["colonialServiceFitted"];
   overBase?: Ship["overBase"];
+  internment?: Ship["internment"];
+  fuelShortage?: Ship["fuelShortage"];
 }
 
 export function makeShip(
@@ -93,6 +95,8 @@ export function makeShip(
     stationAreaId: opts.stationAreaId,
     colonialServiceFitted: opts.colonialServiceFitted,
     overBase: opts.overBase,
+    internment: opts.internment,
+    fuelShortage: opts.fuelShortage,
     inBattleId: opts.inBattleId,
     availability: opts.availability,
     availabilityProjectId: opts.availabilityProjectId,

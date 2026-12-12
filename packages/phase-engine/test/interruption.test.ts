@@ -12,6 +12,7 @@ import {
 } from "@bluewave/messages";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  dynamicStateHash,
   unifiedSnapshotHash,
   MonthExecutor,
   monthPipeline,
@@ -251,7 +252,7 @@ describe("month interruption seam", () => {
       snapshot,
       [],
       resumed.commandLedger,
-      unifiedSnapshotHash(resumed.finalSnapshot),
+      dynamicStateHash(resumed.finalSnapshot),
       "seam-seed",
       new DiagnosticCollector(),
       { interruptions: channel },

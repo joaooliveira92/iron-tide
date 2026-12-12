@@ -1,6 +1,9 @@
 import type { TacticalBattleState } from "../tactical/state.js";
 import type { TacticalShipUnit } from "../tactical/unit.js";
 import type { DamageContext } from "../damage/minuteDamage.js";
+import { minefieldsOfSide, type KnownMinefieldsBySide } from "../collision/knownMinefields.js";
+import { steerClearOfHazards } from "../collision/steering.js";
+import type { TerrainView } from "../terrain/index.js";
 import {
   engagementHeading,
   headingToward,
@@ -14,8 +17,10 @@ export function pursuitOrders(input: {
   damage: DamageContext;
   units: readonly TacticalShipUnit[];
   baseOrders: Readonly<Record<string, { orderedHeading: number; orderedSpeedBp: number }>>;
+  terrain?: TerrainView;
+  minefieldsBySide?: KnownMinefieldsBySide;
 }): Record<string, { orderedHeading: number; orderedSpeedBp: number }> {
-  const { battleId, battleState, damage, units, baseOrders } = input;
+  const { battleId, battleState, damage, units, baseOrders, terrain, minefieldsBySide } = input;
   const movement = battleState.movementStates ?? {};
   const contactPos = new Map(
     (battleState.contacts ?? []).map((c) => [c.contactId, c.position] as const),
@@ -47,15 +52,26 @@ export function pursuitOrders(input: {
       }
     }
     const isController = rangeController !== null && u.sideId === rangeController;
+    const wanted = !best
+      ? own.heading
+      : isController
+        ? engagementHeading({
+            rangeUm: rangeBetweenUm(own.position, best.pos),
+            bearingToEnemy: headingToward(best.dx, best.dy),
+          })
+        : headingToward(best.dx, best.dy);
+    const known = minefieldsOfSide(minefieldsBySide, u.sideId);
     out[u.assetId] = {
-      orderedHeading: !best
-        ? own.heading
-        : isController
-          ? engagementHeading({
-              rangeUm: rangeBetweenUm(own.position, best.pos),
-              bearingToEnemy: headingToward(best.dx, best.dy),
+      orderedHeading:
+        terrain || known.minefields
+          ? steerClearOfHazards({
+              ...(terrain ? { terrain } : {}),
+              ...known,
+              position: own.position,
+              heading: wanted,
+              speedBp: base.orderedSpeedBp,
             })
-          : headingToward(best.dx, best.dy),
+          : wanted,
       orderedSpeedBp: base.orderedSpeedBp,
     };
   }

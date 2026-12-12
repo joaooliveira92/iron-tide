@@ -1,5 +1,7 @@
 import { DOCK_EXPANSION_MESSAGES } from "./dock-expansion-messages.js";
-import { PRESTIGE_REASON_MESSAGES } from "./prestige-reason-messages.js";
+import { STATUS_STRIP_MESSAGES } from "./strip-messages.js";
+import { TACTICAL_TOOLBAR_MESSAGES } from "./tactical-toolbar-messages.js";
+import { TREASURY_REPORT_MESSAGES } from "./treasury-report-messages.js";
 
 export const EN_US_MESSAGES = {
   "settings.title": "Options",
@@ -156,7 +158,7 @@ export const EN_US_MESSAGES = {
 
   "map.title": "Strategic map",
   "map.description":
-    "Read the world from compiled campaign state. Drag one of your fleets onto a legal area, or pick a destination in the orders panel, to sail one hop at month end.",
+    "Read the world from compiled campaign state. Drag one of your fleets onto a legal area, or pick a destination in the orders panel, to sail along the sea route, one hop a month.",
   "map.retry": "Retry",
   "map.orders.title": "Fleet orders",
   "map.orders.hint":
@@ -177,7 +179,7 @@ export const EN_US_MESSAGES = {
   "map.blockade.none": "No blockade involves you.",
   "map.blockade.row": "{blockader} blockades {blockaded} in {area}",
   "map.legend.notModelled":
-    "Foreign fleet positions are not known: intelligence is not modelled yet. Invasion range is not modelled yet.",
+    "Foreign fleet positions are not known: intelligence is not modelled yet. Invasion range is measured but not drawn on the map yet.",
   "map.orders.from": "In {area}",
   "map.orders.sailTo": "Sail to",
   "map.orders.ships": "{count} ships",
@@ -260,7 +262,7 @@ export const EN_US_MESSAGES = {
     "Your standing as Grand Admiral. Defeats, unpaid funds and stations left short of ships lower it, victories raise it; at {threshold} or below you risk dismissal.",
   "shell.prestige.lastChange": "Last change: {delta} ({reason}, {month}).",
   "shell.prestige.riskNote": "At or below {threshold} there is a monthly chance of being sacked.",
-  ...PRESTIGE_REASON_MESSAGES,
+  ...STATUS_STRIP_MESSAGES,
   "shell.career.label": "Career result",
   "shell.career.note":
     "Final score {score} (the prestige you held), ended {month} {year}: {reason}.",
@@ -380,7 +382,6 @@ export const EN_US_MESSAGES = {
   "battle.explanation.none": "No modifiers apply.",
   "battle.ship_motion.summary": "Speed {value}",
   "battle.ship_motion.orderedSpeed": "Ordered speed",
-  "tactical.map.label": "Tactical map. Arrow keys pan, plus and minus zoom.",
   "tactical.side.own": "own ship",
   "tactical.side.hostile": "hostile contact",
   "tactical.status.operational": "operational",
@@ -392,19 +393,7 @@ export const EN_US_MESSAGES = {
   "tactical.log.damage_impact": "{actor} hit {target}.",
   "tactical.log.smoke_fire": "Fire burning on {actor}.",
   "tactical.log.battle_end": "Battle ended: {reason}.",
-  "tactical.toolbar.label": "Tactical controls",
-  "tactical.toolbar.pause": "Pause",
-  "tactical.toolbar.resume": "Resume",
-  "tactical.toolbar.step": "Step one minute",
-  "tactical.toolbar.fight_to_end": "Fight to end",
-  "tactical.toolbar.speed_group": "Simulation speed",
-  "tactical.toolbar.speed_option": "{scale}×",
-  "tactical.toolbar.zoom_in": "Zoom in",
-  "tactical.toolbar.zoom_out": "Zoom out",
-  "tactical.toolbar.fit": "Fit battle",
-  "tactical.toolbar.focus": "Focus selection",
-  "tactical.toolbar.focus_disabled": "Select a ship with a known position to focus on it.",
-  "tactical.toolbar.overlays": "Map overlays",
+  ...TACTICAL_TOOLBAR_MESSAGES,
   "tactical.names.label": "Ship names",
   "tactical.names.all": "All",
   "tactical.names.selected": "Selected",
@@ -602,15 +591,7 @@ export const EN_US_MESSAGES = {
   "fleet.training.notice.queued":
     "Special training queued. It takes effect when you advance the month.",
   "reports.explanation.none": "No lines apply.",
-  "reports.report_treasury.summary": "Treasury closed at {value}",
-  "reports.report_treasury.opening": "Opening treasury",
-  "reports.report_treasury.revenue": "Naval appropriation",
-  "reports.report_treasury.construction": "Construction",
-  "reports.report_treasury.preservation": "Preservation",
-  "reports.report_treasury.maintenance": "Fleet maintenance",
-  "reports.report_treasury.obligation": "Obligations",
-  "reports.report_treasury.research": "Research",
-  "reports.report_treasury.other": "Other movements",
+  ...TREASURY_REPORT_MESSAGES,
   "strategic.explanation.none": "No lines apply.",
   "strategic.prestige_change.summary": "Prestige change: {value}",
   "strategic.prestige_change.before": "Prestige before",

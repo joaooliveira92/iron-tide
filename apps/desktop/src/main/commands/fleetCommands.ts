@@ -1,6 +1,7 @@
 import {
   buildFleetScreenView,
   explainExerciseGain,
+  explainExerciseTension,
   explainTrainingEffect,
   explainTrainingMaintenanceAdder,
   explainTrainingMonthlyCost,
@@ -14,6 +15,7 @@ import {
   trainingSelections,
   exerciseLimitReached,
   exerciseMonthAfter,
+  exerciseTensionPreview,
   FLEET_EXERCISE_DORMANT,
   FLEET_EXERCISE_LIMIT_REACHED,
   isTrainingProficient,
@@ -39,8 +41,11 @@ import { CampaignSessionStore } from "../runtime/campaignSessionStore.js";
 import { CommandFailed, CommandRejected, type CommandError } from "../runtime/commandError.js";
 import type { CommandHandler } from "../runtime/commandProgram.js";
 import { ContentArtifact } from "../runtime/contentArtifact.js";
+import { ReportsStore } from "../runtime/sidecarStores.js";
+import { currentFuelShortage } from "./fleetFuelShortage.js";
 import { CommandQueue, type PendingCommandEntry } from "../runtime/commandQueue.js";
 import { queuedPresenceWarnings } from "./fleetPresenceWarnings.js";
+import { tradeProjectionFor } from "./tradeDutyCommands.js";
 import { currentRevision, submitPlayerCommand, verifyEnvelope } from "./playerCommandSupport.js";
 
 interface MovementRequest {
@@ -49,6 +54,7 @@ interface MovementRequest {
   readonly transportRequestId: string;
   readonly divisionId: string;
   readonly toAreaId: string;
+  readonly shipIds?: readonly string[];
 }
 
 function queuedMovementCommands(
@@ -68,6 +74,7 @@ function queuedMovementCommands(
       divisionId: body.fleetId,
       fromAreaId: fleet?.locationAreaId ?? "",
       toAreaId: body.toAreaId,
+      ...(body.shipIds === undefined ? {} : { shipIds: body.shipIds }),
       status: "submitted",
       submittedAtRevision: currentRevision(record),
     });
@@ -113,6 +120,7 @@ function submitMovement(
           nationId: sessionRecord.playerSlotId,
           fleetId: request.divisionId,
           toAreaId: request.toAreaId,
+          ...(request.shipIds === undefined ? {} : { shipIds: request.shipIds }),
         },
         discriminator: request.divisionId,
       }),
@@ -232,6 +240,12 @@ export const inspectFleetScreenProgram: CommandHandler<"inspectFleetScreen"> = (
     const exerciseYear = exerciseMonthAfter(
       campaignMonthId(snapshot.startYear, snapshot.startMonth, Number(snapshot.turnNumber)),
     ).year;
+    const tensionRules = fleetManagement?.exercise.tension;
+    const tensionRows = exerciseTensionPreview(
+      snapshot.politics.relations,
+      nation.id,
+      tensionRules,
+    );
     const exercise: FleetExerciseProjection | undefined =
       fleetManagement === undefined
         ? undefined
@@ -242,6 +256,15 @@ export const inspectFleetScreenProgram: CommandHandler<"inspectFleetScreen"> = (
             experienceGainExplanation: explainExerciseGain(
               fleetManagement.divisionExperience.perExercise,
             ),
+            ...(tensionRules === undefined
+              ? {}
+              : {
+                  tensionPreview: {
+                    ...tensionRules,
+                    rows: tensionRows,
+                    explanation: explainExerciseTension(tensionRules, tensionRows.length),
+                  },
+                }),
             nextExerciseYear: exerciseYear,
             heldInNextExerciseYear:
               nation.fleetExercise?.year === exerciseYear ? nation.fleetExercise.yearCount : 0,
@@ -254,8 +277,16 @@ export const inspectFleetScreenProgram: CommandHandler<"inspectFleetScreen"> = (
                 }
               : {}),
           };
+    const trade = tradeProjectionFor(
+      record,
+      yield* contentArtifact.loadTradeProtectionRules(),
+      view.divisions,
+    );
     const queuedEntries = yield* queue.entries(record.sessionId);
     const presenceWarnings = queuedPresenceWarnings(record, queuedEntries, shipBuilding.presence);
+    const reports = yield* ReportsStore;
+    const reportData = yield* reports.load(record.saveDir);
+    const fuelShortage = currentFuelShortage(reportData.reports, view.divisions);
     const projection: FleetScreenProjection = {
       revision: Number(record.state.snapshot.turnNumber),
       month: record.month,
@@ -270,6 +301,8 @@ export const inspectFleetScreenProgram: CommandHandler<"inspectFleetScreen"> = (
       ...(presenceWarnings.length === 0 ? {} : { presenceWarnings }),
       ...(training === undefined ? {} : { training }),
       ...(exercise === undefined ? {} : { exercise }),
+      ...(trade === undefined ? {} : { trade }),
+      ...(fuelShortage === undefined ? {} : { fuelShortage }),
     };
 
     return { outcome: "success" as const, value: projection, diagnostics: [] };

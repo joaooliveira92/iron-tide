@@ -52,6 +52,7 @@ const projection = (over: Partial<DiplomacyScreenProjection> = {}): DiplomacyScr
   ],
   blockades: [],
   areas: [],
+  submarinePolicy: "PRIZE_RULES",
   ...over,
 });
 

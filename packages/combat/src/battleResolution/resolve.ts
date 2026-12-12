@@ -10,7 +10,8 @@ import {
 } from "../generation/manifest.js";
 import { BATTLE_SEED_FORMULA_VERSION, deriveBattleSeed } from "../generation/seed.js";
 import type { GunneryBattery } from "../gunnery/resolve.js";
-import { NO_TARGET, withGunneryStateHash } from "../gunnery/index.js";
+import { assignTargetContactIds } from "./targetAssignment.js";
+import { withGunneryStateHash } from "../gunnery/index.js";
 import type { TacticalBattleState } from "../tactical/state.js";
 import type { TacticalShipUnit } from "../tactical/unit.js";
 import { SPEED_BP_SCALE, type MovementState } from "../movement/neighbour.js";
@@ -29,6 +30,17 @@ import {
 } from "./capabilities.js";
 import { planTorpedoCommands } from "./torpedoDoctrine.js";
 import { pursuitOrders } from "./pursuit.js";
+import { shipOutcomes } from "./shipOutcomes.js";
+import {
+  battleCollisionOf,
+  carryCollisionState,
+  hazardInputsOf,
+  observeCollisionRecords,
+  withCollisionActivity,
+  type CollisionActivity,
+} from "./collisionWiring.js";
+import type { CollisionRules, TacticalMinefieldRecord } from "../collision/index.js";
+import type { TerrainView } from "../terrain/index.js";
 import { TORPEDO_HIT_RESOLVED, type TorpedoContext } from "../torpedoes/index.js";
 import {
   type MissileContext,
@@ -36,7 +48,6 @@ import {
   type MissileRules,
 } from "../missiles/index.js";
 import {
-  battleLoss,
   initialDamageState,
   type DamageContext,
   type DamageTargetContext,
@@ -83,6 +94,9 @@ export interface ResolveBattleAutoInput {
   missilesRules?: MissileRules;
   maxMinutes?: number;
   randomLedger?: RandomLedger;
+  terrain?: TerrainView;
+  minefields?: readonly TacticalMinefieldRecord[];
+  collisionRules?: CollisionRules;
 }
 
 export interface BattleResolutionResult {
@@ -112,6 +126,7 @@ export interface BattleResolutionResult {
     aborts: number;
     disruptions: number;
   };
+  collisionActivity?: CollisionActivity;
   provenance: {
     battleId: string;
     manifestHash: string;
@@ -119,44 +134,7 @@ export interface BattleResolutionResult {
   };
 }
 
-function squaredDistance(
-  a: readonly [number, number] | undefined,
-  b: readonly [number, number] | undefined,
-): number {
-  if (!a || !b) return Number.POSITIVE_INFINITY;
-  const dx = a[0]! - b[0]!;
-  const dy = a[1]! - b[1]!;
-  return dx * dx + dy * dy;
-}
-
-export function assignTargetContactIds(
-  batteries: readonly GunneryBattery[],
-  battleState: TacticalBattleState,
-  damage: DamageContext,
-  battleId: string,
-  units: readonly TacticalShipUnit[],
-): Record<string, string> {
-  const contacts = new Set(battleState.contacts?.map((c) => c.contactId) ?? []);
-  const movement = battleState.movementStates ?? {};
-  const out: Record<string, string> = {};
-  for (const b of batteries) {
-    const shooterPos = movement[b.ownerShipId]?.position;
-    let best: { assetId: string; key: string; d2: number } | null = null;
-    for (const enemy of units) {
-      if (enemy.sideId === b.sideId) continue;
-      const key = `${battleId}:${enemy.assetId}`;
-      if (!contacts.has(key)) continue;
-      const state = damage.targets[enemy.assetId]?.state;
-      if (state && state.terminalStatus !== "NORMAL") continue;
-      const d2 = squaredDistance(shooterPos, movement[enemy.assetId]?.position);
-      if (!best || d2 < best.d2 || (d2 === best.d2 && enemy.assetId < best.assetId)) {
-        best = { assetId: enemy.assetId, key, d2 };
-      }
-    }
-    out[b.id] = best?.key ?? NO_TARGET;
-  }
-  return out;
-}
+export { assignTargetContactIds } from "./targetAssignment.js";
 
 export function mergeTargetStates(
   targets: Record<string, DamageTargetContext>,
@@ -376,6 +354,8 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
   let smokeEventCount = 0;
   const airCombatActivity = { capEngagements: 0, strikeAttacks: 0, losses: 0 };
   const airDefenseActivity = { engagements: 0, kills: 0, aborts: 0, disruptions: 0 };
+  let collision = battleCollisionOf(input, projected.designs);
+  const collisionTally: CollisionActivity = { collisions: 0, terrainBlocks: 0 };
   const lossTracker = new CauseOfLossTracker();
   const telemetry = emptyTelemetry();
 
@@ -445,6 +425,7 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
         damage,
         units: projected.units,
         baseOrders: projected.orders,
+        ...hazardInputsOf(collision),
       }),
       engine,
       gunnery: withNightTraining(
@@ -460,6 +441,7 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
       smoke,
       airCombat,
       airDefense,
+      ...(collision ? { collision } : {}),
     });
 
     allEvents.push(...res.events);
@@ -566,6 +548,9 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
       };
     }
 
+    observeCollisionRecords(collisionTally, res.collisionRecords);
+    collision = carryCollisionState(collision, res.collisionState);
+
     if (res.smokeClouds) smoke = { ...smoke, clouds: res.smokeClouds };
     if (res.airCombatRecords) {
       airCombat = { ...airCombat, existingRecords: res.airCombatRecords.map((r) => ({ ...r })) };
@@ -604,42 +589,13 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
     });
   }
 
-  const attackerShips = unitsOf(projected, "ATTACKER");
-  const defenderShips = unitsOf(projected, "DEFENDER");
-  const sunkOf = (ships: readonly TacticalShipUnit[]): string[] =>
-    ships
-      .filter((u) => {
-        const st = damage.targets[u.assetId]?.state;
-        if (!st) {
-          throw new BluewaveError(BATTLE_AUTO_RESOLUTION_FAILED, {
-            code: BATTLE_AUTO_RESOLUTION_FAILED,
-            battleId: input.manifest.battleId,
-            shipId: u.assetId,
-            reason: "projected unit has no damage target at result assembly",
-          });
-        }
-        return st.terminalStatus !== "NORMAL";
-      })
-      .map((u) => u.assetId)
-      .sort();
-
-  const attackerSunkIds = sunkOf(attackerShips);
-  const defenderSunkIds = sunkOf(defenderShips);
-  const attackerSurvivorIds = attackerShips
-    .map((u) => u.assetId)
-    .sort()
-    .filter((id) => !attackerSunkIds.includes(id));
-  const defenderSurvivorIds = defenderShips
-    .map((u) => u.assetId)
-    .sort()
-    .filter((id) => !defenderSunkIds.includes(id));
-
-  const damageReport: Record<string, SafeInt> = {};
-  for (const u of projected.units) {
-    const st = damage.targets[u.assetId]?.state;
-    if (!st) continue;
-    damageReport[u.assetId] = battleLoss(u.hitPoints as number, st, u.maxHitPoints as number);
-  }
+  const {
+    attackerSunkIds,
+    defenderSunkIds,
+    attackerSurvivorIds,
+    defenderSurvivorIds,
+    damageReport,
+  } = shipOutcomes({ battleId: input.manifest.battleId, units: projected.units, damage });
 
   let winnerId: string | null = null;
   let loserId: string | null = null;
@@ -701,6 +657,7 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
       ? { airCombatActivity }
       : {}),
     ...(airDefenseActivity.engagements > 0 ? { airDefenseActivity } : {}),
+    ...withCollisionActivity(collision, collisionTally),
     telemetry: finalizeTelemetry(telemetry),
     provenance,
   };
@@ -713,6 +670,7 @@ export function resolveBattleAuto(input: ResolveBattleAutoInput): BattleResoluti
     smokeActivity: _smoke,
     airCombatActivity: _airCombat,
     airDefenseActivity: _airDefense,
+    collisionActivity: _collision,
     ...hashBody
   } = result;
   result.resultHash = createEnvelope(

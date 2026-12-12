@@ -24,9 +24,12 @@
     "!scripts/globe-spike-*.mjs",
     "!scripts/globe-adapter-*.mjs",
     "!scripts/map-baseline.mjs",
+    "!test/**",
     "!test-results/**",
     "!dist-electron/**",
+    "!dist-electron-spike/**",
     "!**/*.tsbuildinfo",
+    "!**/*.map",
     "!dist/**/*.test.*",
     "!dist/**"
   ],

@@ -1,4 +1,5 @@
 import type { DiplomacyScreenProjection as EngineDiplomacyScreenProjection } from "@bluewave/campaign-engine";
+import type { SubmarinePolicy } from "@bluewave/campaign";
 import type { CommandEnvelope } from "./bridge-contract.js";
 
 export interface DiplomacyScreenProjection extends EngineDiplomacyScreenProjection {
@@ -31,7 +32,8 @@ export type DiplomacyCommandBody =
       readonly type: "DeclareBlockade";
       readonly targetNationId: string;
       readonly areaId: string;
-    };
+    }
+  | { readonly type: "SetSubmarinePolicy"; readonly policy: SubmarinePolicy };
 
 export type DiplomacyCommandType = DiplomacyCommandBody["type"];
 

@@ -18,12 +18,26 @@ export * from "./division.js";
 export * from "./divisionCohesionGrowth.js";
 export * from "./divisionDoctrine.js";
 export * from "./divisionExperience.js";
+export * from "./divisionServiceExperience.js";
 export * from "./specialTraining.js";
 export * from "./trainingPreview.js";
 export * from "./fleetExercise.js";
 export * from "./tensionDrift.js";
 export * from "./eventDraw.js";
 export * from "./eventEffects.js";
+export * from "./fleetMorale.js";
+export * from "./fuelShortage.js";
+export * from "./tradeProtection.js";
+export * from "./raiderInterception.js";
+export * from "./submarineThreat.js";
+export * from "./submarineTradeChance.js";
+export * from "./submarineWarshipAttack.js";
+export * from "./submarinePolicy.js";
+export * from "./invasionTarget.js";
+export * from "./invasionRange.js";
+export * from "./tradeDuty.js";
+export * from "./tradeDutyDesigns.js";
+export * from "./unrest.js";
 export * from "./designUnits.js";
 export * from "./fleetSize.js";
 export * from "./snapshotHash.js";
@@ -77,7 +91,6 @@ export type {
   ProcurementIntentStatus,
   PersistenceManifest,
   PoliticalState,
-  PrestigeLastChange,
   ResearchState,
   OverBaseFlag,
   Ship,
@@ -90,10 +103,12 @@ export type {
   WorldState,
 } from "./state.js";
 export { isShipOperational } from "./state.js";
+export type { PrestigeLastChange } from "./prestigeLastChange.js";
 export type { DeclineCounterEntry, DeclinedBattleRecord } from "./declineRecords.js";
 export type { PeaceOffer } from "./peaceOffer.js";
 export { BattleAbsenceSchema, type BattleAbsence } from "./battleAbsence.js";
 export { isSeaArea } from "./seaArea.js";
+export { nextHopToward, seaAdjacency, seaRoute, type SeaAdjacency } from "./seaRoute.js";
 export { stationAreaIds } from "./presence.js";
 export {
   applyPresenceOrder,
@@ -130,6 +145,7 @@ export * from "./timeline.js";
 export * from "./warConstants.js";
 export * from "./budgetConstants.js";
 export * from "./movement.js";
+export * from "./fleetRoute.js";
 export * from "./officers.js";
 export * from "./readiness.js";
 export * from "./prestige.js";
@@ -137,7 +153,10 @@ export * from "./maintenance.js";
 export * from "./researchEligibility.js";
 export * from "./economyOutlook.js";
 export * from "./economy.js";
+export * from "./baseGrowth.js";
+export * from "./colonyIncome.js";
 export * from "./designVersion.js";
 export * from "./shipBuildingData.js";
 export * from "./legacyFleet.js";
 export * from "./legacyFleetConstants.js";
+export * from "./researchReturns.js";

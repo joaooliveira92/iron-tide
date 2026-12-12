@@ -7,6 +7,7 @@
 import { TEST_RESEARCH_CATALOGUE } from "./research-catalogue.helper.js";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -32,7 +33,7 @@ function makeResearchNation(
     treasury: overrides.treasury ?? SafeInt(1000),
     income: SafeInt(0),
     expenses: SafeInt(0),
-    baseResources: overrides.baseResources ?? SafeInt(0),
+    baseResources: overrides.baseResources ?? SafeInt(60_000),
     navalAppropriationRateBp: SafeInt(2000),
     maintenanceCost: SafeInt(0),
     fleets: [],
@@ -119,7 +120,7 @@ function makePriorityCommand(
   return {
     commandId: `prio-${nationId}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `ik-prio-${nationId}`,
     timestamp: "test",
     body: { type: "SetResearchPriority", nationId, fieldPriorities: priorities },
@@ -206,7 +207,7 @@ describe("B10b research acceptance (criteria 1-10)", () => {
     const { result } = runMonth(snapshot, []);
 
     const final = result.finalSnapshot.nations.get("GBR")!;
-    expect(final.treasury as number).toBeLessThan(1000);
+    expect(final.treasury as number).toBe(1000 + 1000 - 100);
 
     const spendEntries = result.financialLedger.all.filter(
       (e) => e.nationId === "GBR" && e.categoryId === "RESEARCH_EXPENDITURE",
@@ -499,7 +500,7 @@ describe("SetBudgetAllocation", () => {
     ({
       commandId: "alloc-1",
       version: "0.1.0",
-      expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+      expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
       idempotencyKey: "ik-alloc-1",
       timestamp: "test",
       body: {

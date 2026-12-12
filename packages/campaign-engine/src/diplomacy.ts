@@ -1,4 +1,4 @@
-import type { CampaignState } from "@bluewave/campaign";
+import { submarinePolicyOf, type CampaignState, type SubmarinePolicy } from "@bluewave/campaign";
 import type { PlayerProjectionMonth } from "./projection.js";
 import { compareCodePoints } from "@bluewave/deterministic";
 import {
@@ -113,6 +113,7 @@ export interface DiplomacyScreenProjection {
   readonly wars: readonly DiplomacyWarRow[];
   readonly blockades: readonly DiplomacyBlockadeRow[];
   readonly areas: readonly DiplomacyAreaRow[];
+  readonly submarinePolicy: SubmarinePolicy;
 }
 
 export function buildDiplomacyScreenProjection(
@@ -201,5 +202,6 @@ export function buildDiplomacyScreenProjection(
     wars,
     blockades,
     areas,
+    submarinePolicy: submarinePolicyOf(nation),
   };
 }

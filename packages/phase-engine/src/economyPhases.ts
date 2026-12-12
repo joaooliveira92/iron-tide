@@ -10,6 +10,7 @@ import {
   nationMonthlyMaintenance,
   nationMaintenanceAdders,
   settleOutflow,
+  tradeScaledRevenue,
   transitionConstructionProject,
 } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
@@ -33,6 +34,8 @@ import {
   nationAccelerationPressureOf,
   resolveAccelerationCapacityPressure,
 } from "./constructionAcceleration.js";
+import { growNationBase } from "./baseGrowthMonth.js";
+import { creditColonyIncome } from "./colonyIncomeMonth.js";
 import { fundDesignStudies } from "./designStudies.js";
 import { resolvePrivateDockExpansion } from "./dockExpansion.js";
 import { runForeignContractPhase } from "./foreignContractPhase.js";
@@ -43,6 +46,7 @@ import {
   makeLedgerEntry,
 } from "./events.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
+import { applyFleetMorale } from "./fleetMoraleApplication.js";
 import { applyPrestigeChange } from "./prestigeApplication.js";
 import { reportOutflowShortfall } from "./outflowShortfall.js";
 import { applyReadinessEvolution } from "./readinessEvolution.js";
@@ -54,7 +58,8 @@ export function runMonthlyRevenuePhase(ctx: PhaseContext): PhaseRunOutcome {
 
   for (const [nationId, nation] of ctx.snapshot.read("nations")) {
     if (!nation["isPlayable"] && !nation["isAI"]) continue;
-    const baseResources = nation["baseResources"] ?? (0 as SafeInt);
+    const grown = growNationBase(ctx, nationId, nation);
+    const baseResources = grown["baseResources"] ?? (0 as SafeInt);
     const rateBp = effectiveAppropriationRateBp(
       {
         navalAppropriationRateBp: nation["navalAppropriationRateBp"] ?? (0 as SafeInt),
@@ -64,14 +69,26 @@ export function runMonthlyRevenuePhase(ctx: PhaseContext): PhaseRunOutcome {
       },
       campaignMonth,
     );
-    const revenue = monthlyRevenue(baseResources, rateBp);
-    if ((revenue as number) <= 0) continue;
+    const revenue = tradeScaledRevenue(
+      monthlyRevenue(baseResources, rateBp),
+      ctx.engineOptions?.tradeProtection,
+      nation.tradeProtection,
+    );
+    if ((revenue as number) <= 0) {
+      if (grown !== nation) {
+        const grownNations = new Map(ctx.snapshot.read("nations"));
+        grownNations.set(nationId, grown);
+        ctx.snapshot.write("nations", grownNations);
+      }
+      creditColonyIncome(ctx, nationId);
+      continue;
+    }
 
     const previousBalance = nation["treasury"];
     const newBalance = SafeInt.add(previousBalance, revenue);
 
     const updatedNation: NationState = {
-      ...nation,
+      ...grown,
       treasury: newBalance,
     };
     const updatedNations = new Map(ctx.snapshot.read("nations"));
@@ -103,6 +120,7 @@ export function runMonthlyRevenuePhase(ctx: PhaseContext): PhaseRunOutcome {
         campaignMonth,
       ),
     );
+    creditColonyIncome(ctx, nationId);
   }
   return { status: "continue" };
 }
@@ -505,8 +523,10 @@ export function runObligationPhase(ctx: PhaseContext): PhaseRunOutcome {
       ),
     );
 
-    if (ctx.playerNationId === nationId && (settlement.shortfall as number) > 0) {
-      applyPrestigeChange(ctx, nationId, "UNPAID_FUNDS");
+    if (ctx.playerNationId === nationId) {
+      const unpaid = (settlement.shortfall as number) > 0;
+      if (unpaid) applyPrestigeChange(ctx, nationId, "UNPAID_FUNDS");
+      applyFleetMorale(ctx, nationId, unpaid);
     }
   }
   return { status: "continue" };
@@ -515,7 +535,7 @@ export function runObligationPhase(ctx: PhaseContext): PhaseRunOutcome {
 export const monthlyRevenuePhase: MonthPhase = {
   id: "monthly_revenue",
   name: "Monthly Revenue",
-  permissions: { reads: ["nations"], writes: ["nations"], rng: false },
+  permissions: { reads: ["nations", "world"], writes: ["nations"], rng: false },
   run: runMonthlyRevenuePhase,
 };
 
@@ -541,7 +561,7 @@ export const obligationPhase: MonthPhase = {
   id: "obligation",
   name: "Obligation",
   permissions: {
-    reads: ["nations", "prestigeRules", "rulesetVersion"],
+    reads: ["nations", "prestigeRules", "rulesetVersion", "wars", "designs"],
     writes: ["nations"],
     rng: false,
   },

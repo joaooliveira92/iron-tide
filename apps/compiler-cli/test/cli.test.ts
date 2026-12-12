@@ -1,11 +1,11 @@
 ﻿import { describe, it, expect } from "vite-plus/test";
 import { SafeInt } from "@bluewave/contracts";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import type { CampaignSnapshot, NationState } from "@bluewave/campaign";
 import type { CommandEnvelope, BudgetProjectCommand } from "@bluewave/commands";
 import { CommandLedger } from "@bluewave/commands";
-import { MonthExecutor, ReplayVerifier, unifiedSnapshotHash } from "@bluewave/phase-engine";
+import { MonthExecutor, ReplayVerifier, dynamicStateHash } from "@bluewave/phase-engine";
 import { FIXTURE_PRESTIGE_RULES } from "./prestige-fixture.js";
 
 function createSnapshot(): CampaignSnapshot {
@@ -82,7 +82,7 @@ function makeBudgetCommand(
   budget: SafeInt,
   snapshot: CampaignSnapshot,
 ): CommandEnvelope<BudgetProjectCommand> {
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = snapshotConcurrencyToken(snapshot);
   return {
     commandId: `cmd-${projectId}-${String(budget)}`,
     version: "0.1.0",
@@ -109,7 +109,7 @@ describe("ReplayVerifier", () => {
     const executor = new MonthExecutor();
     const result = executor.execute(snapshot, [cmd], "test-seed", collector);
     const originalLedger = cloneLedger(result.commandLedger);
-    const expectedFinalHash = unifiedSnapshotHash(result.finalSnapshot);
+    const expectedFinalHash = dynamicStateHash(result.finalSnapshot);
     const verifier = new ReplayVerifier();
     const replayResult = verifier.verify(
       snapshot,
@@ -132,7 +132,7 @@ describe("ReplayVerifier", () => {
     const executor = new MonthExecutor();
     const result = executor.execute(snapshot, [cmd100], "test-seed", collector);
     const originalLedger = cloneLedger(result.commandLedger);
-    const expectedFinalHash = unifiedSnapshotHash(result.finalSnapshot);
+    const expectedFinalHash = dynamicStateHash(result.finalSnapshot);
     const verifier = new ReplayVerifier();
     const replayResult = verifier.verify(
       snapshot,
@@ -152,7 +152,7 @@ describe("ReplayVerifier", () => {
     const executor = new MonthExecutor();
     const result = executor.execute(snapshot, [cmd], "test-seed", collector);
     const originalLedger = cloneLedger(result.commandLedger);
-    const expectedFinalHash = unifiedSnapshotHash(result.finalSnapshot);
+    const expectedFinalHash = dynamicStateHash(result.finalSnapshot);
     const wrongSnapshot = createSnapshot();
     const gbr = wrongSnapshot.nations.get("GBR")!;
     gbr.treasury = SafeInt(999);
@@ -177,7 +177,7 @@ describe("ReplayVerifier", () => {
     const emptyLedger = new CommandLedger();
     const executor = new MonthExecutor();
     const result = executor.execute(snapshot, [], "test-seed", new DiagnosticCollector());
-    const finalHash = unifiedSnapshotHash(result.finalSnapshot);
+    const finalHash = dynamicStateHash(result.finalSnapshot);
     const verifier = new ReplayVerifier();
     const replayResult = verifier.verify(
       snapshot,
@@ -201,7 +201,7 @@ describe("ReplayVerifier", () => {
       new DiagnosticCollector(),
     );
     const originalLedger = cloneLedger(result.commandLedger);
-    const expectedFinalHash = unifiedSnapshotHash(result.finalSnapshot);
+    const expectedFinalHash = dynamicStateHash(result.finalSnapshot);
     const verifier = new ReplayVerifier();
     const r1 = verifier.verify(
       snapshot,
@@ -230,7 +230,7 @@ describe("ReplayVerifier", () => {
       snap,
       [cmd],
       cloneLedger(res.commandLedger),
-      unifiedSnapshotHash(res.finalSnapshot),
+      dynamicStateHash(res.finalSnapshot),
       "seed-B",
       new DiagnosticCollector(),
     );
@@ -245,7 +245,7 @@ describe("ReplayVerifier", () => {
       snap,
       [cmd],
       badLedger,
-      unifiedSnapshotHash(res.finalSnapshot),
+      dynamicStateHash(res.finalSnapshot),
       "s",
       new DiagnosticCollector(),
     );

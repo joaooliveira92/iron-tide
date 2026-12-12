@@ -9,7 +9,7 @@ import { SafeInt } from "@bluewave/contracts";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
-import { MonthExecutor, ReplayVerifier, unifiedSnapshotHash } from "../src/index.js";
+import { MonthExecutor, ReplayVerifier, dynamicStateHash } from "../src/index.js";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
 
 function makeNation(id: string, treasury = 500): NationState {
@@ -197,7 +197,7 @@ describe("weather_generation phase (B-6 INC-1)", () => {
     const executor = new MonthExecutor();
     const collector = new DiagnosticCollector();
     const monthResult = executor.execute(snapshot, [], "replay-seed", collector);
-    const closingHash = unifiedSnapshotHash(monthResult.finalSnapshot);
+    const closingHash = dynamicStateHash(monthResult.finalSnapshot);
 
     const replay = new ReplayVerifier().verify(
       snapshot,

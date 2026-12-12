@@ -82,3 +82,18 @@ pnpm snap --strict --make-save /tmp/save --out /tmp/lc --theme dark --click "Shi
 `aria.txt` shows a "Last change" status with a button per moved aspect ("Speed +1.3 kn, better.
 Open Machinery"), an "Explain Speed" button beside it, and New/Resolved finding items. Check
 arrow plus word, not colour alone.
+
+## Recipe: Trade-protection warship attacks
+
+No production flow emits warship attacks until submarines are buildable (#410), so
+`scripts/snap-warship-attack-save.ts` authors a DAMAGED and a SUNK attack into the newest report's
+`monthly-reports.json` (outside the save manifest; no hash moves).
+
+```
+pnpm snap --make-save /tmp/ws --out /tmp/ws-base --advance 1
+node apps/desktop/scripts/snap-warship-attack-save.ts /tmp/ws
+pnpm snap --save /tmp/ws --out /tmp/ws-out --freeze --strict \
+  --click "Recent developments" --scroll 0,2000@360,400
+```
+
+`text.txt` lists both submarine lines under Trade protection.

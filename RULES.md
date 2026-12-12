@@ -13,6 +13,9 @@ contract wins; fix this file in the same change.
   narrow and Conventional.
 - Use one production owner for overlapping files. Review agents are read-only:
   they must not edit code, tests, commits, branches, or PR state.
+- After a guard-blocked Bash mutation the next one must use Edit or Write, never
+  a retry through another mechanism; two blocks lock mutations until `pnpm agent:map`
+  or an `rg` search.
 
 ## Authority and docs
 
@@ -45,6 +48,9 @@ contract wins; fix this file in the same change.
   unit types, checked arithmetic, explicit bounds and rounding; reject
   non-integers and unsafe integers at construction. Add `bigint` only after
   documented bound analysis.
+- Ship positions are micrometres: compare distances at metre scale (squared
+  micrometre differences overflow beyond about 95 km). Waypoint arrival
+  tolerance is PROVISIONAL ruleset data, overridable via `waypointRules`.
 - Use a versioned canonical serializer with defined key/collection ordering,
   Unicode normalization, and integer representation. SHA-256 with
   domain-separated envelopes. Never treat JavaScript insertion order as canon.
@@ -89,6 +95,10 @@ contract wins; fix this file in the same change.
   envelopes, and file contents with a strict schema before use.
 - Wire formats are frozen. Every schema change carries a parity test built from
   the existing fixtures. Never dual-maintain Zod and Effect Schema.
+- The player's battle read path is `battleView` (combat) decoded by
+  `BattleViewSchema` in main: own side only, enemy detail only through contacts
+  gated by sighting tier (class at `CLASS` only), opaque handles, integer metres.
+  Never add enemy truth to it; a leak is a failing test in `battle-view.test.ts`.
 
 ## Content and compiler
 
@@ -103,6 +113,20 @@ contract wins; fix this file in the same change.
   and block downstream stages whose prerequisites are invalid.
 - Keep validation, normalization, and repair distinct. Repair is explicit,
   narrow, logged, and limited to safely recomputable data.
+- The content lock records the body hash only on a dev to main promotion: run
+  `pnpm content:lock` first on a `promote/<date>` branch cut from dev
+  ([procedure](docs/agents/content-lock-promotion.md)), and
+  `pnpm content:verify:release` (main-bound quality workflow) requires it. On dev, `pnpm content:verify` checks version,
+  algorithm and two identical builds, so content PRs never conflict on the hash.
+- Terrain (`terrain` collection, #935) compiles to the sidecar
+  `terrain-artifact.json` (hash domain `bluewave.terrain.v1`), never into
+  `ContentBundle`: the bundle content hash seeds technology variation, so a
+  bundle change would move replays. The ruleset `terrain` section and
+  `files.terrain` are stripped from the bundle identity. Polygons and the
+  exclusion radius are PROVISIONAL content and ruleset data. Each area authors
+  a `battleOrigin`, the area-local point mapped to the battle box corner;
+  battles take the terrain of their `areaId` (#982), and an area with no record
+  resolves in open sea.
 
 ## Scope and values
 
@@ -142,6 +166,14 @@ and `scripts/verify-reachability-ledger.mjs` fails when a row drifts.
   Effect code — bridge with `Deferred`, `Queue`, or `FiberSet`. Log with
   `Effect.log*`, never `console.*`. Add `Effect.fn`/`withSpan` spans with stable
   names at workflow and IO boundaries.
+- React effect hooks (`useEffect`, `useLayoutEffect`, `useInsertionEffect`) are
+  banned in `apps/` and `packages/` (tests exempt). Derive during render, react in
+  event handlers, subscribe with `useSyncExternalStore`, reset with `key`, attach
+  DOM and external instances with ref callbacks (React 19 cleanup return), and keep
+  async work in Effect services. Only what none of these can express (syncing
+  state to the document root, registering with a parent while mounted) goes in
+  `apps/desktop/src/renderer/shell/useExternalSync.ts`, the one path the gate
+  exempts. `gate:effect-hooks` (in `pnpm preflight`) fails any other use (#930).
 
 ## Module size
 

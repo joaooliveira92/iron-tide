@@ -56,11 +56,21 @@ export const inspectConstructionScreenProgram: CommandHandler<"inspectConstructi
     const record = yield* sessions.get(sessionId);
     const workspace = yield* sessions.getConstructionWorkspace(record);
     const content = yield* contentArtifact.loadShipBuildingContent();
+    const researchReturns = yield* contentArtifact.loadResearchReturnsRules();
+    const colonyIncome = yield* contentArtifact.loadColonyIncomeRules();
+    const outlook = economyOutlookOptions(
+      record.state.snapshot,
+      record.playerSlotId,
+      content,
+      campaignMonthKey(record),
+      researchReturns,
+      colonyIncome,
+    );
 
     const projection: ConstructionScreenProjection = {
       revision: Number(record.state.snapshot.turnNumber),
       month: record.month,
-      economy: constructionEconomy(record),
+      economy: constructionEconomy(record, outlook),
       designs: buildConstructionDesignCatalog(
         record.state.snapshot,
         record.playerSlotId,
@@ -80,17 +90,7 @@ export const inspectConstructionScreenProgram: CommandHandler<"inspectConstructi
         ),
       ),
       steering: Object.fromEntries(
-        constructionSteeringPreviews(
-          record.state.snapshot,
-          record.playerSlotId,
-          content,
-          economyOutlookOptions(
-            record.state.snapshot,
-            record.playerSlotId,
-            content,
-            campaignMonthKey(record),
-          ),
-        ),
+        constructionSteeringPreviews(record.state.snapshot, record.playerSlotId, content, outlook),
       ),
       workspace: workspaceView(workspace),
     };

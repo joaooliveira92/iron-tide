@@ -1,5 +1,5 @@
 import { monthlyRevenue, researchCap } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, unifiedSnapshotHash } from "@bluewave/campaign";
 import type { CampaignSlot, CampaignSnapshot } from "@bluewave/campaign";
 import {
   APPROPRIATION_RATE_MAX_BP,
@@ -19,13 +19,13 @@ import {
   RESEARCH_FIELD_PRIORITY_WEIGHTS,
 } from "@bluewave/content-schema";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, hashWithContext, sha256Hex } from "@bluewave/deterministic";
+import { canonicalSerialize, hashWithContext } from "@bluewave/deterministic";
 import { RandomEngine, splitSeed, type RandomStream } from "@bluewave/random";
 import { Data, Result, Schema } from "effect";
 
+import { firstLedgerDifference } from "./checkpoint.js";
 import {
   advance,
-  firstLedgerDifference,
   formatDivergence,
   productionStartSnapshot,
   saveAndLoad,
@@ -58,13 +58,17 @@ const ROOT_CONTEXT = "bluewave/replay-fuzz/v1";
 const MONTH_DIGEST_CONTEXT = "bluewave/replay-fuzz/month/v1";
 const CASE_DIGEST_CONTEXT = "bluewave/replay-fuzz/case/v1";
 const MAX_COMMANDS_PER_MONTH = 3;
-const KINDS = ["SetBudgetAllocation", "SetResearchPriority", "OrderConstruction"] as const;
+export const COMMAND_KINDS = [
+  "SetBudgetAllocation",
+  "SetResearchPriority",
+  "OrderConstruction",
+] as const;
 
 function pick(stream: RandomStream, lo: number, hi: number): number {
   return lo + Math.min(hi - lo, Math.floor(stream.next() * (hi - lo + 1)));
 }
 
-export type CommandKind = (typeof KINDS)[number];
+export type CommandKind = (typeof COMMAND_KINDS)[number];
 
 type Draw = (lo: number, hi: number) => number;
 
@@ -115,7 +119,7 @@ function acceptedEnvelopes(
   snapshot: CampaignSnapshot,
   slot: CampaignSlot,
 ): CommandEnvelope<CommandBody>[] {
-  const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+  const snapshotHash = snapshotConcurrencyToken(snapshot);
   const lifecycle = new CommandLifecycle();
   const commands: CommandEnvelope<CommandBody>[] = [];
   for (const [index, body] of bodies.entries()) {
@@ -147,7 +151,7 @@ export function generateFuzzCommands(
   const count = pick(shape, 0, MAX_COMMANDS_PER_MONTH);
   const bodies: (CommandBody | undefined)[] = [];
   for (let index = 0; index < count; index++) {
-    const kind = KINDS[pick(shape, 0, KINDS.length - 1)] as CommandKind;
+    const kind = COMMAND_KINDS[pick(shape, 0, COMMAND_KINDS.length - 1)] as CommandKind;
     const stream = engine.stream(`command:${String(index)}:${kind}`);
     bodies.push(candidate(kind, snapshot, slot, (lo, hi) => pick(stream, lo, hi)));
   }

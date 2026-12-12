@@ -1,6 +1,5 @@
 {
-  "comment": "Committed content lock (ADR-0145): the compiled 1880 content artifact's semantic version and SHA-256 body hash. `pnpm content:verify` rebuilds in memory and fails on drift or tamper. Refresh deliberately on a content change.",
+  "comment": "Content lock (ADR-0145): the compiled 1880 content artifact's semantic version and algorithm. On dev `pnpm content:verify` checks reproducibility (two builds, identical hash) and the version; the SHA-256 body hash is recorded by `pnpm content:lock` only for a dev to main promotion and checked there by `pnpm content:verify:release`.",
   "contentVersion": "0.5.0",
-  "algorithm": "sha256",
-  "bodyHash": "db96c9e12e9e08e8c91d3e96503e4331f53a3956b2ec26367172031b3f7793c3"
+  "algorithm": "sha256"
 }

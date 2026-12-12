@@ -5,6 +5,7 @@ import { summarizeTreasury } from "./treasury-summary.js";
 
 const projection: PlayerProjection = {
   prestige: { current: 20, sackingThreshold: 16, dismissalRisk: false },
+  fleetMorale: { current: 100, max: 100 },
   campaignIdentity: "campaign_1",
   revision: 3 as PlayerProjection["revision"],
   month: { year: 1880, month: 3 },
@@ -49,6 +50,15 @@ const projection: PlayerProjection = {
 };
 
 describe("treasury-summary", () => {
+  it("passes colony income through only when the projection carries it", () => {
+    expect(summarizeTreasury(projection).colonyIncome).toBeUndefined();
+    const withColony = {
+      ...projection,
+      economy: { ...projection.economy, colonyIncome: 250 },
+    };
+    expect(summarizeTreasury(withColony).colonyIncome).toBe(250);
+  });
+
   it("summarizes every row from the projection (income, committed expenditure, result)", () => {
     const t = summarizeTreasury(projection);
     expect(t.income).toBe(4000);

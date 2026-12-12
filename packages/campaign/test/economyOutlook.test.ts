@@ -1,5 +1,6 @@
 import { SafeInt } from "@bluewave/contracts";
 import { describe, expect, it } from "vite-plus/test";
+import { colonyIncomeForNation, type ColonyIncomeRules } from "../src/colonyIncome.js";
 import { constructionDrawByProject, economyOutlook } from "../src/economyOutlook.js";
 import type { CampaignSnapshot, ConstructionProject, NationState } from "../src/state.js";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
@@ -172,6 +173,48 @@ describe("economyOutlook", () => {
     expect(o.researchUnfundedReason).toBe("ABOVE_CAP");
   });
 
+  it("counts research at full value up to 10% of revenue and applies the curve above it", () => {
+    const withBudget = (
+      budget: number,
+      returns?: { fullReturnShareBp: number; aboveMarginalBp: number },
+    ) =>
+      economyOutlook(
+        snapshot(
+          nation({
+            research: {
+              researchBudget: SafeInt(budget),
+              standingResearchBudget: SafeInt(budget),
+            },
+          }),
+        ),
+        "n",
+        returns === undefined ? {} : { researchReturns: returns },
+      )!;
+    const curve = { fullReturnShareBp: 1000, aboveMarginalBp: 5000 };
+    expect(withBudget(12).researchEffective).toBe(12);
+    expect(withBudget(10, curve).researchEffective).toBe(10);
+    expect(withBudget(12, curve).researchEffective).toBe(11);
+    expect(withBudget(12, curve).plannedResearch).toBe(12);
+    expect(withBudget(12, { ...curve, aboveMarginalBp: 10_000 }).researchEffective).toBe(12);
+  });
+
+  it("counts only the research the treasury actually pays when the treasury is short", () => {
+    const o = economyOutlook(
+      snapshot(
+        nation({
+          treasury: SafeInt(0),
+          expenses: SafeInt(80),
+          research: { researchBudget: SafeInt(12), standingResearchBudget: SafeInt(12) },
+        }),
+      ),
+      "n",
+      { researchReturns: { fullReturnShareBp: 1000, aboveMarginalBp: 5000 } },
+    )!;
+    expect(o.plannedResearch).toBe(12);
+    expect(o.settlement.researchPaid).toBe(4);
+    expect(o.researchEffective).toBe(4);
+  });
+
   it("plans only what the phase funds: paced projects, not held, foreign or unpaced new orders", () => {
     const o = economyOutlook(
       snapshot(
@@ -291,5 +334,65 @@ describe("economyOutlook with halted projects", () => {
     expect(o.obligationShortfall).toBe(38);
     const calm = economyOutlook(snapshot(nation({})), "n")!;
     expect(calm.obligationShortfall).toBe(0);
+  });
+});
+
+describe("economyOutlook with colony income", () => {
+  const colonyRules: ColonyIncomeRules = {
+    baselineYear: 1880,
+    startFactorBp: 10_000,
+    slopeBpPerYear: 120,
+    floorBp: 2_500,
+  };
+
+  function withPossessions(values: readonly number[], n: NationState): CampaignSnapshot {
+    const base = snapshot(n);
+    return {
+      ...base,
+      world: {
+        ...base.world,
+        possessions: values.map((value, index) => ({
+          id: `p${String(index)}`,
+          nationId: "n",
+          areaId: `a${String(index)}`,
+          colonyValueBp: SafeInt(value),
+        })),
+      },
+    };
+  }
+
+  it("adds nothing without a ruleset section or without values", () => {
+    const plain = economyOutlook(snapshot(nation({})), "n")!;
+    const noRules = economyOutlook(withPossessions([100], nation({})), "n")!;
+    const noValues = economyOutlook(snapshot(nation({})), "n", { colonyIncome: colonyRules })!;
+    expect(noRules).toEqual(plain);
+    expect(noValues).toEqual(plain);
+    expect(plain.colonyIncome).toBeUndefined();
+  });
+
+  it("projects the month-end treasury the phase will credit", () => {
+    const snap = withPossessions([100, 50], nation({}));
+    const plain = economyOutlook(snap, "n")!;
+    const step = colonyIncomeForNation(
+      colonyRules,
+      snap.world.possessions ?? [],
+      "n",
+      SafeInt(6000),
+      "1880-01",
+    )!;
+    expect(step.amount as number).toBeGreaterThan(0);
+    const o = economyOutlook(snap, "n", { colonyIncome: colonyRules })!;
+    expect(o.colonyIncome).toBe(step.amount as number);
+    expect(o.monthEndTreasury).toBe(plain.monthEndTreasury + (step.amount as number));
+    expect(o.revenue).toBe(plain.revenue);
+    expect(o.projectedNet).toBe(plain.projectedNet + (step.amount as number));
+  });
+
+  it("lets colony income cover an outflow the treasury alone could not", () => {
+    const poor = withPossessions([1000], nation({ treasury: SafeInt(0), expenses: SafeInt(1300) }));
+    const plain = economyOutlook(poor, "n")!;
+    const o = economyOutlook(poor, "n", { colonyIncome: colonyRules })!;
+    expect(plain.shortfall).toBeGreaterThan(0);
+    expect(o.shortfall).toBeLessThan(plain.shortfall);
   });
 });

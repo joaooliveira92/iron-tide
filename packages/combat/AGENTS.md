@@ -11,7 +11,7 @@
 - Integer or fixed-point maths only; record every random outcome through the ledger.
 - Outcome changes need [replay approvals](../../docs/agents/replay-corpus.md).
 - The root export is `resolve`, `advance`, `generate` and the root contract; other modules are subpath seams.
-- Formation keeping is an optional `formation` minute-loop input; without it every hash is unchanged.
-- `src/missiles` is surface-to-surface only, dormant without the optional `missiles` ruleset block.
+- Optional inputs `formation`, `navigation`, `missiles`, `collision` change no hash when absent; `division-ai` is dormant, its memory an explicit input and output.
+- `collisionActivity` stays outside `resultHash`.
 
 Root rules in [AGENTS.md](../../AGENTS.md) apply. Package map: [packages/README.md](../README.md). Test: `pnpm --filter @bluewave/combat test`.

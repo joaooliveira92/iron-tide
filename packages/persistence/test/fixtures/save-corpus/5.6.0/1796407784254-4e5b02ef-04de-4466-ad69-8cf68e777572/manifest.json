@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "hashVersion": "sha256-hex/v1",
+  "files": [
+    {
+      "name": "campaign.json",
+      "hash": "7af166ac04e7ac69f1f0e2c8d310907bc88adab72c2c11a14d36c0cf0546e780"
+    },
+    {
+      "name": "metadata.json",
+      "hash": "cb248c4c9e80e07f1fffe735ae16c2617856572943ceffe70b2693a13829ac69"
+    }
+  ]
+}

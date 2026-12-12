@@ -2,6 +2,7 @@
   "catMaxLines": 200,
   "readRangeMaxLines": 120,
   "readChainDenyAt": 3,
+  "fileReadBudget": 6,
   "pollChainDenyAt": 4,
   "overrideToken": "agent-guard: allow",
   "overrideMinReasonChars": 3,
@@ -20,8 +21,18 @@
   "handoffExemptPromptPrefixes": ["/handoff", "/compact", "/clear"],
   "resumePromptPattern": "^\\s*(continue|resume|keep going|go on)\\b",
   "guardAuditLogEnv": "AGENT_GUARD_AUDIT_LOG",
+  "mutationLockAt": 2,
+  "guardStateDirEnv": "AGENT_GUARD_STATE_DIR",
   "telemetryDirEnv": "CLAUDE_TELEMETRY_DIR",
   "hookStderrMaxChars": 600,
+  "hookTimeoutMinSeconds": 10,
+  "hookTimeoutMaxSeconds": 120,
+  "resumeContextMaxChars": 600,
+  "resumeHandoffMaxAgeMinutes": 720,
   "quietFailTailLines": 40,
-  "quietLogDir": "node_modules/.cache/bluewave-quiet"
+  "quietLogDir": "node_modules/.cache/bluewave-quiet",
+  "alwaysOnMaxBytes": 9093,
+  "agentRoutingDefault": "general-purpose",
+  "agentRoutingDenied": ["general-purpose"],
+  "readDenyPatterns": ["(^|/)golden/replays/", "(^|/)\\.ai/reports/", "(^|/)pnpm-lock\\.yaml$"]
 }

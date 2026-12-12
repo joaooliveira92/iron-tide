@@ -1,3 +1,5 @@
+import { withDivisionAiMemory } from "@bluewave/combat/battleResolution";
+import { DIVISION_AI_MEMORY_VERSION, type DivisionAiMemory } from "@bluewave/combat/division-ai";
 import { BluewaveError } from "@bluewave/contracts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,6 +32,7 @@ import {
   projectionFailureReason,
   startPlayerBattle,
 } from "./playerBattleSession.js";
+import { PlayerBattleRegistry } from "../runtime/playerBattleRegistry.js";
 import { runTurnTransaction } from "./turnTransaction.js";
 import { registerWarSession } from "./warSessionFixture.js";
 
@@ -47,12 +50,15 @@ interface StartValue {
   readonly sessionHash: string;
   readonly resumed: boolean;
   readonly lastOrders: readonly { divisionId: string; stance: string; speedPercent: number }[];
-  readonly view: {
-    readonly minute: number;
+  readonly battleView: {
+    readonly version: string;
+    readonly side: string;
+    readonly pauseReason: string | null;
+    readonly contacts: readonly unknown[];
+    readonly ships: readonly { readonly shipId: string }[];
     readonly ended: boolean;
-    readonly playerNationId: string;
-    readonly attackerId: string;
-    readonly divisions: readonly { divisionId: string; sideId: string }[];
+    readonly status: { readonly minute: number };
+    readonly divisions: readonly { readonly divisionId: string }[];
   };
 }
 
@@ -110,14 +116,11 @@ describe("player battle session over in-memory sidecar stores", () => {
   };
 
   const ordersFor = (value: StartValue, speedPercent: number) => {
-    const side = value.view.playerNationId === value.view.attackerId ? "ATTACKER" : "DEFENDER";
-    return value.view.divisions
-      .filter((division) => division.sideId === side)
-      .map((division) => ({
-        divisionId: division.divisionId,
-        stance: "HOLD" as const,
-        speedPercent,
-      }));
+    return value.battleView.divisions.map((division) => ({
+      divisionId: division.divisionId,
+      stance: "HOLD" as const,
+      speedPercent,
+    }));
   };
 
   const advance = (a: App, battleId: string, mode: "minute" | "to_end", divisions: unknown) =>
@@ -166,17 +169,51 @@ describe("player battle session over in-memory sidecar stores", () => {
     await a.runtime.dispose();
   });
 
+  it("exposes no hostile true name, id or unrevealed class anywhere in the start or advance reply", async () => {
+    const a = app(memoryStores());
+    const battleId = await acceptedBattle(a);
+    const started = await start(a, battleId);
+    const advanced = await advance(a, battleId, "minute", ordersFor(started, 40));
+    if (advanced.outcome !== "success") throw new Error("advance failed");
+    const live = await a.runtime.runPromise(
+      Effect.gen(function* () {
+        return yield* (yield* PlayerBattleRegistry).get(SESSION, battleId);
+      }),
+    );
+    if (live === null) throw new Error("expected a live battle");
+    const side = started.battleView.side;
+    const hostile = live.session.units.filter((unit) => unit.sideId !== side);
+    const ownClasses = new Set(
+      live.session.units.filter((unit) => unit.sideId === side).map((unit) => unit.className),
+    );
+    expect(hostile.length).toBeGreaterThan(0);
+    for (const reply of [started, advanced.value]) {
+      const exposed = JSON.stringify(reply);
+      for (const unit of hostile) {
+        expect(exposed).not.toContain(unit.assetId);
+        expect(exposed).not.toContain(unit.name);
+        if (!ownClasses.has(unit.className)) expect(exposed).not.toContain(unit.className);
+      }
+    }
+    await a.runtime.dispose();
+  });
+
   it("starts fresh, advances a minute, fights to the end and finishes", async () => {
     const a = app(memoryStores());
     const battleId = await acceptedBattle(a);
     const started = await start(a, battleId);
     expect(started.resumed).toBe(false);
     expect(started.lastOrders).toEqual([]);
-    expect(started.view.minute).toBe(0);
+    expect(started.battleView.status.minute).toBe(0);
+    expect(started.battleView.version).toBe("battle_view_v1");
+    expect(started.battleView.pauseReason).toBeNull();
+    expect(started.battleView.contacts).toEqual([]);
 
     const minute = await advance(a, battleId, "minute", ordersFor(started, 40));
     expect(minute.outcome).toBe("success");
-    expect(minute.outcome === "success" && (minute.value as StartValue).view.minute).toBe(1);
+    expect(
+      minute.outcome === "success" && (minute.value as StartValue).battleView.status.minute,
+    ).toBe(1);
 
     const early = await a.run(finishPlayerBattleProgram, { sessionId: SESSION, battleId });
     expect(early).toMatchObject({ outcome: "error", reason: "PLAYER_BATTLE_NOT_FINISHED" });
@@ -208,9 +245,109 @@ describe("player battle session over in-memory sidecar stores", () => {
     const restarted = app(stores);
     const resumed = await start(restarted, battleId);
     expect(resumed.resumed).toBe(true);
-    expect(resumed.view.minute).toBe(2);
+    expect(resumed.battleView.status.minute).toBe(2);
     expect(resumed.sessionHash).toBe(beforeValue.sessionHash);
     expect(resumed.lastOrders).toEqual(orders);
+    await restarted.runtime.dispose();
+  });
+
+  const memory: DivisionAiMemory = {
+    version: DIVISION_AI_MEMORY_VERSION,
+    divisions: [
+      {
+        divisionId: "div-a",
+        mode: "SUPPORT_STATION",
+        modeSinceMinute: 1,
+        supportSide: -1,
+        attacking: true,
+        patrolAnchor: { xMetres: 4_000, yMetres: -2_500 },
+        waypointIndex: 3,
+      },
+    ],
+  };
+
+  async function seedMemory(a: App, battleId: string): Promise<void> {
+    await a.runtime.runPromise(
+      Effect.gen(function* () {
+        const registry = yield* PlayerBattleRegistry;
+        const live = yield* registry.get(SESSION, battleId);
+        if (live === null) throw new Error("battle not started");
+        yield* registry.put(SESSION, battleId, {
+          ...live,
+          session: withDivisionAiMemory(live.session, memory),
+        });
+      }),
+    );
+  }
+
+  it("resumes the division AI memory after a restart with the same session hash", async () => {
+    const stores = memoryStores();
+    const first = app(stores);
+    const battleId = await acceptedBattle(first);
+    const started = await start(first, battleId);
+    const orders = ordersFor(started, 40);
+    await advance(first, battleId, "minute", orders);
+    await seedMemory(first, battleId);
+    const before = await advance(first, battleId, "minute", orders);
+    if (before.outcome !== "success") throw new Error("advance failed");
+    const beforeValue = before.value as StartValue;
+    await first.runtime.dispose();
+
+    const restarted = app(stores);
+    const resumed = await start(restarted, battleId);
+    expect(resumed.resumed).toBe(true);
+    expect(resumed.sessionHash).toBe(beforeValue.sessionHash);
+    const live = await restarted.runtime.runPromise(
+      Effect.gen(function* () {
+        return yield* (yield* PlayerBattleRegistry).get(SESSION, battleId);
+      }),
+    );
+    expect(live?.session.divisionAi?.memory).toEqual(memory);
+    await restarted.runtime.dispose();
+  });
+
+  it("refuses to resume when the saved memory no longer matches its hash", async () => {
+    const stores = memoryStores();
+    const first = app(stores);
+    const battleId = await acceptedBattle(first);
+    const started = await start(first, battleId);
+    const orders = ordersFor(started, 40);
+    await seedMemory(first, battleId);
+    await advance(first, battleId, "minute", orders);
+    const turnId = await first.runtime.runPromise(
+      Effect.gen(function* () {
+        return (yield* (yield* PendingTurnStore).load(join(saveDir, "save")))!.turnId;
+      }),
+    );
+    const saved = await first.runtime.runPromise(
+      Effect.gen(function* () {
+        const load = yield* (yield* PlayerBattleStore).load(join(saveDir, "save"), {
+          turnId,
+          battleId,
+        });
+        if (load.kind !== "found") throw new Error("no save");
+        return load.save;
+      }),
+    );
+    if (saved.divisionAi === null) throw new Error("no checkpoint saved");
+    const tampered: PlayerBattleSave = {
+      ...saved,
+      divisionAi: {
+        ...saved.divisionAi,
+        memory: { ...saved.divisionAi.memory, divisions: [] },
+      },
+    };
+    await first.runtime.runPromise(
+      Effect.gen(function* () {
+        yield* (yield* PlayerBattleStore).save(join(saveDir, "save"), tampered);
+      }),
+    );
+    await first.runtime.dispose();
+
+    const restarted = app(stores);
+    expect(await resumeOf(restarted, battleId)).toBe("resume-failed");
+    const fresh = await start(restarted, battleId);
+    expect(fresh.resumed).toBe(false);
     await restarted.runtime.dispose();
   });
 
@@ -238,7 +375,7 @@ describe("player battle session over in-memory sidecar stores", () => {
     const restarted = app(stores);
     const resumed = await start(restarted, battleId);
     expect(resumed.resumed).toBe(true);
-    expect(resumed.view.minute).toBe(3);
+    expect(resumed.battleView.status.minute).toBe(3);
     expect(resumed.sessionHash).toBe(beforeValue.sessionHash);
     expect(resumed.lastOrders).toEqual(orders);
     await restarted.runtime.dispose();
@@ -314,7 +451,7 @@ describe("player battle session over in-memory sidecar stores", () => {
     expect(await resumeOf(a, battleId)).toBe("save-corrupt");
     const started = await start(a, battleId);
     expect(started.resumed).toBe(false);
-    expect(started.view.minute).toBe(0);
+    expect(started.battleView.status.minute).toBe(0);
     expect(cleared).toEqual([]);
     await a.runtime.dispose();
   });
@@ -330,9 +467,10 @@ describe("player battle session over in-memory sidecar stores", () => {
     );
     const poisoned: PlayerBattleSave = JSON.parse(
       JSON.stringify({
-        schemaVersion: "1.0.0",
+        schemaVersion: "1.1.0",
         turnId,
         battleId,
+        divisionAi: null,
         steps: [{ mode: "minute", divisions: null }],
       }),
     );
@@ -349,7 +487,7 @@ describe("player battle session over in-memory sidecar stores", () => {
       }),
     );
     expect(started.resumed).toBe(false);
-    expect(started.view.minute).toBe(0);
+    expect(started.battleView.status.minute).toBe(0);
     expect(stillThere.kind).toBe("none");
     await a.runtime.dispose();
   });

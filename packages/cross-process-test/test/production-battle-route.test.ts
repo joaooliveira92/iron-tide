@@ -1,4 +1,4 @@
-import type { CampaignSnapshot } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, type CampaignSnapshot } from "@bluewave/campaign";
 import { battleOffersFromRulesets } from "@bluewave/content-compiler";
 import type { BattleOfferRules } from "@bluewave/content-schema";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
@@ -23,6 +23,8 @@ const ENEMY = "italy";
 const SEED = "production-battle-route";
 const TURN = "battle-route-turn";
 
+const { warDeclaration: _aiWarDeclaration, ...staticEnemyOptions } = fleetManagementOptions(PLAYER);
+
 const { state, bundle } = compileProductionCampaign();
 const rules = battleOffersFromRulesets(bundle.rulesets) as BattleOfferRules;
 const { engagementMinimumStrength: _authored, ...rulesWithoutEngagement } = rules;
@@ -42,7 +44,7 @@ function envelopes(
   return bodies.map((body, index) => ({
     commandId: `route-m${String(month)}-${String(index)}`,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `route-ik-m${String(month)}-${String(index)}`,
     timestamp: "route",
     body,
@@ -81,7 +83,7 @@ function execute(
     new DiagnosticCollector(),
     undefined,
     {
-      ...fleetManagementOptions(PLAYER),
+      ...staticEnemyOptions,
       playerNationId: PLAYER,
       battleOffers: offers,
       interruptions: { turnId: `${TURN}-${String(month)}`, recordedInputs },

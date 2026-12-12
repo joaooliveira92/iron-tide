@@ -1,4 +1,8 @@
-import type { CampaignSlot, CampaignSnapshot } from "@bluewave/campaign";
+import {
+  snapshotConcurrencyToken,
+  type CampaignSlot,
+  type CampaignSnapshot,
+} from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import type { DiagnosticCode } from "@bluewave/diagnostics";
 import { AuditChain } from "./audit.js";
@@ -96,7 +100,7 @@ export class CommandLifecycle {
         `Expected version ${this.currentVersion}, got ${envelope.version}`,
       );
     }
-    const computedHash = sha256Hex(canonicalSerialize(snapshot));
+    const computedHash = snapshotConcurrencyToken(snapshot);
     if (envelope.expectedSnapshotHash !== computedHash) {
       return rejectValidation(
         envelope,
@@ -182,7 +186,7 @@ export class CommandLifecycle {
   lock(_envelope: CommandEnvelope<CommandBody>): void {}
   resolve(envelope: CommandEnvelope<CommandBody>, snapshot: CampaignSnapshot): CommandOutcome {
     const body = envelope.body;
-    const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+    const snapshotHash = snapshotConcurrencyToken(snapshot);
     if (body.type === "SetResearchPriority")
       return {
         type: "success",
@@ -239,7 +243,12 @@ export class CommandLifecycle {
         type: "success",
         commandId: envelope.commandId,
         snapshotHash,
-        result: { nationId: body.nationId, fleetId: body.fleetId, toAreaId: body.toAreaId },
+        result: {
+          nationId: body.nationId,
+          fleetId: body.fleetId,
+          toAreaId: body.toAreaId,
+          ...(body.shipIds === undefined ? {} : { shipIds: body.shipIds }),
+        },
       };
     if (body.type === "HaltConstruction" || body.type === "ResumeConstruction")
       return {
@@ -324,13 +333,35 @@ export class CommandLifecycle {
       body.type === "AssignForeignStation" ||
       body.type === "ClearForeignStation" ||
       body.type === "SetShipReadiness" ||
-      body.type === "HoldFleetExercise"
+      body.type === "HoldFleetExercise" ||
+      body.type === "SetTradeDuty"
     )
       return {
         type: "success",
         commandId: envelope.commandId,
         snapshotHash,
         result: { nationId: body.nationId, shipIds: [...body.shipIds] },
+      };
+    if (body.type === "SelectInvasionTarget")
+      return {
+        type: "success",
+        commandId: envelope.commandId,
+        snapshotHash,
+        result: { nationId: body.nationId, warId: body.warId, areaId: body.areaId },
+      };
+    if (body.type === "CancelInvasionTarget")
+      return {
+        type: "success",
+        commandId: envelope.commandId,
+        snapshotHash,
+        result: { nationId: body.nationId, warId: body.warId },
+      };
+    if (body.type === "SetSubmarinePolicy")
+      return {
+        type: "success",
+        commandId: envelope.commandId,
+        snapshotHash,
+        result: { nationId: body.nationId, policy: body.policy },
       };
     if (body.type === "SetSpecialTraining")
       return {

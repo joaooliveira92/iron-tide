@@ -168,6 +168,7 @@ export interface CompiledDesign {
   readonly colonialService?: ColonialFittingResult;
   readonly aluminium?: AluminiumResult;
   readonly antiAircraft?: AntiAircraftResult;
+  readonly fuelType?: "OIL" | "MIXED";
   readonly valid: boolean;
   readonly hash: string;
 }

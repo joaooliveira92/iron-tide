@@ -8,6 +8,7 @@ import {
 } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
@@ -498,7 +499,7 @@ describe("S-5 07: MoveFleet on a fleet holding a foreign-station ship", () => {
   const move = (s: CampaignSnapshot): CommandEnvelope<CommandBody> => ({
     commandId: "mv",
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(s)),
+    expectedSnapshotHash: snapshotConcurrencyToken(s),
     idempotencyKey: "ik-mv",
     timestamp: "test",
     body: { type: "MoveFleet", nationId: "GBR", fleetId: "f1", toAreaId: "mid" },
@@ -524,7 +525,7 @@ describe("S-5 07: MoveFleet on a fleet holding a foreign-station ship", () => {
     const clear: CommandEnvelope<CommandBody> = {
       commandId: "clr",
       version: "0.1.0",
-      expectedSnapshotHash: sha256Hex(canonicalSerialize(afterMove)),
+      expectedSnapshotHash: snapshotConcurrencyToken(afterMove),
       idempotencyKey: "ik-clr",
       timestamp: "test",
       body: { type: "ClearForeignStation", nationId: "GBR", shipIds: ["fs1"] },

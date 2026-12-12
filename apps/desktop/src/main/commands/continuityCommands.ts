@@ -349,10 +349,30 @@ export const replayCampaignProgram: CommandHandler<"replayCampaign"> = withPacka
         const gunneryRules = input === null ? undefined : yield* contentArtifact.loadGunneryRules();
         const missilesRules =
           input === null ? undefined : yield* contentArtifact.loadMissilesRules();
+        const terrain = input === null ? undefined : yield* contentArtifact.loadBattleTerrain();
+        const minefields =
+          input === null ? undefined : yield* contentArtifact.loadBattleMinefields();
         const tensionDrift =
           input === null ? undefined : yield* contentArtifact.loadTensionDriftRules();
+        const fleetMorale =
+          input === null ? undefined : yield* contentArtifact.loadFleetMoraleRules();
+        const fuelShortage =
+          input === null ? undefined : yield* contentArtifact.loadFuelShortageRules();
+        const tradeProtection =
+          input === null ? undefined : yield* contentArtifact.loadTradeProtectionRules();
+        const unrest = input === null ? undefined : yield* contentArtifact.loadUnrestRules();
+        const baseGrowth =
+          input === null ? undefined : yield* contentArtifact.loadBaseGrowthRules();
+        const researchReturns =
+          input === null ? undefined : yield* contentArtifact.loadResearchReturnsRules();
+        const colonyIncome =
+          input === null ? undefined : yield* contentArtifact.loadColonyIncomeRules();
         const peaceBehaviour =
           input === null ? undefined : yield* contentArtifact.loadPeaceBehaviourRules();
+        const warDeclaration =
+          input === null ? undefined : yield* contentArtifact.loadWarDeclarationRules();
+        const aiPosture = input === null ? undefined : yield* contentArtifact.loadAiPostureRules();
+        const invasion = input === null ? undefined : yield* contentArtifact.loadInvasionRules();
         const events = input === null ? undefined : yield* contentArtifact.loadEventContent();
         const constructionEvents =
           input === null ? undefined : yield* contentArtifact.loadConstructionEvents();
@@ -367,10 +387,28 @@ export const replayCampaignProgram: CommandHandler<"replayCampaign"> = withPacka
                   : {}),
                 ...(gunneryRules !== undefined ? { gunneryRules } : {}),
                 ...(missilesRules !== undefined ? { missilesRules } : {}),
+                ...(terrain !== undefined ? { terrain } : {}),
+                ...(minefields !== undefined ? { minefields } : {}),
                 ...(tensionDrift !== undefined ? { tensionDrift } : {}),
+                ...(fleetMorale !== undefined
+                  ? { fleetMorale, playerNationId: metadata.playerSlotId }
+                  : {}),
+                ...(fuelShortage !== undefined ? { fuelShortage } : {}),
+                ...(tradeProtection !== undefined
+                  ? { tradeProtection, playerNationId: metadata.playerSlotId }
+                  : {}),
+                ...(unrest !== undefined ? { unrest, playerNationId: metadata.playerSlotId } : {}),
+                ...(baseGrowth !== undefined ? { baseGrowth } : {}),
+                ...(researchReturns !== undefined ? { researchReturns } : {}),
+                ...(colonyIncome !== undefined ? { colonyIncome } : {}),
                 ...(peaceBehaviour !== undefined
                   ? { peaceBehaviour, playerNationId: metadata.playerSlotId }
                   : {}),
+                ...(warDeclaration !== undefined
+                  ? { warDeclaration, playerNationId: metadata.playerSlotId }
+                  : {}),
+                ...(aiPosture !== undefined ? { aiPosture } : {}),
+                ...(invasion !== undefined ? { invasion } : {}),
                 ...(events !== undefined ? { events, playerNationId: metadata.playerSlotId } : {}),
                 ...(constructionEvents !== undefined ? { constructionEvents } : {}),
               };

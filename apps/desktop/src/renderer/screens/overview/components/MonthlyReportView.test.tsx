@@ -1,3 +1,5 @@
+import { SafeInt } from "@bluewave/contracts";
+import { explainFuelShortage } from "@bluewave/campaign-engine";
 import type { MonthlyReportEntry } from "../../../../shared/reports-contract.js";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -120,6 +122,248 @@ describe("MonthlyReportView", () => {
     expect(
       screen.getByText(/Malta: 300 t on station against 1200 t required, short 900 t/),
     ).toBeTruthy();
+  });
+
+  it("lists the exercise ordering, its result and the tension changes only when the month had them", () => {
+    const { rerender } = render(
+      <MonthlyReportView report={report(1)} previous={undefined} areaName={areaName} />,
+    );
+    expect(screen.queryByText("Fleet exercise")).toBeNull();
+
+    rerender(
+      <MonthlyReportView
+        report={report(1, {
+          fleetExercise: {
+            scheduled: { month: "1880-02", shipIds: ["s1", "s2"] },
+            tension: [],
+          },
+        })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(screen.getByText("Exercise set for 1880-02 with 2 ships.")).toBeTruthy();
+
+    rerender(
+      <MonthlyReportView
+        report={report(2, {
+          fleetExercise: {
+            completed: { month: "1880-02", shipIds: ["s1", "s2"], experienceGained: 5 },
+            tension: [{ otherNationId: "france", before: 2, after: 3 }],
+          },
+        })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(
+      screen.getByText("Exercise held in 1880-02 with 2 ships; divisions gained 5 experience."),
+    ).toBeTruthy();
+    expect(screen.getByText(/tension 2 to 3/)).toBeTruthy();
+  });
+
+  it("renders the trade block with quota, shortfall, merchant pool and losses only when the month had one", () => {
+    const { rerender } = render(
+      <MonthlyReportView report={report(1)} previous={undefined} areaName={areaName} />,
+    );
+    expect(screen.queryByText("Trade protection")).toBeNull();
+
+    rerender(
+      <MonthlyReportView
+        report={report(1, {
+          tradeProtection: { quota: 4, assigned: 4, shortfall: 0, shortfallBp: 0 },
+        })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(screen.getByText("Trade protection")).toBeTruthy();
+    expect(screen.getByText("Quota 4 ships, 4 counted. The quota was met.")).toBeTruthy();
+    expect(screen.queryByTestId("month-report-trade-loss")).toBeNull();
+
+    rerender(
+      <MonthlyReportView
+        report={report(1, {
+          tradeProtection: {
+            quota: 4,
+            assigned: 1,
+            shortfall: 3,
+            shortfallBp: 7500,
+            loss: {
+              raiderHits: 2,
+              submarineHits: 1,
+              pressureHit: true,
+              lossBp: 900,
+              poolBefore: 10000,
+              poolAfter: 9100,
+            },
+          },
+        })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(
+      screen.getByText("Quota 4 ships, 1 counted. Short by 3 ships (75% of the quota)."),
+    ).toBeTruthy();
+    expect(screen.getByTestId("month-report-trade-loss").textContent).toBe(
+      "Merchant pool fell from 100% to 91% (-9%): 2 raider hits, 1 submarine hit, blockade pressure.",
+    );
+  });
+
+  it("lists every raider engagement, internment and release", () => {
+    render(
+      <MonthlyReportView
+        report={report(1, {
+          tradeProtection: {
+            quota: 0,
+            assigned: 0,
+            shortfall: 0,
+            shortfallBp: 0,
+            raiders: [
+              {
+                shipId: "ship_a",
+                shipName: "HMS Alert",
+                event: "ENGAGED",
+                encounter: "INTERCEPTION",
+                victimNationId: "france",
+                outcome: "SUNK",
+              },
+              {
+                shipId: "ship_b",
+                shipName: "HMS Bold",
+                event: "ENGAGED",
+                encounter: "BREAKOUT",
+                victimNationId: "france",
+                outcome: "SURVIVED",
+              },
+              {
+                shipId: "ship_c",
+                shipName: "HMS Cutlass",
+                event: "INTERNED",
+                cause: "FUEL_EXHAUSTION",
+              },
+              { shipId: "ship_d", shipName: "HMS Dauntless", event: "RELEASED" },
+            ],
+          },
+        })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    const rows = screen.getAllByTestId("month-report-raider").map((row) => row.textContent);
+    expect(rows).toEqual([
+      "HMS Alert intercepted a convoy of France and was sunk.",
+      "HMS Bold broke out against the trade of France and survived.",
+      "HMS Cutlass was interned after running out of fuel.",
+      "HMS Dauntless was released from internment.",
+    ]);
+  });
+
+  it("shows a revolution row only when a foreign government changed", () => {
+    const { rerender } = render(
+      <MonthlyReportView report={report(1)} previous={undefined} areaName={areaName} />,
+    );
+    expect(screen.queryByTestId("month-report-revolution")).toBeNull();
+
+    rerender(
+      <MonthlyReportView
+        report={report(1, {
+          foreignRevolutions: [
+            { nationId: "france", governmentBefore: "autocratic", governmentAfter: "communist" },
+          ],
+        })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(screen.getAllByTestId("month-report-revolution")).toHaveLength(1);
+  });
+
+  it("shows the neutral war line for either side even when the month has no trade block", () => {
+    const { rerender } = render(
+      <MonthlyReportView report={report(1)} previous={undefined} areaName={areaName} />,
+    );
+    expect(screen.queryByTestId("month-report-neutral-war")).toBeNull();
+
+    const war = {
+      otherNationId: "germany",
+      warId: "war_uk_germany_1880-03",
+      cause: "UNRESTRICTED_SUBMARINE_INCIDENTS",
+      tension: 10,
+    } as const;
+    rerender(
+      <MonthlyReportView
+        report={report(1, { neutralWars: [{ ...war, role: "DECLARER" }] })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(screen.getByTestId("month-report-neutral-war").textContent).toContain(
+      "forced into war against Germany",
+    );
+
+    rerender(
+      <MonthlyReportView
+        report={report(1, { neutralWars: [{ ...war, role: "TARGET" }] })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    expect(screen.getByTestId("month-report-neutral-war").textContent).toContain(
+      "declared war on your nation",
+    );
+  });
+
+  it("shows the fuel shortage section only when the month had one", () => {
+    const { rerender } = render(
+      <MonthlyReportView report={report(1)} previous={undefined} areaName={areaName} />,
+    );
+    expect(screen.queryByTestId("month-report-fuel-shortage")).toBeNull();
+
+    const fuelShortage = {
+      month: "1880-03",
+      warMonths: 12,
+      blockaded: true,
+      nationBp: 1200,
+      affectedShips: [{ shipId: "ship-a", name: "HMS Alpha" }],
+      cancelledMoveFleetIds: ["fleet-1", "fleet-2"],
+      explanation: explainFuelShortage({
+        rules: {
+          oilAccessNationIds: [],
+          baseBp: 100,
+          perWarMonthBp: 25,
+          maxNationBp: 4000,
+          blockadeMultiplierBp: 30_000,
+          referenceDisplacementKg: 20_000_000,
+          mixedShareBp: 5000,
+        },
+        warMonths: 12,
+        blockaded: true,
+        designs: [
+          { shipId: "ship-a", fuelType: "OIL", normalizedDisplacementKg: SafeInt(10_000_000) },
+        ],
+      }),
+    };
+    rerender(
+      <MonthlyReportView
+        report={report(1, { fuelShortage })}
+        previous={undefined}
+        areaName={areaName}
+      />,
+    );
+    const line = screen.getByTestId("month-report-fuel-shortage").textContent;
+    expect(line).toContain("after 12 months at war");
+    expect(line).toContain("The blockade raised the base rate");
+    expect(screen.getAllByTestId("month-report-fuel-ship")[0]?.textContent).toBe(
+      "HMS Alpha could not sail.",
+    );
+    expect(screen.getByTestId("month-report-fuel-cancelled").textContent).toBe(
+      "2 fleet moves were cancelled.",
+    );
+    const explain = screen.getByTestId("month-report-fuel-explanation").textContent;
+    expect(explain).toContain("HMS Alpha");
+    expect(explain).toContain("Capped at 4000 bp");
   });
 
   it("offers the previous month as a disclosure when one exists", () => {

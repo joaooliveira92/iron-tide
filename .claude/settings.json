@@ -7,7 +7,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-start-cloud.sh\""
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-start-cloud.sh\"",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-start-resume.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -18,7 +29,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/pre-tool-use-bash.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/pre-tool-use-bash.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/pre-tool-use-edit.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/pre-tool-use-routing.mjs\"",
+            "timeout": 10
           }
         ]
       },
@@ -27,7 +59,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/pre-tool-use-delegate.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/pre-tool-use-delegate.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -37,7 +70,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/user-prompt-context.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/user-prompt-context.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -47,7 +81,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -57,7 +92,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -67,7 +103,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -77,7 +114,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -87,7 +125,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\"",
+            "timeout": 10
           }
         ]
       }
@@ -97,7 +136,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/stop-gate.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/stop-gate.mjs\"",
+            "timeout": 30
           }
         ]
       }
@@ -107,7 +147,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/session-telemetry.mjs\"",
+            "timeout": 10
           }
         ]
       }

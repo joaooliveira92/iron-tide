@@ -39,7 +39,7 @@ Mark unavailable evidence as unavailable, not passed.
 
 ## Canonical artifact changes
 
-For every change: old hash, new hash, cause, version impact, compatibility, migration, and regeneration command.
+For every change: old hash, new hash, cause, version impact, compatibility, migration, and repin command (`pnpm replay:record <id>` + `pnpm replay:approve`, `pnpm replay:fuzz record`, or by hand for [non-corpus pins](../../docs/agents/replay-corpus.md#non-corpus-hash-pins)).
 
 ## Tests added
 

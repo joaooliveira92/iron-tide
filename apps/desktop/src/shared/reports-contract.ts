@@ -79,9 +79,103 @@ export interface MonthlyReportPresence {
   readonly prestigeDelta?: number;
 }
 
+export interface MonthlyReportExerciseTension {
+  readonly otherNationId: string;
+  readonly before: number;
+  readonly after: number;
+}
+
+export interface MonthlyReportFleetExercise {
+  readonly scheduled?: { readonly month: string; readonly shipIds: readonly string[] };
+  readonly completed?: {
+    readonly month: string;
+    readonly shipIds: readonly string[];
+    readonly experienceGained: number;
+  };
+  readonly tension: readonly MonthlyReportExerciseTension[];
+}
+
+export interface MonthlyReportTradeProtection {
+  readonly quota: number;
+  readonly assigned: number;
+  readonly shortfall: number;
+  readonly shortfallBp: number;
+  readonly submarineExplanation?: ExplanationTree;
+  readonly loss?: {
+    readonly raiderHits: number;
+    readonly submarineHits?: number;
+    readonly pressureHit: boolean;
+    readonly lossBp: number;
+    readonly poolBefore: number;
+    readonly poolAfter: number;
+  };
+  readonly raiders?: readonly MonthlyReportRaiderEntry[];
+  readonly warshipAttacks?: readonly MonthlyReportWarshipAttackEntry[];
+}
+
+export interface MonthlyReportWarshipAttackEntry {
+  readonly nationId: string;
+  readonly boatId: string;
+  readonly victimShipId: string;
+  readonly victimShipName?: string;
+  readonly outcome: "DAMAGED" | "SUNK";
+  readonly damageBp: number;
+}
+
+export interface MonthlyReportRaiderEntry {
+  readonly shipId: string;
+  readonly shipName?: string;
+  readonly event: "ENGAGED" | "INTERNED" | "RELEASED";
+  readonly encounter?: "INTERCEPTION" | "BREAKOUT";
+  readonly victimNationId?: string;
+  readonly outcome?: "SURVIVED" | "SUNK" | "SCUTTLED" | "INTERNED";
+  readonly cause?: "FUEL_EXHAUSTION" | "BREAKDOWN" | "DAMAGE";
+}
+
+export interface MonthlyReportNeutralWar {
+  readonly role: "DECLARER" | "TARGET";
+  readonly otherNationId: string;
+  readonly warId: string;
+  readonly cause: "UNRESTRICTED_SUBMARINE_INCIDENTS";
+  readonly tension: number;
+}
+
+export interface MonthlyReportRevolution {
+  readonly nationId: string;
+  readonly governmentBefore: string;
+  readonly governmentAfter: string;
+}
+
+export interface MonthlyReportUnrestChange {
+  readonly reasonCode: string;
+  readonly delta: number;
+}
+
+export interface MonthlyReportUnrestConsequence {
+  readonly consequence: "STRIKE" | "REVOLUTION";
+  readonly careerEnded: boolean;
+}
+
+export interface MonthlyReportUnrest {
+  readonly before: number;
+  readonly after: number;
+  readonly changes: readonly MonthlyReportUnrestChange[];
+  readonly consequences: readonly MonthlyReportUnrestConsequence[];
+}
+
 export interface MonthlyReportPeriod {
   readonly from: { readonly year: number; readonly month: number };
   readonly to: { readonly year: number; readonly month: number };
+}
+
+export interface MonthlyReportFuelShortage {
+  readonly month: string;
+  readonly warMonths: number;
+  readonly blockaded: boolean;
+  readonly nationBp: number;
+  readonly affectedShips: readonly { readonly shipId: string; readonly name: string }[];
+  readonly cancelledMoveFleetIds: readonly string[];
+  readonly explanation?: ExplanationTree;
 }
 
 export interface MonthlyReportEntry {
@@ -97,6 +191,12 @@ export interface MonthlyReportEntry {
   readonly priorities: readonly StrategicPriority[];
   readonly battleOutcomes: readonly BattleOutcome[];
   readonly presence?: MonthlyReportPresence;
+  readonly fleetExercise?: MonthlyReportFleetExercise;
+  readonly tradeProtection?: MonthlyReportTradeProtection;
+  readonly fuelShortage?: MonthlyReportFuelShortage;
+  readonly unrest?: MonthlyReportUnrest;
+  readonly foreignRevolutions?: readonly MonthlyReportRevolution[];
+  readonly neutralWars?: readonly MonthlyReportNeutralWar[];
 }
 
 export interface MonthlyReports {

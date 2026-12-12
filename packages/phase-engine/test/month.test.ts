@@ -2,6 +2,7 @@
 import { TEST_RESEARCH_CATALOGUE } from "./research-catalogue.helper.js";
 import type { BudgetProjectCommand, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt, type TurnPhase } from "@bluewave/contracts";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -107,7 +108,7 @@ function makeBudgetCommand(
   budget: SafeInt,
   snapshot: CampaignSnapshot,
 ): CommandEnvelope<BudgetProjectCommand> {
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = snapshotConcurrencyToken(snapshot);
   return {
     commandId: `cmd-${projectId}-${String(budget)}`,
     version: "0.1.0",

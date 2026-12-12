@@ -36,7 +36,7 @@ A 25-year passive playthrough (Britain, 1880 to 1905) produced no events, presti
 
 ## Constraints and non-goals
 
-- Determinism: event draw uses domain-separated RNG, integer maths. Expect golden movement; follow `docs/agents/golden-repinning.md` and stop if a hash moves without an understood cause.
+- Determinism: event draw uses domain-separated RNG, integer maths. Expect golden movement; follow `docs/agents/replay-corpus.md` and stop if a hash moves without an understood cause.
 - Wire formats frozen: any schema change needs a parity test from existing fixtures.
 - Numbers (effect sizes, frequencies) live in content, marked PROVISIONAL.
 - Not in scope: war, battle offers, peace (#422, #483, #484), national traits (#424), air and mines.

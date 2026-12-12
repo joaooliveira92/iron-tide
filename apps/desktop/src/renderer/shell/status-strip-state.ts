@@ -6,6 +6,12 @@ import { economyStatusLabel, researchNote } from "../lib/economy-wording.js";
 import type { PresentationFormat } from "../lib/presentation-format/index.js";
 import { KG_PER_TONNE } from "../lib/presentation-format/units.js";
 import { translate } from "../lib/strings.js";
+import {
+  buildFleetMoraleGauge,
+  buildFleetMoraleRow,
+  type FleetMoraleGauge,
+} from "./fleet-morale-strip.js";
+import { buildUnrestGauge, buildUnrestRow, type UnrestGauge } from "./unrest-strip.js";
 
 export const FOREIGN_STATION_RULE_V1 = "controlled-by-another-nation";
 
@@ -113,6 +119,10 @@ export interface StatusStripModel {
   readonly nationName: string;
   readonly prestige: PrestigeGauge;
   readonly prestigeExplanation?: ExplanationTree;
+  readonly fleetMorale: FleetMoraleGauge;
+  readonly fleetMoraleExplanation?: ExplanationTree;
+  readonly unrest: UnrestGauge;
+  readonly unrestExplanation?: ExplanationTree;
   readonly outlook: OutlookDetail;
   readonly stations: StationDetail;
   readonly ports: readonly PortDetail[];
@@ -416,14 +426,47 @@ function prestigeRow(projection: PlayerProjection): StripRow {
   );
 }
 
+function trainingRow(training: PlayerProjection["training"]): StripRow {
+  const label = "Extra training";
+  const subjects = training?.subjects ?? [];
+  if (training === undefined || subjects.length === 0) {
+    return real(
+      "extra-training",
+      label,
+      translate("shell.training.none"),
+      translate("shell.training.noneNote"),
+    );
+  }
+  const named = subjects.map((entry) =>
+    translate("shell.training.subject", {
+      subject: translate(`fleet.training.subject.${entry.subject}`),
+      months: entry.fundedMonths,
+      unit: translate(entry.fundedMonths === 1 ? "shell.training.month" : "shell.training.months"),
+    }),
+  );
+  return real(
+    "extra-training",
+    label,
+    translate("shell.training.value", {
+      count: subjects.length,
+      percent: training.maintenanceAdderBp / 100,
+    }),
+    translate("shell.training.note", { subjects: named.join(", ") }),
+  );
+}
+
+const CAREER_VALUE_KEY = {
+  SACKED: "shell.prestige.careerSacked",
+  CAMPAIGN_END: "shell.prestige.careerCampaignEnd",
+  REVOLUTION: "shell.prestige.careerRevolution",
+} as const;
+
 function careerRow(career: NonNullable<PlayerProjection["career"]>): StripRow {
-  const sacked = career.reason === "SACKED";
+  const sacked = career.reason !== "CAMPAIGN_END";
   return real(
     "career",
     translate("shell.career.label"),
-    translate(sacked ? "shell.prestige.careerSacked" : "shell.prestige.careerCampaignEnd", {
-      score: career.score,
-    }),
+    translate(CAREER_VALUE_KEY[career.reason], { score: career.score }),
     translate("shell.career.note", {
       score: career.score,
       month: monthName(career.month.month) ?? String(career.month.month),
@@ -463,11 +506,7 @@ export function buildStatusStrip(input: StatusStripInput): StatusStripModel {
   const nation: StripRow[] = [
     prestigeRow(projection),
     ...(projection.career === undefined ? [] : [careerRow(projection.career)]),
-    deferred(
-      "fleet-morale",
-      "Fleet morale",
-      "Only per-division cohesion exists, not a national figure.",
-    ),
+    buildFleetMoraleRow(projection.fleetMorale),
     foreignStations,
     deferred(
       "dock-size",
@@ -480,12 +519,7 @@ export function buildStatusStrip(input: StatusStripInput): StatusStripModel {
       String(economy.shipyardCapacity),
       "Sum of your ports' levels, a stand-in for RTW3 shipyard capacity.",
     ),
-    real(
-      "unrest",
-      "Unrest level",
-      `${projection.unrest ?? 0} / 10`,
-      "National unrest, 0 to 10. A presence shortfall that costs prestige also raises it, and answers to events move it. No revolt follows yet.",
-    ),
+    buildUnrestRow(projection),
     deferred("build-requirement", "Build requirement", "No required building programme exists."),
     deferred("treaty-limits", "Treaty limits", "Naval treaties are not wired into the campaign."),
   ];
@@ -507,7 +541,7 @@ export function buildStatusStrip(input: StatusStripInput): StatusStripModel {
       "Naval aircraft",
       "Aircraft are tactical-only; no campaign budget line.",
     ),
-    deferred("extra-training", "Extra training", "Training programmes are not modelled."),
+    trainingRow(projection.training),
     deferred("intelligence", "Intelligence", "Intelligence spending is not modelled."),
     real(
       "total-expenses",
@@ -553,6 +587,14 @@ export function buildStatusStrip(input: StatusStripInput): StatusStripModel {
     ...(projection.prestige.changeExplanation === undefined
       ? {}
       : { prestigeExplanation: projection.prestige.changeExplanation }),
+    fleetMorale: buildFleetMoraleGauge(projection.fleetMorale),
+    ...(projection.fleetMorale.changeExplanation === undefined
+      ? {}
+      : { fleetMoraleExplanation: projection.fleetMorale.changeExplanation }),
+    unrest: buildUnrestGauge(projection),
+    ...(projection.unrestChange === undefined
+      ? {}
+      : { unrestExplanation: projection.unrestChange.changeExplanation }),
     outlook: buildOutlook(projection, balanceStatus, balanceTone, researchRemark, format),
     stations: buildStations(projection, areas, format),
     ports: buildPorts(projection),

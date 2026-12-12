@@ -92,6 +92,32 @@ function describeDomainEventBody(body: DomainEventBody): string {
       return `${body.nationId}: division ${body.divisionId} experience ${String(body.before)} to ${String(body.after)} (${body.reasonCode}, ${body.sourceId})`;
     case "PrestigeChanged":
       return `${body.nationId}: prestige ${String(body.before)} to ${String(body.after)} (${String(body.delta)}; ${body.reasonCode}, ${body.ruleKind})`;
+    case "UnrestChanged":
+      return `${body.nationId}: unrest ${String(body.before)} to ${String(body.after)} (${String(body.delta)}; ${body.reasonCode})`;
+    case "UnrestConsequence":
+      return `${body.nationId}: ${body.consequence.toLowerCase()} at unrest ${String(body.unrest)} (rate ${String(body.rateBeforeBp)} to ${String(body.rateAfterBp)} bp${body.careerEnded ? ", career ended" : ""})`;
+    case "FleetExerciseScheduled":
+      return `${body.nationId}: fleet exercise set for ${body.month} with ${String(body.shipIds.length)} ships (${body.shipIds.join(", ")})`;
+    case "FleetExerciseCompleted":
+      return `${body.nationId}: fleet exercise held in ${body.month} with ${String(body.shipIds.length)} ships (${String(body.experienceGained)} experience gained)`;
+    case "ExerciseTensionRaised":
+      return `${body.nationId}: exercise raised tension with ${body.otherNationId} from ${String(body.before)} to ${String(body.after)}`;
+    case "TradeProtectionAssessed":
+      return `${body.nationId}: trade protection ${String(body.assigned)} of ${String(body.quota)} ships on duty (short ${String(body.shortfall)})`;
+    case "MerchantLossSuffered":
+      return `${body.nationId}: merchant shipping lost ${String(body.lossBp)} bp (pool ${String(body.poolBefore)} to ${String(body.poolAfter)}; ${String(body.raiderHits)} raider hits, ${String(body.submarineHits)} submarine hits${body.pressureHit ? ", shortfall pressure" : ""})`;
+    case "FuelShortageSuffered":
+      return `${body.nationId}: fuel shortage in ${body.month} (${String(body.nationBp)} bp, ${String(body.warMonths)} war months${body.blockaded ? ", blockaded" : ""}); ${String(body.affectedShipIds.length)} ships affected, ${String(body.cancelledMoveFleetIds.length)} moves cancelled`;
+    case "RaiderEngaged":
+      return `${body.nationId}: raider ${body.shipId} ${body.encounter === "BREAKOUT" ? "broke out against" : "intercepted raiding"} ${body.victimNationId} in ${body.month}: ${body.outcome} (${String(body.damageBp)} bp damage)`;
+    case "SubmarineWarshipAttacked":
+      return `${body.nationId}: submarine ${body.boatId} attacked ${body.victimNationId} warship ${body.victimShipId} in ${body.month}: ${body.outcome} (${String(body.damageBp)} bp damage)`;
+    case "RaiderInterned":
+      return `${body.nationId}: raider ${body.shipId} interned until the war ends (${body.cause})`;
+    case "NeutralWarEntered":
+      return `${body.nationId}: declared war on ${body.targetNationId} in ${body.month} (tension ${String(body.tension)} after unrestricted submarine incidents)`;
+    case "RaiderReleased":
+      return `${body.nationId}: raider ${body.shipId} released from internment`;
     case "PresenceShortfall":
       return `${body.nationId}: presence in ${body.areaId} short by ${body.shortfallTons} t (${body.presentTons} of ${body.requiredTons} t)`;
     case "PrestigeLossRequested":

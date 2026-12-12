@@ -26,6 +26,9 @@ import type {
   MissileSalvoInFlight,
 } from "../missiles/index.js";
 import type { DamageControlContext } from "../damage/damageControlEngineWiring.js";
+import { applyNavigation, type NavigationMinuteOutput } from "../navigation/engineWiring.js";
+import type { NavigationContext } from "../navigation/model.js";
+import type { SeparationRecord } from "../navigation/separation.js";
 import { type AirCombatContext, type AirCombatRecord } from "../air-combat/engineWiring.js";
 import {
   type AirDefenseContext,
@@ -35,6 +38,7 @@ import {
 import {
   buildShipPositions,
   cloneMovementState,
+  evt,
   resolveAirCombatStage,
   resolveAirDefenseStage,
   resolveCollisionsStage,
@@ -53,6 +57,7 @@ import {
   type UnitRun,
 } from "./minuteStages.js";
 import { buildMinuteResult } from "./minuteResult.js";
+import type { CollisionContext, CollisionRecord, CollisionState } from "../collision/index.js";
 import type {
   FormationContext,
   FormationTrack,
@@ -84,6 +89,8 @@ export interface AdvanceMinuteInput {
   airDefense?: AirDefenseContext;
   missiles?: MissileContext;
   formation?: FormationContext;
+  navigation?: NavigationContext;
+  collision?: CollisionContext;
 }
 
 export interface MinuteResult {
@@ -110,12 +117,33 @@ export interface MinuteResult {
   missileSalvos?: readonly MissileSalvoInFlight[];
   formationTracks?: Readonly<Record<string, FormationTrack>>;
   formationRecords?: readonly ShipStationRecord[];
+  navigation?: NavigationMinuteOutput;
+  collisionRecords?: readonly CollisionRecord[];
+  collisionState?: CollisionState;
 }
 
-export function advanceMinute(input: AdvanceMinuteInput): MinuteResult {
+export function advanceMinute(stageInput: AdvanceMinuteInput): MinuteResult {
+  const stage = applyNavigation(stageInput);
+  const result = advanceResolvedMinute(stage.input, stage.output?.separationRecords);
+  return stage.output ? { ...result, navigation: stage.output } : result;
+}
+
+const SEPARATION_EVENT_TYPES = {
+  SEPARATED: "ship_separated",
+  REJOINED: "ship_rejoined",
+  DISORDERED: "ship_disordered",
+} as const;
+
+function advanceResolvedMinute(
+  input: AdvanceMinuteInput,
+  separationRecords: readonly SeparationRecord[] = [],
+): MinuteResult {
   const { battleId } = input.state;
   const minute = input.minute;
   const ledger = new BattleLedger();
+  for (const record of separationRecords) {
+    ledger.append(evt(minute, 0, SEPARATION_EVENT_TYPES[record.kind], 6, record.shipId, battleId));
+  }
   const units = input.state.units ?? [];
 
   const movement: Record<string, MovementState> = {};
@@ -193,6 +221,8 @@ export interface AdvanceMinutesInput {
   airDefense?: AirDefenseContext;
   missiles?: MissileContext;
   formation?: FormationContext;
+  navigation?: NavigationContext;
+  collision?: CollisionContext;
 }
 export interface AdvanceMinutesResult {
   results: MinuteResult[];
@@ -215,6 +245,8 @@ export function advanceMinutes(input: AdvanceMinutesInput): AdvanceMinutesResult
   let airDefense = input.airDefense;
   let missiles = input.missiles;
   let formation = input.formation;
+  let navigation = input.navigation;
+  let collision = input.collision;
   let state: TacticalBattleState = {
     ...input.state,
     contacts: [...(input.state.contacts ?? [])],
@@ -238,6 +270,8 @@ export function advanceMinutes(input: AdvanceMinutesInput): AdvanceMinutesResult
       airDefense,
       missiles,
       formation,
+      navigation,
+      collision,
     });
     results.push(res);
     state = {
@@ -323,9 +357,19 @@ export function advanceMinutes(input: AdvanceMinutesInput): AdvanceMinutesResult
         }),
       };
     }
+    if (navigation && res.navigation) {
+      navigation = {
+        ...navigation,
+        machinery: res.navigation.machinery,
+        ...(res.navigation.separation === undefined
+          ? {}
+          : { separation: res.navigation.separation }),
+      };
+    }
     if (formation && res.formationTracks) {
       formation = { ...formation, tracks: res.formationTracks };
     }
+    if (collision && res.collisionState) collision = { ...collision, state: res.collisionState };
     if (missiles && (res.missileStates || res.missileSalvos)) {
       missiles = {
         ...missiles,

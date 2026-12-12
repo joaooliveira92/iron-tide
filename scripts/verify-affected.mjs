@@ -141,9 +141,31 @@ export function planAffected({ paths, workspaces }) {
   for (const name of expanded) {
     if (reasons[name] === undefined) reasons[name] = ["depends on a changed package"];
   }
+  const contentChanged = workspaces.some(
+    (workspace) => workspace.kind === "content" && named.has(workspace.name),
+  );
+  const readers = contentChanged
+    ? workspaces.filter(
+        (workspace) =>
+          (workspace.kind === "package" || workspace.kind === "app") &&
+          typeof workspace.scripts.test === "string" &&
+          !expanded.includes(workspace.name),
+      )
+    : [];
+  for (const reader of readers) reasons[reader.name] = ["reads changed content"];
+  const readerNames = new Set(readers.map((reader) => reader.name));
   const units = workspaces
-    .filter((workspace) => named.has(workspace.name) || expanded.includes(workspace.name))
-    .map((workspace) => ({ ...workspace, kind: workspace.kind }));
+    .filter(
+      (workspace) =>
+        named.has(workspace.name) ||
+        expanded.includes(workspace.name) ||
+        readerNames.has(workspace.name),
+    )
+    .map((workspace) =>
+      readerNames.has(workspace.name)
+        ? { ...workspace, kind: workspace.kind, scripts: { test: workspace.scripts.test } }
+        : { ...workspace, kind: workspace.kind },
+    );
   if (kinds.has("docs")) units.push(emptyUnit("docs", "documentation", "docs"));
   if (kinds.has("scripts")) units.push(emptyUnit("scripts", "repository-scripts", "scripts"));
   if (kinds.has("golden")) units.push(emptyUnit("golden", "golden", "golden"));
@@ -168,10 +190,29 @@ export function unitCommands(unit) {
   if (unit.kind === "golden") {
     return [{ label: "check:replay-corpus", argv: ["pnpm", "check:replay-corpus"] }];
   }
-  const order = ["build", "typecheck", "test", "lint"];
+  const order = ["build", "typecheck", "test", "test:heavy", "lint"];
   return order
     .filter((script) => typeof unit.scripts[script] === "string")
     .map((script) => ({ label: script, argv: ["pnpm", "--filter", unit.name, script] }));
+}
+
+const REPLAY_CORPUS_RUNNER = "@bluewave/cross-process-test";
+
+export function dependencyBuildCommand(units) {
+  const filters = [];
+  for (const unit of units) {
+    if (unit.kind === "package" || unit.kind === "app") {
+      const selfBuilds = typeof unit.scripts.build === "string";
+      filters.push(`${unit.name}${selfBuilds ? "^..." : "..."}`);
+    } else if (unit.kind === "golden") {
+      filters.push(`${REPLAY_CORPUS_RUNNER}...`);
+    }
+  }
+  if (filters.length === 0) return null;
+  return {
+    label: "workspace-deps",
+    argv: ["pnpm", ...filters.flatMap((filter) => ["--filter", filter]), "build"],
+  };
 }
 
 function safeName(name) {
@@ -250,7 +291,9 @@ export async function execute(
     out.write("verify:affected: no affected packages; nothing to verify\n");
     return 0;
   }
+  const prebuild = dependencyBuildCommand(targets);
   if (dryRun) {
+    if (prebuild !== null) out.write("PLAN workspace-deps (build)\n");
     for (const unit of targets) {
       const labels = unitCommands(unit)
         .map((command) => command.label)
@@ -287,6 +330,26 @@ export async function execute(
   }
   const failures = [];
   const started = now();
+  if (prebuild !== null) {
+    const logPath = resolve(logDir, "workspace-deps-build.log");
+    const result = await spawnCommand({
+      argv: prebuild.argv,
+      cwd: root,
+      logPath,
+      verbose,
+      onChild: (child) => {
+        active = child;
+      },
+    });
+    active = null;
+    if (result.code !== 0 && !interrupted) {
+      release();
+      out.write(`FAIL workspace-deps build (exit ${String(result.code)}) log: ${logPath}\n`);
+      err.write(`\n--- workspace-deps build ---\n${logTail(logPath)}\n`);
+      out.write("verify:affected: workspace dependency build failed; no unit ran\n");
+      return 1;
+    }
+  }
   for (const unit of targets) {
     if (interrupted) break;
     const commands = unitCommands(unit);

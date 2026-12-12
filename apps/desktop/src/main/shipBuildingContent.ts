@@ -1,13 +1,23 @@
 import { hashWithContext } from "@bluewave/deterministic";
 import type { EventEngineContent, MonthExecutorEngineOptions } from "@bluewave/phase-engine";
 import {
+  baseGrowthFromRulesets,
+  researchReturnsFromRulesets,
+  colonyIncomeFromRulesets,
   battleOffersFromRulesets,
   eventResolutionFromRulesets,
   fleetManagementFromRulesets,
+  fleetMoraleFromRulesets,
+  fuelShortageFromRulesets,
+  unrestFromRulesets,
   gunneryFromRulesets,
   missilesFromRulesets,
   peaceBehaviourFromRulesets,
   tensionDriftFromRulesets,
+  tradeProtectionFromRulesets,
+  aiPostureFromRulesets,
+  warDeclarationFromRulesets,
+  invasionFromRulesets,
 } from "@bluewave/content-compiler";
 import { shipBuildingDataFromBundle } from "@bluewave/campaign";
 import {
@@ -117,6 +127,206 @@ export function loadTensionDriftRules(): TensionDriftRules | undefined {
     );
   tensionDrift = { rules: decoded?.value };
   return tensionDrift.rules;
+}
+
+type FleetMoraleRules = Extract<
+  NonNullable<ReturnType<typeof fleetMoraleFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let fleetMorale: { readonly rules: FleetMoraleRules | undefined } | null = null;
+
+export function loadFleetMoraleRules(): FleetMoraleRules | undefined {
+  if (fleetMorale !== null) return fleetMorale.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = fleetMoraleFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset fleetMorale section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  fleetMorale = { rules: decoded?.value };
+  return fleetMorale.rules;
+}
+
+type FuelShortageRules = Extract<
+  NonNullable<ReturnType<typeof fuelShortageFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let fuelShortage: { readonly rules: FuelShortageRules | undefined } | null = null;
+
+export function loadFuelShortageRules(): FuelShortageRules | undefined {
+  if (fuelShortage !== null) return fuelShortage.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = fuelShortageFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset fuelShortage section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  fuelShortage = { rules: decoded?.value };
+  return fuelShortage.rules;
+}
+
+type TradeProtectionRules = Extract<
+  NonNullable<ReturnType<typeof tradeProtectionFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let tradeProtection: { readonly rules: TradeProtectionRules | undefined } | null = null;
+
+export function loadTradeProtectionRules(): TradeProtectionRules | undefined {
+  if (tradeProtection !== null) return tradeProtection.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = tradeProtectionFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset tradeProtection section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  tradeProtection = { rules: decoded?.value };
+  return tradeProtection.rules;
+}
+
+type WarDeclarationRules = Extract<
+  NonNullable<ReturnType<typeof warDeclarationFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let warDeclaration: { readonly rules: WarDeclarationRules | undefined } | null = null;
+
+export function loadWarDeclarationRules(): WarDeclarationRules | undefined {
+  if (warDeclaration !== null) return warDeclaration.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = warDeclarationFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset warDeclaration section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  warDeclaration = { rules: decoded?.value };
+  return warDeclaration.rules;
+}
+
+type AiPostureRules = Extract<
+  NonNullable<ReturnType<typeof aiPostureFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let aiPosture: { readonly rules: AiPostureRules | undefined } | null = null;
+
+export function loadAiPostureRules(): AiPostureRules | undefined {
+  if (aiPosture !== null) return aiPosture.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = aiPostureFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset aiPosture section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  aiPosture = { rules: decoded?.value };
+  return aiPosture.rules;
+}
+
+type InvasionRules = Extract<
+  NonNullable<ReturnType<typeof invasionFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let invasion: { readonly rules: InvasionRules | undefined } | null = null;
+
+export function loadInvasionRules(): InvasionRules | undefined {
+  if (invasion !== null) return invasion.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = invasionFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset invasion section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  invasion = { rules: decoded?.value };
+  return invasion.rules;
+}
+
+type UnrestRules = Extract<
+  NonNullable<ReturnType<typeof unrestFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let unrest: { readonly rules: UnrestRules | undefined } | null = null;
+
+export function loadUnrestRules(): UnrestRules | undefined {
+  if (unrest !== null) return unrest.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = unrestFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset unrest section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  unrest = { rules: decoded?.value };
+  return unrest.rules;
+}
+
+type BaseGrowthRules = Extract<
+  NonNullable<ReturnType<typeof baseGrowthFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let baseGrowth: { readonly rules: BaseGrowthRules | undefined } | null = null;
+
+export function loadBaseGrowthRules(): BaseGrowthRules | undefined {
+  if (baseGrowth !== null) return baseGrowth.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = baseGrowthFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset baseGrowth section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  baseGrowth = { rules: decoded?.value };
+  return baseGrowth.rules;
+}
+
+type ResearchReturnsRules = Extract<
+  NonNullable<ReturnType<typeof researchReturnsFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let researchReturns: { readonly rules: ResearchReturnsRules | undefined } | null = null;
+
+export function loadResearchReturnsRules(): ResearchReturnsRules | undefined {
+  if (researchReturns !== null) return researchReturns.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = researchReturnsFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset researchReturns section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  researchReturns = { rules: decoded?.value };
+  return researchReturns.rules;
+}
+
+type ColonyIncomeRules = Extract<
+  NonNullable<ReturnType<typeof colonyIncomeFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let colonyIncome: { readonly rules: ColonyIncomeRules | undefined } | null = null;
+
+export function loadColonyIncomeRules(): ColonyIncomeRules | undefined {
+  if (colonyIncome !== null) return colonyIncome.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = colonyIncomeFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset colonyIncome section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  colonyIncome = { rules: decoded?.value };
+  return colonyIncome.rules;
 }
 
 type PeaceBehaviourRules = Extract<

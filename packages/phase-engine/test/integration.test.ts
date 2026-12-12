@@ -22,7 +22,7 @@ import {
   monthPipeline,
   ReplayVerifier,
   type PhasePermissions,
-  unifiedSnapshotHash,
+  dynamicStateHash,
 } from "../src/index.js";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
 
@@ -370,7 +370,7 @@ function makeBudgetCommand(
   budget: SafeInt,
   overrides?: Partial<CommandEnvelope<BudgetProjectCommand>>,
 ): CommandEnvelope<BudgetProjectCommand> {
-  const hash = sha256Hex(canonicalSerialize(snapshot));
+  const hash = dynamicStateHash(snapshot);
   return {
     commandId: `cmd-${projectId}-${String(budget)}`,
     version: "0.1.0",
@@ -418,7 +418,7 @@ describe("Full-slice integration", () => {
     const r1 = run();
     const r2 = run();
 
-    expect(unifiedSnapshotHash(r1.finalSnapshot)).toBe(unifiedSnapshotHash(r2.finalSnapshot));
+    expect(dynamicStateHash(r1.finalSnapshot)).toBe(dynamicStateHash(r2.finalSnapshot));
     expect(r1.commandLedger.hash()).toBe(r2.commandLedger.hash());
     expect(r1.eventLedger.hash()).toBe(r2.eventLedger.hash());
     expect(r1.financialLedger.hash()).toBe(r2.financialLedger.hash());
@@ -463,7 +463,7 @@ describe("Full-slice integration", () => {
       snapshot,
       [cmd],
       originalLedger,
-      unifiedSnapshotHash(original.finalSnapshot),
+      dynamicStateHash(original.finalSnapshot),
       "replay-seed",
       collector,
     );
@@ -540,7 +540,7 @@ describe("Full-slice integration", () => {
     const cmdFra: CommandEnvelope<BudgetProjectCommand> = {
       commandId: "cmd-fra-overbudget",
       version: "0.1.0",
-      expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+      expectedSnapshotHash: dynamicStateHash(snapshot),
       idempotencyKey: "ik-fra-overbudget",
       timestamp: "integration-test",
       body: {
@@ -707,13 +707,10 @@ describe("Full-slice integration", () => {
     const executor = new MonthExecutor();
     const cmd = makeBudgetCommand(snapshot, "uk", "con-gbr-ship-battleship2", SafeInt(50));
 
-    const result1 = executor.execute(snapshot, [cmd], "rng-stable-seed", new DiagnosticCollector());
-    const hash1 = result1.randomLedger.hash();
+    const run = () =>
+      executor.execute(snapshot, [cmd], "rng-stable-seed", new DiagnosticCollector());
 
-    const result2 = executor.execute(snapshot, [cmd], "rng-stable-seed", new DiagnosticCollector());
-    const hash2 = result2.randomLedger.hash();
-
-    expect(hash1).toBe(hash2);
+    expect(run().randomLedger.hash()).toBe(run().randomLedger.hash());
   });
 
   it("12. Permitted RNG families and aggregate ownership are declared once", () => {
@@ -724,11 +721,13 @@ describe("Full-slice integration", () => {
       "appropriation",
       "battle_generation",
       "battle_resolution",
+      "fleet_movement",
       "resolve_aircraft_development",
       "resolve_carrier_operations",
       "resolve_diplomacy",
       "resolve_research",
       "sacking",
+      "unrest",
       "weather_generation",
     ]);
 
@@ -736,9 +735,7 @@ describe("Full-slice integration", () => {
     expect(openingPhase.permissions.rng).toBe(false);
     expect(openingPhase.permissions.writes).toEqual([]);
 
-    const commandCollectPhase = monthPipeline.nodes.find(
-      (node) => node.id === "command_collection",
-    )!;
+    const commandCollectPhase = monthPipeline.nodes.find((n) => n.id === "command_collection")!;
     expect(commandCollectPhase.permissions.rng).toBe(false);
   });
 

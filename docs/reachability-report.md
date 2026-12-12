@@ -4,16 +4,16 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 
 | Status | Rows |
 | --- | --- |
-| reachable | 42 |
-| dormant-by-decision | 13 |
-| internal | 16 |
+| reachable | 46 |
+| dormant-by-decision | 17 |
+| internal | 18 |
 
 ## Reachable
 
 | Row | Player verb | Screen | Evidence |
 | --- | --- | --- | --- |
 | set-research-priority | Set a research priority for a technology field | `screens/research/ResearchScreen.tsx` | `apps/desktop/src/renderer/screens/research/ResearchScreen.test.tsx` |
-| move-fleet | Order a fleet along a route, one hop a month | `screens/strategic-map/StrategicMapScreen.tsx` | `apps/desktop/src/renderer/screens/strategic-map/StrategicMapScreen.test.tsx` |
+| move-fleet | Order a fleet or chosen ships along a sea route | `screens/strategic-map/StrategicMapScreen.tsx` | `apps/desktop/src/renderer/screens/strategic-map/StrategicMapScreen.test.tsx` |
 | assign-station | Post ships to a named station | `screens/fleet/station/FleetStationSection.tsx` | `apps/desktop/src/renderer/screens/fleet/station/useStationAssignment.test.tsx` |
 | set-ship-readiness | Set a ship to active, reserve or mothballed | `screens/fleet/station/FleetStationSection.tsx` | `apps/desktop/src/renderer/screens/fleet/station/useStationAssignment.test.tsx` |
 | fund-special-training | Fund up to two special-training subjects | `screens/fleet/training/FleetTrainingSection.tsx` | `apps/desktop/src/renderer/screens/fleet/training/FleetTrainingView.test.tsx` |
@@ -42,6 +42,10 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | prestige | See and act on national prestige | `shell/status-strip/cards/PrestigeCard.tsx` | `apps/desktop/src/renderer/shell/PrestigeCardEvent.test.tsx` |
 | presence-shortfall-prestige | Lose prestige for an uncovered station | `shell/status-strip/cards/PrestigeCard.tsx` | `apps/desktop/src/renderer/shell/PrestigePresenceShortfall.test.tsx` |
 | presence-queued-order-warning | Be warned that a queued order leaves a station short | `screens/fleet/components/PresenceWarnings.tsx` | `apps/desktop/src/renderer/screens/fleet/components/PresenceWarnings.test.tsx` |
+| fleet-morale | See fleet morale fall | `shell/status-strip/panels/NationPanel.tsx` | `apps/desktop/src/renderer/shell/StatusStrip.test.tsx` |
+| fuel-shortage | See a fuel shortage and the moves it cancelled | `screens/fleet/station/FleetStationSection.tsx` | `apps/desktop/src/renderer/screens/fleet/station/FleetStationView.test.tsx` |
+| trade-duty | Assign trade or raider duty | `screens/fleet/trade/FleetTradeSection.tsx` | `apps/desktop/src/renderer/screens/fleet/trade/FleetTradeView.test.tsx` |
+| submarine-policy | Set submarine warfare policy | `screens/diplomacy/components/SubmarinePolicyPanel.tsx` | `apps/desktop/src/main/commands/diplomacySubmarinePolicy.test.ts` |
 | presence-revolt-pressure | See unrest after uncovered stations | `shell/status-strip/panels/NationPanel.tsx` | `apps/desktop/src/renderer/shell/StatusStripUnrest.test.tsx` |
 | ship-readiness | See and manage ship readiness | `screens/fleet/station/FleetStationSection.tsx` | `apps/desktop/src/renderer/screens/fleet/station/useStationAssignment.test.tsx` |
 | combat-fought-battle | Fight a battle: gunnery, spotting, contact, movement, weather, damage, torpedoes under stance, speed and course orders | `screens/battle/PlayerBattleScreen.tsx` | `apps/desktop/src/main/commands/battleOfferCommands.test.ts` |
@@ -61,14 +65,18 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | --- | --- | --- |
 | construction-events | Learn why a build slipped or cost more | #584 |
 | event-answer-unrest | See unrest rise or fall after a crisis answer | #427 |
+| invasion-target | Select or cancel an invasion target within range | #1003 |
+| invasion-range | See how far an invasion can reach and what changes it | #1003 |
 | division-battle-experience | Divisions gain experience from the battles they fight | #276 |
 | aircraft-and-carriers | Develop aircraft and operate carriers | RULES.md#dormant-by-decision |
 | combat-air-combat | Air combat and air defence in a battle | RULES.md#dormant-by-decision |
 | combat-carrier-operations | Carrier operations in a battle | RULES.md#dormant-by-decision |
 | combat-mines | Mine laying and sweeping | RULES.md#dormant-by-decision |
 | combat-missiles | Surface-to-surface missile salvos | RULES.md#dormant-by-decision |
+| combat-navigation | Machinery speed effects: fouling, breakdowns, vibration | RULES.md#dormant-by-decision |
 | combat-formation | Formation keeping | RULES.md#dormant-by-decision |
 | combat-submarines | Submarine operations | RULES.md#dormant-by-decision |
+| combat-division-ai | Division AI orders in battle | RULES.md#dormant-by-decision |
 | combat-coastal-defense | Coastal defence batteries | RULES.md#dormant-by-decision |
 | combat-smoke | Smokescreens and funnel smoke | RULES.md#dormant-by-decision |
 | national-traits | Play a nation whose national traits change shipbuilding, prestige loss, budget and surprise attack | #424 |
@@ -83,6 +91,8 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | design-studies | Design study bookkeeping | - |
 | foreign-contract-monthly | Monthly foreign-contract, insight and war-policy steps | - |
 | phase-engine-infrastructure | Errors, ledger, month pipeline and replay verification | - |
+| combat-terrain | Coast, shoals and base exclusion zones in battle | - |
+| battle-terrain-placement | Area terrain handed to battle resolution by campaign area | - |
 | combat-tactical-core | Tactical simulation loop, clock, targeting and battle generation | - |
 | combat-battle-resolution | Battle resolution, auto-resolution, endings and ledger | - |
 | combat-aircraft-model | Aircraft data model shared by air combat and carriers | - |

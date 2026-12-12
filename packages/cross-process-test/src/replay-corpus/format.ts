@@ -1,12 +1,17 @@
+import { canonicalSerialize, compareCodePoints } from "@bluewave/deterministic";
+import { OFFER_RESPONSES } from "@bluewave/messages";
 import { Data, Result, Schema, SchemaIssue } from "effect";
 
-export const REPLAY_FORMAT_VERSION = 2;
-export const SUPPORTED_REPLAY_FORMAT_VERSIONS = [1, 2] as const;
+export const REPLAY_FORMAT_VERSION = 4;
+export const SUPPORTED_REPLAY_FORMAT_VERSIONS = [1, 2, 3, 4] as const;
+export const DYNAMIC_HASH_FORMAT_VERSION = 4;
 
 export const REPLAY_SETUP_IDS = [
   "armed-adriatic-war",
   "armed-malta-war",
   "certain-construction-events",
+  "raider-interception",
+  "unrest-phase",
 ] as const;
 export type ReplaySetupId = (typeof REPLAY_SETUP_IDS)[number];
 
@@ -59,6 +64,32 @@ const SetSpecialTrainingBody = Schema.Struct({
   type: Schema.Literal("SetSpecialTraining"),
   nationId: Id,
   subjects: Schema.Array(Id),
+});
+
+const SetTradeDutyBody = Schema.Struct({
+  type: Schema.Literal("SetTradeDuty"),
+  nationId: Id,
+  shipIds: Schema.Array(Id),
+  duty: Schema.Literals(["TRADE_PROTECTION", "RAIDER", "NONE"]),
+});
+
+const SelectInvasionTargetBody = Schema.Struct({
+  type: Schema.Literal("SelectInvasionTarget"),
+  nationId: Id,
+  warId: Id,
+  areaId: Id,
+});
+
+const CancelInvasionTargetBody = Schema.Struct({
+  type: Schema.Literal("CancelInvasionTarget"),
+  nationId: Id,
+  warId: Id,
+});
+
+const SetSubmarinePolicyBody = Schema.Struct({
+  type: Schema.Literal("SetSubmarinePolicy"),
+  nationId: Id,
+  policy: Schema.Literals(["FLEET_SUPPORT", "PRIZE_RULES", "UNRESTRICTED"]),
 });
 
 const HoldFleetExerciseBody = Schema.Struct({
@@ -114,6 +145,7 @@ const MoveFleetBody = Schema.Struct({
   nationId: Id,
   fleetId: Id,
   toAreaId: Id,
+  shipIds: Schema.optional(Schema.Array(Id)),
 });
 
 export const ReplayCommandBodySchema = Schema.Union([
@@ -122,6 +154,10 @@ export const ReplayCommandBodySchema = Schema.Union([
   OrderConstructionBody,
   SetShipReadinessBody,
   SetSpecialTrainingBody,
+  SetTradeDutyBody,
+  SetSubmarinePolicyBody,
+  SelectInvasionTargetBody,
+  CancelInvasionTargetBody,
   HoldFleetExerciseBody,
   ChangeDivisionDoctrineBody,
   AssignForeignStationBody,
@@ -143,9 +179,19 @@ export const ReplayCommandEnvelopeSchema = Schema.Struct({
 
 export type ReplayCommandEnvelope = typeof ReplayCommandEnvelopeSchema.Type;
 
+export const ReplayOfferAnswerSchema = Schema.Struct({
+  ordinal: Count,
+  interruptionId: Id,
+  battleId: Id,
+  response: Schema.Literals(OFFER_RESPONSES),
+});
+
+export type ReplayOfferAnswer = typeof ReplayOfferAnswerSchema.Type;
+
 const MonthCheckpoint = Schema.Struct({
   turnNumber: Count,
   commands: Schema.Array(ReplayCommandEnvelopeSchema),
+  offerAnswers: Schema.optionalKey(Schema.Array(ReplayOfferAnswerSchema)),
   snapshotHash: Hash,
   commandLedgerDigest: Schema.optionalKey(Hash),
   replayVerificationHash: Schema.optionalKey(Hash),
@@ -163,7 +209,7 @@ export const ReplayFileSchema = Schema.Struct({
   rulesetVersion: Schema.String,
   compatibilityVersion: Schema.String,
   seed: Schema.String,
-  contentHash: Hash,
+  contentHash: Schema.optionalKey(Hash),
   initial: Schema.Struct({
     kind: Schema.Literal("production-pack"),
     pack: Schema.String,
@@ -172,7 +218,11 @@ export const ReplayFileSchema = Schema.Struct({
   }),
   engineOptions: Schema.Union([
     Schema.Struct({ kind: Schema.Literal("default") }),
-    Schema.Struct({ kind: Schema.Literal("player"), playerNationId: Schema.String }),
+    Schema.Struct({
+      kind: Schema.Literal("player"),
+      playerNationId: Schema.String,
+      battleOffers: Schema.optionalKey(Schema.Literal(true)),
+    }),
   ]),
   months: Schema.Array(MonthCheckpoint),
 });
@@ -187,6 +237,20 @@ export class ReplayFileError extends Data.TaggedError("ReplayFileError")<{
 const parseOptions = { onExcessProperty: "error", errors: "all" } as const;
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1();
 const decodeFile = Schema.decodeUnknownResult(ReplayFileSchema, parseOptions);
+
+export function legacyStampError(file: ReplayFile): ReplayFileError | undefined {
+  const stamped = file.months.some(
+    (m) =>
+      m.commands.length > 0 ||
+      m.commandLedgerDigest !== undefined ||
+      m.replayVerificationHash !== undefined,
+  );
+  return file.formatVersion < DYNAMIC_HASH_FORMAT_VERSION && stamped
+    ? new ReplayFileError({
+        message: `Replay format version ${String(file.formatVersion)} stamps commands and verifier digests with the full snapshot hash, which the concurrency token replaced; re-record as format version ${String(DYNAMIC_HASH_FORMAT_VERSION)}`,
+      })
+    : undefined;
+}
 
 export function decodeReplayFile(text: string): Result.Result<ReplayFile, ReplayFileError> {
   let raw: unknown;
@@ -226,5 +290,48 @@ export function decodeReplayFile(text: string): Result.Result<ReplayFile, Replay
       }),
     );
   }
+  if (decoded.success.formatVersion >= 3 && decoded.success.contentHash !== undefined) {
+    return Result.fail(
+      new ReplayFileError({
+        message: `Replay file failed validation: contentHash: format version ${String(decoded.success.formatVersion)} records no content hash`,
+      }),
+    );
+  }
+  const { engineOptions } = decoded.success;
+  const offersEnabled = engineOptions.kind === "player" && engineOptions.battleOffers === true;
+  if (!offersEnabled && decoded.success.months.some((m) => m.offerAnswers !== undefined)) {
+    return Result.fail(
+      new ReplayFileError({
+        message:
+          "Replay file failed validation: months.offerAnswers: recorded without engineOptions.battleOffers",
+      }),
+    );
+  }
+  if (
+    offersEnabled &&
+    decoded.success.months.some(
+      (m) => m.commandLedgerDigest !== undefined || m.replayVerificationHash !== undefined,
+    )
+  ) {
+    return Result.fail(
+      new ReplayFileError({
+        message:
+          "Replay file failed validation: months.commandLedgerDigest: engine digests cannot be pinned with engineOptions.battleOffers: the verifier replays a month without an interruption channel",
+      }),
+    );
+  }
   return Result.succeed(decoded.success);
+}
+
+export function serializeReplayFile(file: ReplayFile): string {
+  const { months, ...head } = file;
+  const record: Record<string, unknown> = { ...head, months };
+  const lines = Object.keys(record)
+    .sort(compareCodePoints)
+    .map((key) =>
+      key === "months"
+        ? `${canonicalSerialize(key)}:[\n${months.map((m) => canonicalSerialize(m)).join(",\n")}\n]`
+        : `${canonicalSerialize(key)}:${canonicalSerialize(record[key])}`,
+    );
+  return `{\n${lines.join(",\n")}\n}\n`;
 }

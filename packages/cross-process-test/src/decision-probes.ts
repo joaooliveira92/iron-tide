@@ -1,4 +1,8 @@
-import type { CampaignSlot, CampaignSnapshot } from "@bluewave/campaign";
+import {
+  snapshotConcurrencyToken,
+  type CampaignSlot,
+  type CampaignSnapshot,
+} from "@bluewave/campaign";
 import { buildConstructionDesignCatalog } from "@bluewave/campaign-engine";
 import {
   CommandIdempotencyMap,
@@ -55,7 +59,7 @@ function envelope(
   return {
     commandId,
     version: "0.1.0",
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey: `ik-${commandId}`,
     timestamp: "n3-decision-probe",
     body,

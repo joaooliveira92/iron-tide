@@ -1,5 +1,5 @@
 import type { CampaignSnapshot } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { dynamicStateHash } from "@bluewave/campaign";
 import type { CommandBody, CommandEnvelope, CommandLedger } from "@bluewave/commands";
 import type { DiagnosticCollector } from "@bluewave/diagnostics";
 import { MonthExecutor } from "./month.js";
@@ -52,7 +52,7 @@ export class ReplayVerifier {
       engineOptions,
     );
 
-    const replayedFinalHash = unifiedSnapshotHash(result.finalSnapshot);
+    const replayedFinalHash = dynamicStateHash(result.finalSnapshot);
 
     const originalOutcomes = originalCommandLedger.all;
     const replayedOutcomes = result.commandLedger.all;

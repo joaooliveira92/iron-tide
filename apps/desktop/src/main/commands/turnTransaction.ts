@@ -145,8 +145,20 @@ export const runTurnTransaction = (
     const fleetManagement = yield* contentArtifact.loadFleetManagementRules();
     const gunneryRules = yield* contentArtifact.loadGunneryRules();
     const missilesRules = yield* contentArtifact.loadMissilesRules();
+    const terrain = yield* contentArtifact.loadBattleTerrain();
+    const minefields = yield* contentArtifact.loadBattleMinefields();
     const tensionDrift = yield* contentArtifact.loadTensionDriftRules();
+    const fleetMorale = yield* contentArtifact.loadFleetMoraleRules();
+    const fuelShortage = yield* contentArtifact.loadFuelShortageRules();
+    const tradeProtection = yield* contentArtifact.loadTradeProtectionRules();
+    const unrest = yield* contentArtifact.loadUnrestRules();
+    const baseGrowth = yield* contentArtifact.loadBaseGrowthRules();
+    const researchReturns = yield* contentArtifact.loadResearchReturnsRules();
+    const colonyIncome = yield* contentArtifact.loadColonyIncomeRules();
     const peaceBehaviour = yield* contentArtifact.loadPeaceBehaviourRules();
+    const warDeclaration = yield* contentArtifact.loadWarDeclarationRules();
+    const aiPosture = yield* contentArtifact.loadAiPostureRules();
+    const invasion = yield* contentArtifact.loadInvasionRules();
     const events = yield* contentArtifact.loadEventContent();
     const constructionEvents = yield* contentArtifact.loadConstructionEvents();
 
@@ -184,10 +196,26 @@ export const runTurnTransaction = (
           : {}),
         ...(gunneryRules !== undefined ? { gunneryRules } : {}),
         ...(missilesRules !== undefined ? { missilesRules } : {}),
+        ...(terrain !== undefined ? { terrain } : {}),
+        ...(minefields !== undefined ? { minefields } : {}),
         ...(tensionDrift !== undefined ? { tensionDrift } : {}),
+        ...(fleetMorale !== undefined ? { fleetMorale, playerNationId: record.playerSlotId } : {}),
+        ...(fuelShortage !== undefined ? { fuelShortage } : {}),
+        ...(tradeProtection !== undefined
+          ? { tradeProtection, playerNationId: record.playerSlotId }
+          : {}),
+        ...(unrest !== undefined ? { unrest, playerNationId: record.playerSlotId } : {}),
+        ...(baseGrowth !== undefined ? { baseGrowth } : {}),
+        ...(researchReturns !== undefined ? { researchReturns } : {}),
+        ...(colonyIncome !== undefined ? { colonyIncome } : {}),
         ...(peaceBehaviour !== undefined
           ? { peaceBehaviour, playerNationId: record.playerSlotId }
           : {}),
+        ...(warDeclaration !== undefined
+          ? { warDeclaration, playerNationId: record.playerSlotId }
+          : {}),
+        ...(aiPosture !== undefined ? { aiPosture } : {}),
+        ...(invasion !== undefined ? { invasion } : {}),
         ...(events !== undefined ? { events, playerNationId: record.playerSlotId } : {}),
         ...(constructionEvents !== undefined ? { constructionEvents } : {}),
         ...(channel !== undefined ? { interruptions: channel } : {}),
@@ -345,6 +373,9 @@ export const runTurnTransaction = (
           postSnapshot: nextSnapshot,
           ledgerEntries,
           domainEvents: result.eventLedger.all,
+          tradeProtectionRules: tradeProtection,
+          fuelShortageRules: fuelShortage,
+          randomDecisions: result.randomLedger.all,
         });
         const existing = yield* reports.load(record.saveDir);
         const appended = yield* reports.append(existing, entry);

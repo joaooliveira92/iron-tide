@@ -4,15 +4,21 @@ import type { BattleManifest } from "@bluewave/combat";
 import {
   advancePlayerBattleMinute,
   createPlayerBattleSession,
+  divisionAiCheckpointOf,
   playerBattleResult,
   playerBattleSessionHash,
-  playerBattleView,
+  restoreDivisionAiCheckpoint,
   runPlayerBattleToEnd,
   type AutoResolverNation,
   type PlayerBattleSession,
 } from "@bluewave/combat/battleResolution";
 import { isBluewaveError } from "@bluewave/contracts";
-import { gunQualityRulesForBattle, trainingEffectsFor } from "@bluewave/phase-engine";
+import {
+  battleMinefieldsOf,
+  battleTerrainOf,
+  gunQualityRulesForBattle,
+  trainingEffectsFor,
+} from "@bluewave/phase-engine";
 import type { ShipBuildingContent } from "@bluewave/ship-design";
 import { Effect } from "effect";
 import type {
@@ -22,7 +28,10 @@ import type {
   StartPlayerBattleResult,
 } from "../../shared/player-battle-contract.js";
 import { toCombatOrders } from "../../shared/player-battle-orders.js";
-import type { PlayerBattleStep } from "../playerBattleSidecar.js";
+import { BATTLE_VIEW_INVALID, boundaryBattleView } from "./battleViewBoundary.js";
+import type { BattleMinefieldsByArea } from "../battleMinefields.js";
+import type { BattleTerrainByArea } from "../battleTerrain.js";
+import type { PlayerBattleSave, PlayerBattleStep } from "../playerBattleSidecar.js";
 import { CampaignSessionStore } from "../runtime/campaignSessionStore.js";
 import { ContentArtifact } from "../runtime/contentArtifact.js";
 import { DecisionSource } from "../runtime/decisionSource.js";
@@ -71,9 +80,10 @@ type Replay =
   | { readonly kind: "replayed"; readonly session: PlayerBattleSession }
   | { readonly kind: "failed" };
 
-function replaySteps(session: PlayerBattleSession, steps: readonly PlayerBattleStep[]): Replay {
+function replaySave(session: PlayerBattleSession, save: PlayerBattleSave): Replay {
   try {
-    return { kind: "replayed", session: steps.reduce(applyStep, session) };
+    const replayed = save.steps.reduce(applyStep, session);
+    return { kind: "replayed", session: restoreDivisionAiCheckpoint(replayed, save.divisionAi) };
   } catch {
     return { kind: "failed" };
   }
@@ -118,6 +128,8 @@ export function projectSession(
   gunneryRules?: GunneryRules,
   missilesRules?: MissilesRules,
   shipBuilding?: ShipBuildingContent,
+  terrain?: BattleTerrainByArea,
+  minefields?: BattleMinefieldsByArea,
 ): PlayerBattleSession | PlayerBattleRefusal {
   const manifest = (snapshot.wars.battleManifests ?? []).find(
     (candidate) => candidate.battleId === battleId,
@@ -155,6 +167,8 @@ export function projectSession(
       ...(gunneryRules === undefined ? {} : { gunneryRadar: gunneryRules.radar }),
       ...(gunQuality === undefined ? {} : { gunQuality }),
       ...(missilesRules === undefined ? {} : { missilesRules }),
+      ...battleTerrainOf(terrain, manifest.areaId),
+      ...battleMinefieldsOf(minefields, manifest.areaId),
     });
   } catch (error) {
     return refuse("PLAYER_BATTLE_PROJECTION_FAILED", projectionFailureReason(error));
@@ -212,6 +226,8 @@ export const startPlayerBattle = (input: {
     const gunneryRules = yield* (yield* ContentArtifact).loadGunneryRules();
     const missilesRules = yield* (yield* ContentArtifact).loadMissilesRules();
     const shipBuilding = yield* (yield* ContentArtifact).loadShipBuildingContent();
+    const terrain = yield* (yield* ContentArtifact).loadBattleTerrain();
+    const minefields = yield* (yield* ContentArtifact).loadBattleMinefields();
     const projected = projectSession(
       outcome.snapshot,
       input.battleId,
@@ -221,6 +237,8 @@ export const startPlayerBattle = (input: {
       gunneryRules,
       missilesRules,
       shipBuilding,
+      terrain,
+      minefields,
     );
     if (isRefusal(projected)) return projected;
 
@@ -233,7 +251,7 @@ export const startPlayerBattle = (input: {
     let steps: readonly PlayerBattleStep[] = [];
     let resume: ResumeOutcome = loaded.kind === "corrupt" ? "save-corrupt" : "fresh";
     if (loaded.kind === "found" && loaded.save.steps.length > 0) {
-      const replay = replaySteps(projected, loaded.save.steps);
+      const replay = replaySave(projected, loaded.save);
       if (replay.kind === "replayed") {
         session = replay.session;
         steps = loaded.save.steps;
@@ -244,10 +262,14 @@ export const startPlayerBattle = (input: {
       }
     }
 
+    const boundary = boundaryBattleView(session, steps.at(-1));
+    if (boundary.kind === "invalid") {
+      return refuse(BATTLE_VIEW_INVALID, ...boundary.diagnostics);
+    }
     yield* (yield* PlayerBattleRegistry).put(input.sessionId, input.battleId, { session, steps });
     const value: StartPlayerBattleResult = {
       sessionHash: playerBattleSessionHash(session),
-      view: playerBattleView(session),
+      battleView: boundary.view,
       resumed: resume === "resumed",
       lastOrders: [...(steps.at(-1)?.divisions ?? [])],
     };
@@ -267,20 +289,25 @@ export const stepPlayerBattle = (input: {
       return refuse("PLAYER_BATTLE_NOT_STARTED", "Start the player battle before advancing it");
     }
     const next = applyStep(live.session, input.step);
+    const boundary = boundaryBattleView(next, input.step);
+    if (boundary.kind === "invalid") {
+      return refuse(BATTLE_VIEW_INVALID, ...boundary.diagnostics);
+    }
     const steps = [...live.steps, input.step];
     yield* registry.put(input.sessionId, input.battleId, { session: next, steps });
     const pending = yield* (yield* PendingTurnStore).load(record.saveDir);
     if (pending !== null) {
       yield* (yield* PlayerBattleStore).save(record.saveDir, {
-        schemaVersion: "1.0.0",
+        schemaVersion: "1.1.0",
         turnId: pending.turnId,
         battleId: input.battleId,
         steps,
+        divisionAi: divisionAiCheckpointOf(next),
       });
     }
     const value: AdvancePlayerBattleResult = {
       sessionHash: playerBattleSessionHash(next),
-      view: playerBattleView(next),
+      battleView: boundary.view,
       result: next.ended ? toResultDto(next) : null,
     };
     return { kind: "stepped" as const, value };

@@ -6,6 +6,7 @@ import type { CampaignState } from "@bluewave/campaign";
 import type { CommandEnvelope, MoveFleetCommand } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { Effect, Layer } from "effect";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -267,7 +268,7 @@ describe.each(adapters)("command queue (%s adapter)", (_name, makeLayer) => {
         });
         const [stamped] = yield* queue.forExecution("s1", snapshot);
         expect(stamped?.commandId).toBe("c1");
-        expect(stamped?.expectedSnapshotHash).toBe(sha256Hex(canonicalSerialize(snapshot)));
+        expect(stamped?.expectedSnapshotHash).toBe(snapshotConcurrencyToken(snapshot));
       }),
     );
   });

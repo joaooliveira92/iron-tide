@@ -3,17 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { CampaignSnapshot } from "@bluewave/campaign";
-import { unifiedSnapshotHash } from "@bluewave/campaign";
+import { snapshotConcurrencyToken, unifiedSnapshotHash } from "@bluewave/campaign";
 import type { ConstructionEvent } from "@bluewave/content-schema";
 import {
+  battleOffersFromRulesets,
   eventResolutionFromRulesets,
   fleetManagementFromRulesets,
-  peaceBehaviourFromRulesets,
   tensionDriftFromRulesets,
+  tradeProtectionFromRulesets,
+  unrestFromRulesets,
 } from "@bluewave/content-compiler";
 import type { CommandBody, CommandEnvelope } from "@bluewave/commands";
 import { SafeInt } from "@bluewave/contracts";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { loadResult, SaveStore, restampState } from "@bluewave/persistence";
 import { MonthExecutor, type EventEngineContent, type MonthResult } from "@bluewave/phase-engine";
@@ -21,18 +22,46 @@ import { Result } from "effect";
 
 import {
   PRODUCTION_PACK_DIR,
+  compileProductionBattleTerrain,
   compileProductionCampaign,
   type ContentInputPerturbation,
 } from "../production-pack.js";
-import { LEDGER_ORDER, ledgerEntryText, monthCheckpoint } from "./checkpoint.js";
+import {
+  LEDGER_ORDER,
+  catalogueFingerprint,
+  firstLedgerDifference,
+  ledgerEntryText,
+  monthCheckpoint,
+  replayStateHash,
+} from "./checkpoint.js";
+import { formatDivergence, type ReplayDivergence, type VerifyOutcome } from "./divergence.js";
 import { commandLedgerDigest, replayVerificationHash } from "./engine-digests.js";
 import {
+  executeAnswering,
+  offerSessionFor,
+  recordedInputOf,
+  suspensionError,
+  type OfferSession,
+} from "./offers.js";
+import {
+  productionAiPosture,
+  productionBaseGrowth,
+  productionColonyIncome,
+  productionPeaceBehaviour,
+  productionResearchReturns,
+  productionWarDeclaration,
+} from "./optional-sections.js";
+import { SETUPS } from "./setups.js";
+import {
+  DYNAMIC_HASH_FORMAT_VERSION,
   REPLAY_FORMAT_VERSION,
   ReplayFileError,
   decodeReplayFile,
-  type LedgerName,
+  legacyStampError,
+  serializeReplayFile,
   type ReplayCommandEnvelope,
   type ReplayFile,
+  type ReplayOfferAnswer,
   type ReplaySetupId,
 } from "./format.js";
 
@@ -49,46 +78,10 @@ export interface ReplayScenario {
   readonly playerNationId?: string;
   readonly setup?: ReplaySetupId;
   readonly engineDigests?: boolean;
+  readonly battleOffers?: boolean;
 }
 
-export interface ReplayDivergence {
-  readonly month: number;
-  readonly turnNumber: number;
-  readonly where:
-    | "content"
-    | "initial"
-    | "snapshot"
-    | "commandDigest"
-    | "verifier"
-    | "roundtrip"
-    | LedgerName;
-  readonly entryIndex?: number;
-  readonly expected: string;
-  readonly actual: string;
-  readonly expectedCount?: number;
-  readonly actualCount?: number;
-  readonly actualEntry?: string;
-}
-
-export function formatDivergence(d: ReplayDivergence): string {
-  const entry = d.entryIndex === undefined ? "" : ` entry ${String(d.entryIndex)}`;
-  const lines = [
-    `month ${String(d.month)} (turn ${String(d.turnNumber)}) ${d.where}${entry}`,
-    `  expected ${d.expected}`,
-    `  actual   ${d.actual}`,
-  ];
-  if (d.expectedCount !== undefined && d.actualCount !== undefined) {
-    lines.push(
-      `  ledger length expected ${String(d.expectedCount)}, actual ${String(d.actualCount)}`,
-    );
-  }
-  if (d.actualEntry !== undefined) lines.push(`  actual entry ${d.actualEntry}`);
-  return `${lines.join("\n")}\n`;
-}
-
-export type VerifyOutcome =
-  | { readonly ok: true; readonly months: number }
-  | { readonly ok: false; readonly divergence: ReplayDivergence };
+export { formatDivergence, type ReplayDivergence, type VerifyOutcome };
 
 const PACK = "1880";
 
@@ -96,6 +89,12 @@ let productionCampaign: ReturnType<typeof compileProductionCampaign> | undefined
 function production(): ReturnType<typeof compileProductionCampaign> {
   productionCampaign ??= compileProductionCampaign();
   return productionCampaign;
+}
+
+let productionTerrain: ReturnType<typeof compileProductionBattleTerrain> | null = null;
+function productionBattleTerrain() {
+  if (productionTerrain === null) productionTerrain = compileProductionBattleTerrain();
+  return productionTerrain;
 }
 
 function productionFleetManagement() {
@@ -111,37 +110,6 @@ function productionFleetManagement() {
 export function productionStartSnapshot(): CampaignSnapshot {
   return production().state.snapshot;
 }
-
-const ARMED_FIREPOWER = SafeInt(400);
-const COMMISSIONED_SHIP = "aut_tegetthoff";
-const ADRIATIC_NATIONS: readonly string[] = ["austria_hungary", "italy"];
-const MALTA_NATIONS: readonly string[] = ["austria_hungary", "uk"];
-
-function armedWar(armedNations: readonly string[], snapshot: CampaignSnapshot): CampaignSnapshot {
-  const nations = new Map(snapshot.nations);
-  for (const nationId of armedNations) {
-    const nation = nations.get(nationId);
-    if (nation === undefined) continue;
-    nations.set(nationId, {
-      ...nation,
-      fleets: nation.fleets.map((fleet) => ({
-        ...fleet,
-        ships: fleet.ships.map((ship) => ({
-          ...ship,
-          firepower: ARMED_FIREPOWER,
-          isUnderConstruction: ship.id === COMMISSIONED_SHIP ? false : ship.isUnderConstruction,
-        })),
-      })),
-    });
-  }
-  return { ...snapshot, nations };
-}
-
-const SETUPS: Readonly<Record<ReplaySetupId, (snapshot: CampaignSnapshot) => CampaignSnapshot>> = {
-  "armed-adriatic-war": (snapshot) => armedWar(ADRIATIC_NATIONS, snapshot),
-  "armed-malta-war": (snapshot) => armedWar(MALTA_NATIONS, snapshot),
-  "certain-construction-events": (snapshot) => snapshot,
-};
 
 const CERTAIN_PROBABILITY_BP = 10_000;
 const CERTAIN_OVERRUN_MIN_BP = 3_000;
@@ -223,12 +191,12 @@ function productionTensionDrift() {
   return decoded.value;
 }
 
-function productionPeaceBehaviour() {
-  const decoded = peaceBehaviourFromRulesets(production().bundle.rulesets);
+function productionTradeProtection() {
+  const decoded = tradeProtectionFromRulesets(production().bundle.rulesets);
   if (decoded === undefined) return undefined;
   if (!decoded.ok)
     throw new ReplayFileError({
-      message: `production peaceBehaviour section is invalid at '${decoded.field}'`,
+      message: `production tradeProtection section is invalid at '${decoded.field}'`,
     });
   return decoded.value;
 }
@@ -242,6 +210,17 @@ function productionEvents(): EventEngineContent | undefined {
     });
   const catalogue = production().bundle.campaign?.events ?? [];
   return catalogue.length === 0 ? undefined : { rules: decoded.value, catalogue };
+}
+
+function productionUnrest() {
+  const decoded = unrestFromRulesets(production().bundle.rulesets);
+  if (decoded === undefined)
+    throw new ReplayFileError({ message: "production rulesets have no unrest section" });
+  if (!decoded.ok)
+    throw new ReplayFileError({
+      message: `production unrest section is invalid at '${decoded.field}'`,
+    });
+  return decoded.value;
 }
 
 let answerPrestigeCodes: ReadonlySet<string> | undefined;
@@ -269,13 +248,29 @@ function productionConstructionEvents(setup?: ReplaySetupId) {
 export function fleetManagementOptions(playerNationId?: string, setup?: ReplaySetupId) {
   const fleetManagement = productionFleetManagement();
   const tensionDrift = productionTensionDrift();
-  const peaceBehaviour = productionPeaceBehaviour();
+  const tradeProtection = productionTradeProtection();
+  const peaceBehaviour = productionPeaceBehaviour(production().bundle.rulesets);
+  const warDeclaration = productionWarDeclaration(production().bundle.rulesets);
+  const aiPosture = productionAiPosture(production().bundle.rulesets);
   const events = productionEvents();
   const constructionEvents = productionConstructionEvents(setup);
+  const terrain = productionBattleTerrain();
+  const unrest = productionUnrest();
+  const baseGrowth = productionBaseGrowth(production().bundle.rulesets);
+  const researchReturns = productionResearchReturns(production().bundle.rulesets);
+  const colonyIncome = productionColonyIncome(production().bundle.rulesets);
   return {
+    ...(terrain === undefined ? {} : { terrain }),
+    ...(baseGrowth === undefined ? {} : { baseGrowth }),
+    ...(researchReturns === undefined ? {} : { researchReturns }),
+    ...(colonyIncome === undefined ? {} : { colonyIncome }),
+    ...(unrest === undefined ? {} : { unrest }),
     ...(fleetManagement === undefined ? {} : { fleetManagement }),
     ...(tensionDrift === undefined ? {} : { tensionDrift }),
+    ...(tradeProtection === undefined ? {} : { tradeProtection }),
     ...(peaceBehaviour === undefined ? {} : { peaceBehaviour }),
+    ...(warDeclaration === undefined ? {} : { warDeclaration }),
+    ...(aiPosture === undefined ? {} : { aiPosture }),
     ...(events === undefined ? {} : { events }),
     ...(constructionEvents === undefined ? {} : { constructionEvents }),
     ...(playerNationId === undefined ? {} : { playerNationId }),
@@ -286,44 +281,78 @@ export function playerNationOf(engineOptions: ReplayFile["engineOptions"]): stri
   return engineOptions.kind === "player" ? engineOptions.playerNationId : undefined;
 }
 
-export function advance(
+function productionBattleOffers() {
+  const rules = battleOffersFromRulesets(production().bundle.rulesets);
+  if (rules === undefined)
+    throw new ReplayFileError({ message: "production rulesets have no battleOffers section" });
+  return rules;
+}
+
+export interface AdvancedMonth {
+  readonly result: MonthResult;
+  readonly offerAnswers: readonly ReplayOfferAnswer[];
+  readonly next: CampaignSnapshot;
+}
+
+export function advanceResult(
   snapshot: CampaignSnapshot,
   seed: string,
   perturb?: Omit<ExecutorPerturbation, "month">,
   playerNationId?: string,
   setup?: ReplaySetupId,
-) {
-  const executed = new MonthExecutor().execute(
-    perturb?.snapshot?.(snapshot) ?? snapshot,
-    perturb?.commands?.(snapshot) ?? [],
-    perturb?.seed?.(monthSeed(seed, snapshot)) ?? monthSeed(seed, snapshot),
-    new DiagnosticCollector(),
-    undefined,
-    fleetManagementOptions(playerNationId, setup),
-  );
+  offers?: OfferSession,
+): Result.Result<AdvancedMonth, ReplayFileError> {
+  const start = perturb?.snapshot?.(snapshot) ?? snapshot;
+  const commands = perturb?.commands?.(snapshot) ?? [];
+  const monthSeedValue = perturb?.seed?.(monthSeed(seed, snapshot)) ?? monthSeed(seed, snapshot);
+  const baseOptions = fleetManagementOptions(playerNationId, setup);
+  const execute = (answers: readonly ReplayOfferAnswer[]) =>
+    new MonthExecutor().execute(
+      start,
+      commands,
+      monthSeedValue,
+      new DiagnosticCollector(),
+      undefined,
+      offers === undefined
+        ? baseOptions
+        : {
+            ...baseOptions,
+            battleOffers: productionBattleOffers(),
+            interruptions: {
+              turnId: monthSeed(seed, snapshot),
+              recordedInputs: answers.map(recordedInputOf),
+            },
+          },
+    );
+  const { executed, answers } = executeAnswering(execute, offers, Number(snapshot.turnNumber));
   perturb?.afterExecute?.(executed);
   const result =
     perturb?.closing === undefined
       ? executed
       : { ...executed, finalSnapshot: perturb.closing(executed.finalSnapshot) };
-  if (result.outcome === "suspended") {
-    throw new Error(
-      `Month ${String(snapshot.turnNumber)} suspended for an interruption; replay format v${String(REPLAY_FORMAT_VERSION)} cannot record it`,
-    );
-  }
-  return {
+  if (result.outcome === "suspended" && result.suspended !== undefined)
+    return Result.fail(suspensionError(result.suspended, offers, Number(snapshot.turnNumber)));
+  return Result.succeed({
     result,
+    offerAnswers: answers,
     next: {
       ...result.finalSnapshot,
       turnNumber: SafeInt.add(result.finalSnapshot.turnNumber, SafeInt.ONE),
     },
-  };
+  });
+}
+
+export function advance(...args: Parameters<typeof advanceResult>): AdvancedMonth {
+  const stepped = advanceResult(...args);
+  if (Result.isFailure(stepped)) throw stepped.failure;
+  return stepped.success;
 }
 
 export interface ExecutedMonth {
   readonly turnNumber: number;
   readonly result: MonthResult;
   readonly commands: readonly ReplayCommandEnvelope[];
+  readonly offerAnswers: readonly ReplayOfferAnswer[];
   readonly startSnapshot: CampaignSnapshot;
 }
 
@@ -332,7 +361,7 @@ export function scenarioEnvelopes(
   month: number,
   snapshot: CampaignSnapshot,
 ): ReplayCommandEnvelope[] {
-  const snapshotHash = sha256Hex(canonicalSerialize(snapshot));
+  const snapshotHash = snapshotConcurrencyToken(snapshot);
   return (scenario.commands ?? [])
     .filter((command) => command.month === month)
     .map((command, index) => {
@@ -358,11 +387,13 @@ export function* executeScenario(scenario: ReplayScenario): Generator<ExecutedMo
       { commands: () => commands as CommandEnvelope<CommandBody>[] },
       scenario.playerNationId,
       scenario.setup,
+      offerSessionFor(scenario),
     );
     yield {
       turnNumber: Number(snapshot.turnNumber),
       result: step.result,
       commands,
+      offerAnswers: step.offerAnswers,
       startSnapshot: snapshot,
     };
     snapshot = step.next;
@@ -370,10 +401,12 @@ export function* executeScenario(scenario: ReplayScenario): Generator<ExecutedMo
 }
 
 export function recordReplay(scenario: ReplayScenario): string {
-  const { state, contentHash } = production();
+  const { state } = production();
   const months: ReplayFile["months"][number][] = [];
   for (const executed of executeScenario(scenario)) {
-    const checkpoint = monthCheckpoint(executed.turnNumber, executed.result, executed.commands);
+    const base = monthCheckpoint(executed.turnNumber, executed.result, executed.commands);
+    const checkpoint =
+      executed.offerAnswers.length === 0 ? base : { ...base, offerAnswers: executed.offerAnswers };
     const isLast = months.length === scenario.months - 1;
     months.push(
       scenario.engineDigests === true
@@ -401,37 +434,23 @@ export function recordReplay(scenario: ReplayScenario): string {
     rulesetVersion: state.snapshot.rulesetVersion,
     compatibilityVersion: state.snapshot.compatibilityVersion,
     seed: scenario.seed,
-    contentHash,
     initial: {
       kind: "production-pack",
       pack: PACK,
-      snapshotHash: unifiedSnapshotHash(startSnapshot(scenario.setup)),
+      snapshotHash: replayStateHash(REPLAY_FORMAT_VERSION, startSnapshot(scenario.setup)),
       ...(scenario.setup === undefined ? {} : { setup: scenario.setup }),
     },
     engineOptions:
       scenario.playerNationId === undefined
         ? { kind: "default" }
-        : { kind: "player", playerNationId: scenario.playerNationId },
+        : {
+            kind: "player",
+            playerNationId: scenario.playerNationId,
+            ...(scenario.battleOffers === true ? { battleOffers: true as const } : {}),
+          },
     months,
   };
-  return `${canonicalSerialize(file)}\n`;
-}
-
-export function firstLedgerDifference(
-  expected: readonly string[],
-  actual: readonly string[],
-): { entryIndex: number; expected: string; actual: string } | undefined {
-  const length = Math.max(expected.length, actual.length);
-  for (let entryIndex = 0; entryIndex < length; entryIndex++) {
-    if (expected[entryIndex] !== actual[entryIndex]) {
-      return {
-        entryIndex,
-        expected: expected[entryIndex] ?? "(missing)",
-        actual: actual[entryIndex] ?? "(missing)",
-      };
-    }
-  }
-  return undefined;
+  return serializeReplayFile(file);
 }
 
 export function verifyReplay(
@@ -441,6 +460,8 @@ export function verifyReplay(
   const decoded = decodeReplayFile(text);
   if (Result.isFailure(decoded)) return Result.fail(decoded.failure);
   const file = decoded.success;
+  const legacy = legacyStampError(file);
+  if (legacy !== undefined) return Result.fail(legacy);
   const { contentHash } =
     options.contentInput === undefined
       ? production()
@@ -448,7 +469,7 @@ export function verifyReplay(
   const fail = (divergence: ReplayDivergence) =>
     Result.succeed<VerifyOutcome>({ ok: false, divergence });
 
-  if (contentHash !== file.contentHash) {
+  if (file.contentHash !== undefined && contentHash !== file.contentHash) {
     return fail({
       month: 0,
       turnNumber: 0,
@@ -459,7 +480,8 @@ export function verifyReplay(
   }
   let snapshot =
     options.initial?.(startSnapshot(file.initial.setup)) ?? startSnapshot(file.initial.setup);
-  const initialHash = unifiedSnapshotHash(snapshot);
+  const initialHash = replayStateHash(file.formatVersion, snapshot);
+  const catalogue = catalogueFingerprint(snapshot);
   if (initialHash !== file.initial.snapshotHash) {
     return fail({
       month: 0,
@@ -472,7 +494,7 @@ export function verifyReplay(
   for (const [index, recorded] of file.months.entries()) {
     const month = index + 1;
     const perturb = options.perturb?.month === month ? options.perturb : undefined;
-    const step = advance(
+    const stepped = advanceResult(
       snapshot,
       file.seed,
       {
@@ -481,8 +503,29 @@ export function verifyReplay(
       },
       playerNationOf(file.engineOptions),
       file.initial.setup,
+      file.engineOptions.kind === "player" && file.engineOptions.battleOffers === true
+        ? { answers: recorded.offerAnswers ?? [], record: false }
+        : undefined,
     );
-    const actual = monthCheckpoint(Number(snapshot.turnNumber), step.result, recorded.commands);
+    if (Result.isFailure(stepped)) return Result.fail(stepped.failure);
+    const step = stepped.success;
+    const actual = monthCheckpoint(
+      Number(snapshot.turnNumber),
+      step.result,
+      recorded.commands,
+      file.formatVersion,
+    );
+    const finalCatalogue = catalogueFingerprint(step.result.finalSnapshot);
+    if (file.formatVersion >= DYNAMIC_HASH_FORMAT_VERSION && finalCatalogue !== catalogue) {
+      const turnNumber = actual.turnNumber;
+      return fail({
+        month,
+        turnNumber,
+        where: "catalogue",
+        expected: catalogue,
+        actual: finalCatalogue,
+      });
+    }
     for (const ledger of LEDGER_ORDER) {
       const difference = firstLedgerDifference(
         recorded.ledgers[ledger].entryHashes,

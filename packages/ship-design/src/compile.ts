@@ -296,7 +296,11 @@ function compileResolved(
     ...(antiAircraft === null ? {} : { antiAircraft }),
     valid: !hasBlocking(sorted),
   };
-  return { ...body, hash: sha256Hex(canonicalSerialize(withoutSubjects(body))) };
+  return {
+    ...body,
+    ...(plant.fuelType === "COAL" ? {} : { fuelType: plant.fuelType }),
+    hash: sha256Hex(canonicalSerialize(withoutSubjects(body))),
+  };
 }
 
 export type ProductionCompile =

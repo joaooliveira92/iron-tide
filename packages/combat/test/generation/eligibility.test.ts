@@ -96,6 +96,28 @@ describe("eligible-asset gathering (AC-6)", () => {
     expect(exclusions[0]?.reason).toBe(FUEL_BATTLE_INELIGIBLE);
   });
 
+  it("excludes a fuel-shortage ship with its own code and keeps the readiness code distinct (#1005)", () => {
+    const base = {
+      classId: "battleship",
+      shipType: "BB",
+      locationAreaId: "area_battle",
+      firepower: 30,
+      hitPoints: 100,
+    };
+    const ships = [
+      { ...buildShip({ id: "a", ...base }), fuelShortage: true as const },
+      buildShip({ id: "b", ...base }),
+    ];
+    const { eligible, exclusions } = gatherEligibleAssets(
+      input(ships, { resolveReadiness: (ship) => (ship.id === "b" ? 40 : 100) }),
+    );
+    expect(eligible).toEqual([]);
+    const byId = new Map(exclusions.map((e) => [e.assetId, e.reason]));
+    expect(byId.get("a")).toBe("FUEL_SHORTAGE_BATTLE_INELIGIBLE");
+    expect(byId.get("b")).toBe(FUEL_BATTLE_INELIGIBLE);
+    expect(FUEL_BATTLE_INELIGIBLE).toBe("FUEL_BATTLE_INELIGIBLE");
+  });
+
   it("orders complete divisions before unattached, then divisionId, position, assetId", () => {
     const ships = [
       buildShip({

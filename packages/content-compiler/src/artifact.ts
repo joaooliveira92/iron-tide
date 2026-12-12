@@ -13,6 +13,11 @@ import { Predicate, Result, Schema } from "effect";
 import { Compiler } from "./compiler.js";
 import type { CompilerInput } from "./index.js";
 import { BUNDLE_GENERATED_BY } from "./stages/compile.js";
+import {
+  TERRAIN_ARTIFACT_FILENAME,
+  buildTerrainArtifact,
+  type TerrainArtifact,
+} from "./terrainArtifact.js";
 
 export const CONTENT_BUNDLE_ARTIFACT_KIND = "content-bundle";
 export const CONTENT_BUNDLE_COMPATIBILITY_VERSION = "0.1.0";
@@ -45,7 +50,7 @@ const ContentBundleManifestSchema = Schema.Struct({
 
 const ContentLockSchema = Schema.Struct({
   contentVersion: Schema.String,
-  bodyHash: Schema.String,
+  bodyHash: Schema.optionalKey(Schema.String),
   algorithm: Schema.String,
 });
 
@@ -65,6 +70,7 @@ export interface ContentBundleArtifact {
   readonly contentVersion: string;
   readonly artifactJson: string;
   readonly manifestJson: string;
+  readonly terrain?: TerrainArtifact;
 }
 
 export type ContentBundleVerification =
@@ -77,9 +83,11 @@ export type ContentBundleVerification =
 
 export interface ContentLock {
   readonly contentVersion: string;
-  readonly bodyHash: string;
+  readonly bodyHash?: string;
   readonly algorithm: string;
 }
+
+export type ContentLockMode = "dev" | "release";
 
 export type ContentLockVerification =
   | { readonly ok: true }
@@ -94,6 +102,7 @@ export type ContentLockVerification =
 export function verifyContentLock(
   artifact: ContentBundleArtifact,
   lock: unknown,
+  mode: ContentLockMode = "dev",
 ): ContentLockVerification {
   if (!Predicate.isObject(lock)) {
     return {
@@ -108,7 +117,7 @@ export function verifyContentLock(
       ok: false,
       code: "CONTENT_LOCK_INVALID",
       message:
-        "The content lock must carry string 'contentVersion', 'bodyHash' and 'algorithm' fields.",
+        "The content lock must carry string 'contentVersion' and 'algorithm' fields and, if present, a string 'bodyHash'.",
     };
   }
   const { contentVersion, bodyHash, algorithm } = decodedLock.success;
@@ -122,7 +131,15 @@ export function verifyContentLock(
     };
   }
   const actualHash = artifact.envelope.bodyHash;
-  if (actualHash !== bodyHash) {
+  if (mode === "release" && bodyHash === undefined) {
+    return {
+      ok: false,
+      code: "CONTENT_LOCK_HASH_MISSING",
+      message: `The content lock records no body hash; run the content lock refresh before promoting to main (rebuilt artifact has '${actualHash}').`,
+      actual: actualHash,
+    };
+  }
+  if (mode === "release" && bodyHash !== undefined && actualHash !== bodyHash) {
     return {
       ok: false,
       code: "CONTENT_LOCK_HASH_MISMATCH",
@@ -200,6 +217,7 @@ export function buildContentBundleArtifact(
     contentVersion: output.contentVersion,
     artifactJson: canonicalSerialize(bundle),
     manifestJson: canonicalSerialize(manifest),
+    ...(output.terrain !== undefined ? { terrain: buildTerrainArtifact(output.terrain) } : {}),
   };
 }
 
@@ -215,6 +233,13 @@ export function writeContentBundleArtifact(
   const manifestPath = resolve(outDir, CONTENT_MANIFEST_FILENAME);
   const tempArtifact = artifactPath + ".tmp";
   const tempManifest = manifestPath + ".tmp";
+  if (artifact.terrain !== undefined) {
+    writeFileSync(
+      resolve(outDir, TERRAIN_ARTIFACT_FILENAME),
+      artifact.terrain.artifactJson,
+      "utf8",
+    );
+  }
   try {
     writeFileSync(tempArtifact, artifact.artifactJson, "utf8");
     writeFileSync(tempManifest, artifact.manifestJson, "utf8");

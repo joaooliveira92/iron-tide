@@ -152,7 +152,7 @@ export {
 export { monthPipeline } from "./phases.js";
 export type { ReplayMismatch, ReplayResult, ReplayStepResult } from "./replay.js";
 export { ReplayVerifier } from "./replay.js";
-export { unifiedSnapshotHash } from "@bluewave/campaign";
+export { dynamicStateHash, unifiedSnapshotHash } from "@bluewave/campaign";
 export type {
   TacticalBattleDivergence,
   TacticalBattleVerification,
@@ -161,6 +161,7 @@ export type {
 } from "./tacticalReplay.js";
 export { TacticalReplayVerifier } from "./tacticalReplay.js";
 export { gunQualityRulesForBattle } from "./battleGunQuality.js";
+export { battleMinefieldsOf, battleTerrainOf } from "./battleTerrain.js";
 export { AVIATION_TECHNOLOGY, resolveAircraftDevelopment } from "./aircraft.js";
 export { resolveCarrierOperations } from "./carrier-operations.js";
 export * from "./designStudies.js";

@@ -4,6 +4,7 @@ import {
   SHIP_LAID_UP_BATTLE_INELIGIBLE,
   SHIP_ALREADY_RESERVED_FOR_BATTLE,
   FUEL_BATTLE_INELIGIBLE,
+  FUEL_SHORTAGE_BATTLE_INELIGIBLE,
   BATTLE_RANGE_INELIGIBLE,
 } from "./reasonCodes.js";
 import { compareStrings } from "../core/ordering.js";
@@ -44,6 +45,7 @@ export interface GatherEligibleAssetsInput {
   divisionIdFor?: (shipId: string) => string | undefined;
   divisionPositionFor?: (shipId: string) => number | undefined;
   engagementKind?: BattleEngagementKind;
+  anyArea?: boolean;
 }
 
 export function gatherEligibleAssets(input: GatherEligibleAssetsInput): {
@@ -70,8 +72,12 @@ export function gatherEligibleAssets(input: GatherEligibleAssetsInput): {
       exclusions.push({ assetId: ship.id, reason: SHIP_ALREADY_RESERVED_FOR_BATTLE });
       continue;
     }
-    if (ship.locationAreaId !== input.areaId) {
+    if (input.anyArea !== true && ship.locationAreaId !== input.areaId) {
       exclusions.push({ assetId: ship.id, reason: BATTLE_RANGE_INELIGIBLE });
+      continue;
+    }
+    if (ship.fuelShortage === true) {
+      exclusions.push({ assetId: ship.id, reason: FUEL_SHORTAGE_BATTLE_INELIGIBLE });
       continue;
     }
     if (input.resolveReadiness(ship) < BATTLE_READINESS_FLOOR) {

@@ -15,6 +15,7 @@ function snap(overrides: Partial<any> = {}) {
   const base = {
     campaignId: "c1",
     turnNumber: SafeInt(10) as SafeInt,
+    world: { areas: [], routes: [], ports: [] },
     nations: new Map([
       [
         "usa",

@@ -3,6 +3,7 @@ import {
   DeclineCounterEntrySchema,
 } from "@bluewave/campaign/decline-records";
 import { PeaceOfferSchema } from "@bluewave/campaign/peace-offer";
+import { InvasionTargetSchema } from "@bluewave/campaign/invasion-target";
 import { Effect, Schema } from "effect";
 
 type Mutable<T> =
@@ -112,12 +113,15 @@ export const StorableCompiledDesignVersionSchema = Schema.Struct({
   crewComplement: Schema.Finite,
   contentVersion: Schema.String,
   compiledHash: Schema.String,
+  hullLengthMm: Schema.optional(Schema.Finite),
+  hullBeamMm: Schema.optional(Schema.Finite),
   capabilities: Schema.optional(StorableDesignCapabilitiesSchema),
   armament: Schema.optional(Schema.Array(Schema.Unknown)),
   torpedoArmament: Schema.optional(Schema.Array(Schema.Unknown)),
   sourceDraft: Schema.optional(JsonRecord),
   colonialServiceFitted: Schema.optional(Schema.Literal(true)),
   crampedAccommodation: Schema.optional(Schema.Literal(true)),
+  fuelType: Schema.optional(Schema.Literals(["OIL", "MIXED"])),
   shortRange: Schema.optional(Schema.Literal(true)),
   constructionCostUnits: Schema.optional(Schema.Finite),
   constructionPlan: Schema.optional(StorableConstructionPlanSchema),
@@ -129,6 +133,9 @@ export const StorablePossessionSchema = Schema.Struct({
   id: Schema.NonEmptyString,
   nationId: Schema.NonEmptyString,
   areaId: Schema.NonEmptyString,
+  colonyValueBp: Schema.optional(
+    Schema.Finite.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: 1_000 })),
+  ),
 });
 
 export const StorableTechnologySchema = Schema.Struct({
@@ -165,7 +172,7 @@ const StorablePrestigeValueSetSchema = Schema.Struct({
 const StorableCareerResultSchema = Schema.Struct({
   nationId: Schema.String,
   score: Schema.Finite,
-  reason: Schema.Literals(["SACKED", "CAMPAIGN_END"]),
+  reason: Schema.Literals(["SACKED", "CAMPAIGN_END", "REVOLUTION"]),
   month: Schema.Struct({ year: Schema.Finite, month: Schema.Finite }),
 });
 
@@ -197,6 +204,7 @@ const StorableSnapshotSchema = Schema.Struct({
     declinedBattles: Schema.optional(Schema.Array(DeclinedBattleRecordSchema)),
     declineCounters: Schema.optional(Schema.Array(DeclineCounterEntrySchema)),
     peaceOffers: Schema.optional(Schema.Array(PeaceOfferSchema)),
+    invasionTargets: Schema.optional(Schema.Array(InvasionTargetSchema)),
   }),
   politics: Schema.Struct({
     relations: Schema.Array(Schema.Unknown),

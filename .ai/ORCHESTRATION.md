@@ -81,7 +81,7 @@ the sprint's validation report (`.ai/reports/<slug>.md`):
 - full test suite;
 - determinism: cross-process child run twice (byte-identical) + replay corpus
   (`pnpm check:replay-corpus`);
-- any authoritative hash changes get old/new + cause + migration assessment. A build alone is not acceptance (ENGINEERING-CONTRACT §Tests).
+- any authoritative hash changes get old/new + cause + migration assessment. A build alone is not acceptance (ENGINEERING-CONTRACT §Tests). Replay: `pnpm replay:record <id>`, `pnpm replay:approve --cause "<why>"`; fuzz: `pnpm replay:fuzz record`; rebase: `pnpm replay:rebase`; other pins: [replay-corpus.md](../docs/agents/replay-corpus.md#non-corpus-hash-pins).
 
 ## Concurrent worktrees
 

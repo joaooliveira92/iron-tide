@@ -6,7 +6,8 @@ import {
   MAX_HIGH_PRIORITY_FIELDS,
   RESEARCH_FIELD_PRIORITY_WEIGHTS,
 } from "@bluewave/campaign-engine";
-import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
+import { snapshotConcurrencyToken } from "@bluewave/campaign";
+import { sha256Hex } from "@bluewave/deterministic";
 import { Effect } from "effect";
 import type { BridgeResult } from "../../shared/bridge-contract.js";
 import type {
@@ -15,23 +16,38 @@ import type {
 } from "../../shared/research-contract.js";
 import type { CampaignSessionRecord } from "../campaignSessions.js";
 import { CampaignSessionStore } from "../runtime/campaignSessionStore.js";
+import { ContentArtifact } from "../runtime/contentArtifact.js";
 import { CommandFailed, CommandRejected } from "../runtime/commandError.js";
 import type { CommandHandler } from "../runtime/commandProgram.js";
 import { CommandQueue, type PendingCommandEntry } from "../runtime/commandQueue.js";
 import { ProjectStore } from "../runtime/projectStore.js";
 import { technologyNames } from "../technologyNames.js";
+import { campaignMonthKey } from "../construction/commandRecord.js";
 import { currentRevision, deterministicTimestamp, verifyEnvelope } from "./commandEnvelope.js";
+import { economyOutlookOptions } from "./economyOutlookOptions.js";
 
 export const inspectResearchScreenProgram: CommandHandler<"inspectResearchScreen"> = (sessionId) =>
   Effect.gen(function* () {
     const sessions = yield* CampaignSessionStore;
     const record = yield* sessions.get(sessionId);
+    const contentArtifact = yield* ContentArtifact;
+    const content = yield* contentArtifact.loadShipBuildingContent();
+    const researchReturns = yield* contentArtifact.loadResearchReturnsRules();
+    const colonyIncome = yield* contentArtifact.loadColonyIncomeRules();
 
     const projection = buildResearchScreenProjection(
       record.state,
       record.playerSlotId,
       record.month,
       technologyNames(),
+      economyOutlookOptions(
+        record.state.snapshot,
+        record.playerSlotId,
+        content,
+        campaignMonthKey(record),
+        researchReturns,
+        colonyIncome,
+      ),
     );
     if (!projection) {
       return yield* new CommandFailed({
@@ -127,7 +143,7 @@ function buildResearchEnvelope(
   return {
     commandId,
     version: PLAYER_ENVELOPE_VERSION,
-    expectedSnapshotHash: sha256Hex(canonicalSerialize(snapshot)),
+    expectedSnapshotHash: snapshotConcurrencyToken(snapshot),
     idempotencyKey,
     timestamp: deterministicTimestamp(record),
     body,

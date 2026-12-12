@@ -1,4 +1,4 @@
-import type { CampaignState, NationState } from "@bluewave/campaign";
+import type { CampaignState, NationState, StationAssignment } from "@bluewave/campaign";
 import {
   activeBudgetModifiers,
   budgetModifierBp,
@@ -6,6 +6,7 @@ import {
   effectiveAppropriationRateBp,
   isPresenceExempt,
   measurePresence,
+  trainingMaintenanceAdderBp,
   monthId,
   type EconomyOutlookOptions,
   type EconomyStatus,
@@ -24,8 +25,11 @@ import {
   explainEconomyRunway,
 } from "./economy-explanations.js";
 import { explainPresenceShortfall } from "./fleet-explanations.js";
+import { buildFleetMorale, type PlayerProjectionFleetMorale } from "./fleet-morale-projection.js";
+import { unrestChangeField, type PlayerProjectionUnrestChange } from "./unrest-projection.js";
 import { explainPrestigeChange } from "./prestige-explanations.js";
 
+export type { PlayerProjectionFleetMorale } from "./fleet-morale-projection.js";
 export type { EconomyStatus, ResearchUnfundedReason } from "@bluewave/campaign";
 
 function appropriationAdjustments(
@@ -53,6 +57,7 @@ const KILOGRAMS_PER_TON = 1_000;
 export interface PlayerProjectionEconomy {
   readonly treasury: number;
   readonly monthlyAppropriation: number;
+  readonly colonyIncome?: number;
   readonly shipyardCapacity: number;
   readonly constructionSpend: number;
   readonly researchSpend: number;
@@ -85,7 +90,7 @@ export interface PlayerProjectionShip {
   readonly designId: string;
   readonly readiness: string;
   readonly crewQuality: number;
-  readonly stationAssignment?: "FOREIGN_STATION" | "EXERCISE";
+  readonly stationAssignment?: StationAssignment;
   readonly colonialServiceFitted?: true;
   readonly overBase?: true;
   readonly displacementTons?: number;
@@ -148,9 +153,19 @@ export interface PlayerProjectionPrestige {
 }
 
 export interface PlayerProjectionCareer {
-  readonly reason: "SACKED" | "CAMPAIGN_END";
+  readonly reason: "SACKED" | "CAMPAIGN_END" | "REVOLUTION";
   readonly score: number;
   readonly month: PlayerProjectionMonth;
+}
+
+export interface PlayerProjectionTrainingSubject {
+  readonly subject: string;
+  readonly fundedMonths: number;
+}
+
+export interface PlayerProjectionTraining {
+  readonly subjects: readonly PlayerProjectionTrainingSubject[];
+  readonly maintenanceAdderBp: number;
 }
 
 export interface PlayerProjection {
@@ -164,6 +179,9 @@ export interface PlayerProjection {
   readonly economy: PlayerProjectionEconomy;
   readonly prestige: PlayerProjectionPrestige;
   readonly unrest?: number;
+  readonly unrestChange?: PlayerProjectionUnrestChange;
+  readonly fleetMorale: PlayerProjectionFleetMorale;
+  readonly training?: PlayerProjectionTraining;
   readonly career?: PlayerProjectionCareer;
   readonly fleet: readonly PlayerProjectionFleet[];
   readonly ports: readonly PlayerProjectionPort[];
@@ -224,6 +242,17 @@ function buildPrestige(
           },
         }),
     ...(changeExplanation === undefined ? {} : { changeExplanation }),
+  };
+}
+
+function buildTraining(nation: NationState): PlayerProjectionTraining {
+  const program = nation.specialTraining ?? [];
+  return {
+    subjects: program.map((entry) => ({
+      subject: entry.subject,
+      fundedMonths: entry.fundedMonths,
+    })),
+    maintenanceAdderBp: Number(trainingMaintenanceAdderBp(program)),
   };
 }
 
@@ -301,6 +330,7 @@ export function buildPlayerProjection(
     economy: {
       treasury: Number(nation.treasury),
       monthlyAppropriation: outlook.revenue,
+      ...(outlook.colonyIncome === undefined ? {} : { colonyIncome: outlook.colonyIncome }),
       shipyardCapacity,
       constructionSpend: constructionCommitted,
       researchSpend: outlook.plannedResearch,
@@ -331,6 +361,9 @@ export function buildPlayerProjection(
     },
     prestige: buildPrestige(snapshot.prestigeRules.sackingThreshold, nation),
     ...(nation.unrest === undefined ? {} : { unrest: nation.unrest }),
+    ...unrestChangeField(nation),
+    fleetMorale: buildFleetMorale(nation),
+    training: buildTraining(nation),
     ...(snapshot.careerResult === undefined
       ? {}
       : {

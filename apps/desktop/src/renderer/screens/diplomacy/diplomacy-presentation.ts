@@ -6,6 +6,7 @@ import {
 import type { DeferredFeature } from "../../components/shared/DeferredFeaturesPanel.js";
 import { humanizeId } from "../../lib/humanize-id.js";
 import type { DiplomacyScreenProjection } from "../../../shared/diplomacy-contract.js";
+import { SUBMARINE_POLICY_BRIEFS } from "./submarine-policy-presentation.js";
 import type { DiplomacyActionKind, DiplomacyDraftCommand } from "./diplomacy-screen-state.js";
 
 export const RELATION_LABELS: Readonly<Record<DiplomacyRelationKind, string>> = {
@@ -24,6 +25,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   FormNonAggressionPact: "Form NAP",
   BreakNonAggressionPact: "Break NAP",
   DeclareBlockade: "Blockade",
+  SetSubmarinePolicy: "Submarine policy",
 };
 
 export type ActionTone = "diplomatic" | "hostile";
@@ -235,6 +237,10 @@ export function describeDraft(
 ): string {
   const base = `${ACTION_LABELS[draft.kind] ?? draft.kind}`;
   switch (draft.kind) {
+    case "SetSubmarinePolicy":
+      return `${base}: ${
+        draft.policy === undefined ? "unset" : SUBMARINE_POLICY_BRIEFS[draft.policy].label
+      }`;
     case "AcceptPeace":
       return `${base} with ${nationName(projection, draft.partnerNationId)}`;
     case "ProposePeace": {
@@ -262,11 +268,6 @@ export const DEFERRED_WAR_ITEMS: readonly DeferredFeature[] = [
     id: "asw",
     name: "Anti-submarine strength",
     reason: "Submarine warfare is modelled in battles only, with no campaign-level rating.",
-  },
-  {
-    id: "submarine-policy",
-    name: "Submarine warfare policy",
-    reason: "Fleet support, prize rules and unrestricted warfare need an engine command first.",
   },
   {
     id: "invasion",

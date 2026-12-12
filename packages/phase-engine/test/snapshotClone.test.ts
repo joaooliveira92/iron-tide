@@ -31,6 +31,20 @@ function minimalSnapshot(): CampaignSnapshot {
             flags: ["naval_scare_armed"],
           },
           unrest: 3,
+          unrestLastChange: {
+            month: "1880-02",
+            before: 2,
+            after: 3,
+            contributions: [{ reasonCode: "MILITARY_SPENDING", delta: 1 }],
+          },
+          fleetMorale: 90,
+          fleetMoraleLastChange: {
+            before: 100,
+            after: 90,
+            unclampedAfter: 90,
+            contributions: [{ reasonCode: "UNPAID_FUNDS", delta: -10 }],
+            month: "1880-02",
+          },
           budgetModifiers: [
             {
               eventId: "naval_scare",
@@ -111,6 +125,15 @@ function minimalSnapshot(): CampaignSnapshot {
             maintenanceAdderBp: 10000,
           },
           specialTraining: [{ subject: "GUNNERY", fundedMonths: 1, maintenanceAdderBp: 3000 }],
+          tradeProtection: {
+            month: "1880-03",
+            quota: 3,
+            assigned: 1,
+            shortfall: 2,
+            shortfallBp: 6666,
+            merchantPoolBp: 9000,
+          },
+          submarinePolicy: "UNRESTRICTED",
           dock: {
             maximumNewConstructionMassKg: 1,
             maximumMajorRepairMassKg: 1,

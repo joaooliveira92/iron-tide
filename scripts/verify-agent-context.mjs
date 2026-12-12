@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 import { isEntryPoint } from "./lib/paths.mjs";
 
@@ -12,6 +12,7 @@ const NUMERIC_POLICY_KEYS = [
   "catMaxLines",
   "readRangeMaxLines",
   "overrideMinReasonChars",
+  "mutationLockAt",
   "contextAdvisorTokens",
   "contextWarnTokens",
   "contextBlockTokens",
@@ -21,14 +22,28 @@ const NUMERIC_POLICY_KEYS = [
   "handoffMaxWords",
   "taskPromptMaxWords",
   "hookStderrMaxChars",
+  "hookTimeoutMinSeconds",
+  "hookTimeoutMaxSeconds",
+  "resumeContextMaxChars",
+  "resumeHandoffMaxAgeMinutes",
   "quietFailTailLines",
+  "alwaysOnMaxBytes",
 ];
+const ALWAYS_ON_INSTRUCTION_FILES = ["CLAUDE.md", "AGENTS.md"];
+const SKILLS_ROOT = ".agents/skills";
+const AGENTS_ROOT = ".claude/agents";
 const HOOK_SOURCES = [
   "scripts/hooks/pre-tool-use-bash.mjs",
+  "scripts/hooks/pre-tool-use-edit.mjs",
   "scripts/hooks/user-prompt-context.mjs",
   "scripts/hooks/session-telemetry.mjs",
+  "scripts/hooks/session-start-resume.mjs",
+  "scripts/hooks/pre-tool-use-routing.mjs",
   "scripts/lib/agent-guard.mjs",
+  "scripts/lib/agent-routing.mjs",
+  "scripts/lib/mutation-streak.mjs",
   "scripts/lib/hook-telemetry.mjs",
+  "scripts/lib/session-resume.mjs",
   "scripts/lib/transcript-context.mjs",
 ];
 const THRESHOLD_KEYS_TO_KEEP_OUT_OF_SOURCE = [
@@ -99,6 +114,42 @@ function requireHeadings(failures, label, text, headings) {
   }
 }
 
+const frontmatterOf = (text) => /^---\n([\s\S]*?)\n---/u.exec(text)?.[1] ?? "";
+const isUserOnlySkill = (frontmatter) => /^disable-model-invocation: true$/mu.test(frontmatter);
+
+function sortedEntries(root, dir, suffix) {
+  if (!existsSync(join(root, dir))) return [];
+  return readdirSync(join(root, dir))
+    .filter((name) => name.endsWith(suffix))
+    .sort();
+}
+
+export function measureAlwaysOnBytes(root) {
+  let total = 0;
+  for (const file of ALWAYS_ON_INSTRUCTION_FILES) {
+    total += Buffer.byteLength(readText(root, file) ?? "");
+  }
+  for (const skill of sortedEntries(root, SKILLS_ROOT, "")) {
+    const text = readText(root, `${SKILLS_ROOT}/${skill}/SKILL.md`);
+    if (text === null) continue;
+    const frontmatter = frontmatterOf(text);
+    if (!isUserOnlySkill(frontmatter)) total += Buffer.byteLength(frontmatter);
+  }
+  for (const agent of sortedEntries(root, AGENTS_ROOT, ".md")) {
+    total += Buffer.byteLength(frontmatterOf(readText(root, `${AGENTS_ROOT}/${agent}`) ?? ""));
+  }
+  return total;
+}
+
+function checkAlwaysOnBudget(root, policy, failures) {
+  const measured = measureAlwaysOnBytes(root);
+  if (measured > policy.alwaysOnMaxBytes) {
+    failures.push(
+      `always-on context is ${measured} bytes, above the ${policy.alwaysOnMaxBytes}-byte alwaysOnMaxBytes ratchet in ${POLICY_PATH}`,
+    );
+  }
+}
+
 function checkPolicy(root, failures) {
   const raw = readText(root, POLICY_PATH);
   if (raw === null) {
@@ -141,9 +192,12 @@ function checkSettings(root, failures) {
   }
   const expectations = [
     ["PreToolUse", "scripts/hooks/pre-tool-use-bash.mjs", "Bash"],
+    ["PreToolUse", "scripts/hooks/pre-tool-use-edit.mjs", "Edit|Write|Grep"],
+    ["PreToolUse", "scripts/hooks/pre-tool-use-routing.mjs", "Agent|Read"],
     ["UserPromptSubmit", "scripts/hooks/user-prompt-context.mjs", undefined],
     ["PostToolUse", "scripts/hooks/session-telemetry.mjs", undefined],
     ["PreCompact", "scripts/hooks/session-telemetry.mjs", undefined],
+    ["SessionStart", "scripts/hooks/session-start-resume.mjs", "compact|resume"],
     ["Stop", "scripts/hooks/stop-gate.mjs", undefined],
   ];
   for (const [event, script, matcher] of expectations) {
@@ -162,6 +216,34 @@ function checkSettings(root, failures) {
   }
   if (!trackedPaths(root, ".claude/settings.json").length) {
     failures.push(".claude/settings.json is not tracked (check .gitignore)");
+  }
+}
+
+function checkHookTimeouts(root, policy, failures) {
+  const raw = readText(root, ".claude/settings.json");
+  if (raw === null) return;
+  let settings;
+  try {
+    settings = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  const { hookTimeoutMinSeconds: min, hookTimeoutMaxSeconds: max } = policy;
+  for (const [event, groups] of Object.entries(settings.hooks ?? {})) {
+    for (const group of Array.isArray(groups) ? groups : []) {
+      for (const hook of group.hooks ?? []) {
+        if (hook.type !== "command") continue;
+        const script = /hooks\/([\w.-]+)/u.exec(hook.command ?? "")?.[1] ?? "unknown";
+        const label = `${event}${group.matcher === undefined ? "" : `:${group.matcher}`} ${script}`;
+        if (!Number.isInteger(hook.timeout)) {
+          failures.push(`.claude/settings.json: ${label} has no explicit timeout`);
+        } else if (hook.timeout < min || hook.timeout > max) {
+          failures.push(
+            `.claude/settings.json: ${label} timeout ${hook.timeout}s is outside ${min}-${max}s`,
+          );
+        }
+      }
+    }
   }
 }
 
@@ -330,6 +412,8 @@ export function checkRepo(root = ROOT) {
     checkTemplates(root, policy, failures);
     checkNoDuplicatedThresholds(root, policy, failures);
     checkDocsMatchPolicy(root, policy, failures);
+    checkHookTimeouts(root, policy, failures);
+    checkAlwaysOnBudget(root, policy, failures);
   }
   return failures;
 }

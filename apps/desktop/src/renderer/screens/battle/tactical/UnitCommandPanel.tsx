@@ -1,9 +1,7 @@
-import type { PlayerBattleView } from "@bluewave/combat/battleResolution";
-import { memo, useEffect, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import {
   MAX_SPEED_KNOTS,
   MIN_SPEED_KNOTS,
-  playerSideOf,
   type DivisionOrder,
 } from "../../../../shared/player-battle-orders.js";
 import type { FormattingLocale } from "../../../../shared/preferences-contract.js";
@@ -13,16 +11,19 @@ import { translate } from "../../../lib/strings.js";
 import { BattleExplanationDisclosure } from "../BattleExplanationDisclosure.js";
 import { compassFromHeading, headingFromCompass } from "./tactical-geometry.js";
 import { divisionOfShip, selectedShip, shortDivisionId } from "./tactical-model.js";
+import { TargetOrderControl } from "./TargetOrderControl.js";
 import { courseOrderState, parseCourse, parseSpeedKnots } from "./tactical-orders.js";
+import type { TacticalView } from "./tactical-view.js";
 
 export interface UnitCommandPanelProps {
-  readonly view: PlayerBattleView;
+  readonly view: TacticalView;
   readonly locale: FormattingLocale;
   readonly selectedShipId: string | null;
   readonly orderFor: (divisionId: string) => DivisionOrder;
   readonly acceptedOrders: Readonly<Record<string, DivisionOrder>>;
   readonly setOrder: (divisionId: string, patch: Partial<DivisionOrder>) => void;
   readonly releaseCourse: (divisionId: string) => void;
+  readonly setTarget: (divisionId: string, targetHandle: string | null) => void;
   readonly onPreviewCourse: (headingDeg: number | null) => void;
 }
 
@@ -40,7 +41,7 @@ export const UnitCommandPanel = memo(function UnitCommandPanel(props: UnitComman
   const { view, selectedShipId, orderFor, acceptedOrders, onPreviewCourse } = props;
   const ship = selectedShip(view, selectedShipId);
   const divisionId = ship === null ? null : divisionOfShip(view, ship.shipId);
-  const own = ship !== null && ship.sideId === playerSideOf(view);
+  const own = ship !== null && ship.own;
   const division = divisionId === null ? undefined : orderFor(divisionId);
   const accepted = divisionId === null ? undefined : acceptedOrders[divisionId];
 
@@ -59,15 +60,21 @@ export const UnitCommandPanel = memo(function UnitCommandPanel(props: UnitComman
     setSpeedText(speedTextFor(standingSpeed));
   }
 
-  useEffect(() => {
-    const parsed = parseCourse(courseText);
-    onPreviewCourse(parsed.ok && touched ? headingFromCompass(parsed.value) : null);
-    return () => onPreviewCourse(null);
-  }, [courseText, touched, onPreviewCourse]);
+  const parsedCourse = parseCourse(courseText);
+  const previewHeading = parsedCourse.ok && touched ? headingFromCompass(parsedCourse.value) : null;
+  const publishPreview = useCallback(
+    (element: HTMLElement | null) => {
+      if (element === null) return undefined;
+      onPreviewCourse(previewHeading);
+      return () => onPreviewCourse(null);
+    },
+    [previewHeading, onPreviewCourse],
+  );
 
   if (ship === null) {
     return (
       <section
+        ref={publishPreview}
         data-testid="unit-panel"
         aria-label="Selected unit"
         className="rounded border border-border p-2 text-xs text-muted-foreground"
@@ -78,7 +85,8 @@ export const UnitCommandPanel = memo(function UnitCommandPanel(props: UnitComman
   }
 
   const heading = ship.headingDeg === null ? null : compassFromHeading(ship.headingDeg);
-  const knotsNow = ship.speedBp === null ? null : ship.speedBp / MILLI_KNOTS_PER_KNOT;
+  const knotsNow =
+    ship.speedMilliKnots === null ? null : ship.speedMilliKnots / MILLI_KNOTS_PER_KNOT;
   const course = parseCourse(courseText);
   const speed = parseSpeedKnots(speedText);
   const canApply = course.ok && speed.ok && !view.ended;
@@ -86,6 +94,7 @@ export const UnitCommandPanel = memo(function UnitCommandPanel(props: UnitComman
 
   return (
     <section
+      ref={publishPreview}
       data-testid="unit-panel"
       aria-label="Selected unit"
       className="space-y-2 rounded border border-border p-2 text-xs"
@@ -229,6 +238,15 @@ export const UnitCommandPanel = memo(function UnitCommandPanel(props: UnitComman
                 : translate("tactical.unit.state_stance")}
           </p>
         </form>
+      )}
+      {own && divisionId !== null && division !== undefined && (
+        <TargetOrderControl
+          view={view}
+          divisionId={divisionId}
+          order={division}
+          acceptedHandle={accepted?.targetHandle}
+          setTarget={props.setTarget}
+        />
       )}
     </section>
   );
