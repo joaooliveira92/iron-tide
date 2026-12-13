@@ -12,6 +12,7 @@ import {
   NAP_VIOLATION_PENALTY,
   planTensionDrift,
   resolveTensionDriftStep,
+  STALEMATE_PEACE_MONTHS,
   TENSION_DRIFT_DRAW_RANGE_BP,
   TENSION_DRIFT_STREAM_FAMILY,
   TENSION_PEACE,
@@ -32,6 +33,7 @@ import { possessionTransferredEvent } from "./events.js";
 import { applyEventsForMonth } from "./eventDraw.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 import { runPeaceProposals } from "./peaceProposals.js";
+import { addMonths } from "./reviseProject.js";
 
 function pairKey(a: string, b: string): string {
   return [a, b].sort().join("\u0000");
@@ -45,8 +47,10 @@ export function getPairRelation(snapshot: CampaignSnapshot, a: string, b: string
   );
 }
 
-export function updateRelation(
-  snapshot: CampaignSnapshot,
+type WarPolitics = Pick<CampaignSnapshot, "wars" | "politics">;
+
+export function updateRelation<S extends WarPolitics>(
+  snapshot: S,
   a: string,
   b: string,
   patch: Partial<{
@@ -54,7 +58,7 @@ export function updateRelation(
     tension: number;
     nap: boolean;
   }>,
-): CampaignSnapshot {
+): S {
   const key = pairKey(a, b);
   const relations = snapshot["politics"]["relations"].map((r) =>
     pairKey(r["nationA"], r["nationB"]) === key
@@ -341,11 +345,11 @@ export function countActiveWarsFor(snapshot: CampaignSnapshot, nationId: string)
   ).length;
 }
 
-export function settleWar(
-  snapshot: CampaignSnapshot,
+export function settleWar<S extends WarPolitics>(
+  snapshot: S,
   warId: string,
   campaignMonth: string,
-): CampaignSnapshot {
+): S {
   const war = snapshot["wars"]["wars"].find((w) => w["id"] === warId);
   if (!war) return snapshot;
   const wars = snapshot["wars"]["wars"].map((w) =>
@@ -365,6 +369,23 @@ export function settleWar(
     tension: TENSION_PEACE,
     nap: false,
   });
+  return next;
+}
+
+export function settleStalemateWars<S extends WarPolitics>(
+  snapshot: S,
+  campaignMonth: string,
+  playerNationId: string | undefined,
+): S {
+  let next = snapshot;
+  for (const war of snapshot["wars"]["wars"]) {
+    if (war["status"] !== "ACTIVE") continue;
+    if (war["attackerWarScore"] !== 0 || war["defenderWarScore"] !== 0) continue;
+    const members = [...war["attackerSideMembers"], ...war["defenderSideMembers"]];
+    if (playerNationId !== undefined && members.includes(playerNationId)) continue;
+    if (addMonths(war["startDate"], STALEMATE_PEACE_MONTHS) > campaignMonth) continue;
+    next = settleWar(next, war["id"], campaignMonth);
+  }
   return next;
 }
 
@@ -461,6 +482,12 @@ export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   const wars = ctx.snapshot.read("wars");
   const next = resolveDiplomacyWars(wars, ctx.campaignMonth);
   if (next !== wars) ctx.snapshot.write("wars", next);
+  const view = { wars: ctx.snapshot.read("wars"), politics: ctx.snapshot.read("politics") };
+  const settled = settleStalemateWars(view, ctx.campaignMonth, ctx.playerNationId);
+  if (settled !== view) {
+    ctx.snapshot.write("wars", settled.wars);
+    ctx.snapshot.write("politics", settled.politics);
+  }
   applyExerciseTensionForMonth(ctx);
   applyTensionDriftForMonth(ctx);
   runPeaceProposals(ctx);
