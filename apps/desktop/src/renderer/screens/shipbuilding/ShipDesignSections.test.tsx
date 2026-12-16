@@ -181,13 +181,13 @@ describe("section labels on the hull plan", () => {
 
   it("follows the zones it is given, and falls back to an even row without them", () => {
     const zones = form.zones.map((z) => (z.id === "FORECASTLE" ? { ...z, endPermille: 120 } : z));
-    const { rerender } = render(<SectionLabels zones={zones} renderCard={() => null} />);
+    const { rerender } = render(<SectionLabels zones={zones} />);
     const left = centreOf(label("Forecastle").style.left);
     expect(left).toBeCloseTo(
       sectionSpan(zones[0]!).leftPct + sectionSpan(zones[0]!).widthPct / 2,
       4,
     );
-    rerender(<SectionLabels zones={[]} renderCard={() => null} />);
+    rerender(<SectionLabels zones={[]} />);
     expect(strip().dataset["aligned"]).toBe("false");
     expect(within(strip()).getAllByRole("button")).toHaveLength(8);
   });
