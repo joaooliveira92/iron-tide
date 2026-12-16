@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { type ComponentProps, useMemo, useRef } from "react";
 import type { ArmourRegionId, DesignDraft, WorkshopView } from "@bluewave/ship-design";
 import type { DrawingBoardContent } from "../../content.js";
 import type { BoardFinding } from "../../validation/boardFindings.js";
@@ -15,7 +15,7 @@ import { clientToPlan, fittingAt } from "./plan-pointer.js";
 import { planSymbolFor } from "./plan-symbols.js";
 import type { PlanModel } from "./planModel.js";
 import { SectionCard } from "./SectionCard.js";
-import { SectionLabels } from "./SectionLabels.js";
+import { SectionLabels, useLabelledSection } from "./SectionLabels.js";
 import { SelectionLayer } from "./SelectionLayer.js";
 import { fittingKind } from "./sections.js";
 import type { AnatomyShip } from "./anatomy/anatomy-types.js";
@@ -54,7 +54,10 @@ export function HullPlanTopView({
   readonly focusArcs: boolean;
   readonly armourHighlight?: ArmourRegionId | null;
   readonly starboard: AnatomyShip | null;
-  readonly anatomy?: { readonly starboard: AnatomyShip; readonly port: AnatomyShip };
+  readonly anatomy?: {
+    readonly starboard: AnatomyShip;
+    readonly port: AnatomyShip;
+  };
   readonly shown: readonly BoardFinding[];
   readonly findingsVisible: boolean;
 }) {
@@ -182,17 +185,22 @@ export function HullPlanTopView({
           )}
         </div>
       </PlanContextMenu>
-      <SectionLabels
-        numbered={compartments}
-        zones={zones}
-        anchor={planRef}
-        renderCard={(id) => (
-          <SectionCard
-            id={id}
-            ctx={{ draft, view, content, zones, frame, sheerBp: form?.sheerBp ?? 10000 }}
-          />
-        )}
-      />
+      <SectionLabels numbered={compartments} zones={zones} anchor={planRef}>
+        <LabelledSectionCard
+          ctx={{
+            draft,
+            view,
+            content,
+            zones,
+            frame,
+            sheerBp: form?.sheerBp ?? 10000,
+          }}
+        />
+      </SectionLabels>
     </div>
   );
+}
+
+function LabelledSectionCard({ ctx }: { readonly ctx: ComponentProps<typeof SectionCard>["ctx"] }) {
+  return <SectionCard id={useLabelledSection()} ctx={ctx} />;
 }

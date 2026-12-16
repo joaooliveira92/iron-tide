@@ -1,4 +1,5 @@
-import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, use, useId, useRef, useState } from "react";
+import { BluewaveError } from "@bluewave/contracts";
 import {
   createHoverCardHandle,
   HoverCard,
@@ -29,14 +30,24 @@ export function labelPlacement(span: { readonly leftPct: number; readonly widthP
   };
 }
 
+const LabelledSectionContext = createContext<SectionId | null>(null);
+
+export function useLabelledSection(): SectionId {
+  const id = use(LabelledSectionContext);
+  if (id === null) {
+    throw new BluewaveError("SECTION_LABELS_CONTEXT_MISSING", { hook: "useLabelledSection" });
+  }
+  return id;
+}
+
 export function SectionLabels({
   zones,
-  renderCard,
+  children,
   anchor,
   numbered = false,
 }: {
   readonly zones: readonly ZoneRange[];
-  readonly renderCard: (id: SectionId) => ReactNode;
+  readonly children?: ReactNode;
   readonly anchor?: RefObject<HTMLElement | null>;
   readonly numbered?: boolean;
 }) {
@@ -136,7 +147,9 @@ export function SectionLabels({
             collisionPadding={12}
             className="@container max-h-[var(--available-height)] w-[min(36rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden p-0 motion-reduce:animate-none"
           >
-            {payload !== undefined && renderCard(payload)}
+            {payload !== undefined && (
+              <LabelledSectionContext value={payload}>{children}</LabelledSectionContext>
+            )}
           </HoverCardContent>
         )}
       </HoverCard>
