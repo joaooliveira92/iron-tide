@@ -14,7 +14,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, test } from "node:test";
 
-import { checkHandoff, checkRepo, measureAlwaysOnBytes, run } from "../verify-agent-context.mjs";
+import {
+  checkHandoff,
+  checkRepo,
+  measureAlwaysOnBytes,
+  rankAlwaysOnSources,
+  run,
+} from "../verify-agent-context.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 const POLICY = JSON.parse(
@@ -207,6 +213,42 @@ void describe("checkRepo", () => {
     const dir = copyTree();
     mutate(dir, "docs/agents/desktop-snap.md", (t) => t.replaceAll("1280x800", "999x999"));
     assert.match(checkRepo(dir).join("\n"), /desktop-snap\.md must state 1280x800/u);
+  });
+});
+
+void describe("always-on ranking", () => {
+  void test("ranks sources largest first and sums to the measured total", () => {
+    const ranking = rankAlwaysOnSources(ROOT);
+    const bytes = ranking.map((row) => row.bytes);
+    assert.deepEqual(
+      bytes,
+      [...bytes].sort((a, b) => b - a),
+    );
+    assert.equal(
+      bytes.reduce((sum, value) => sum + value, 0),
+      measureAlwaysOnBytes(ROOT),
+    );
+    assert.ok(ranking.every((row) => row.estTokens === Math.ceil(row.bytes / 4)));
+  });
+  void test("puts a grown instruction file at the top of the ranking", () => {
+    const dir = copyTree();
+    mutate(dir, "AGENTS.md", (t) => `${t}${"x".repeat(5000)}`);
+    assert.equal(rankAlwaysOnSources(dir)[0].source, "AGENTS.md");
+  });
+  void test("the --rank report exits 0 and does not fail the ratchet", () => {
+    const write = process.stdout.write.bind(process.stdout);
+    const lines = [];
+    process.stdout.write = (chunk) => {
+      lines.push(String(chunk));
+      return true;
+    };
+    try {
+      assert.equal(run(["--rank"], ROOT), 0);
+    } finally {
+      process.stdout.write = write;
+    }
+    assert.match(lines.join(""), /^bytes\test_tokens\tsource\n/u);
+    assert.match(lines.join(""), /total, alwaysOnMaxBytes \d+/u);
   });
 });
 
