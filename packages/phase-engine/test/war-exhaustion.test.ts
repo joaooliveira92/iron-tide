@@ -84,6 +84,13 @@ describe("planWarExhaustion", () => {
     expect(plan.stamps).toBeUndefined();
   });
 
+  it("never exhausts a war the player has joined as an ally", () => {
+    const joined = { ...war("w", "a", "b"), defenderSideMembers: ["b", "me"] };
+    const plan = planWarExhaustion(state([joined], [stamp("w", "1880-01")]), 24, "1890-01", "me");
+    expect(plan.exhaustedWarIds).toEqual([]);
+    expect(plan.stamps).toBeUndefined();
+  });
+
   it("drops stamps of ended wars", () => {
     const ended = { ...war("w", "a", "b"), status: "ENDED" as const };
     const plan = planWarExhaustion(

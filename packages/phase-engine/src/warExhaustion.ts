@@ -17,7 +17,16 @@ export function planWarExhaustion(
   const now = monthIndex(campaignMonth);
   for (const war of wars.wars) {
     if (war.status === "ENDED") continue;
-    if (war.attackerId === playerNationId || war.defenderId === playerNationId) continue;
+    if (
+      playerNationId !== undefined &&
+      [
+        war.attackerId,
+        war.defenderId,
+        ...war.attackerSideMembers,
+        ...war.defenderSideMembers,
+      ].includes(playerNationId)
+    )
+      continue;
     const stamp = previous.find((entry) => entry.warId === war.id);
     const unchanged =
       stamp !== undefined &&
