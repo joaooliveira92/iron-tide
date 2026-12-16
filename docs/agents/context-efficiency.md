@@ -37,4 +37,4 @@ Override a Bash block with `# agent-guard: allow <reason>` (logged to `~/.claude
 
 ## Measuring
 
-`python3 ~/.claude/tools/ctx-audit/ctx_audit.py --hours 40` reports KPIs from transcripts. The `alwaysOnMaxBytes` ratchet in the policy caps always-on context; lower it as it shrinks.
+`python3 ~/.claude/tools/ctx-audit/ctx_audit.py --hours 40` reports KPIs from transcripts. The `alwaysOnMaxBytes` ratchet caps always-on context; `node scripts/verify-agent-context.mjs --rank` lists its sources largest first.
