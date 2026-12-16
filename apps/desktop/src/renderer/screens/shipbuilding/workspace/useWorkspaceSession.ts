@@ -10,7 +10,7 @@ import { useRestoredDraftToast } from "../../../components/design-workspace/useR
 import { plural } from "../../../components/design-workspace/plural.js";
 import { useBridge } from "../../../lib/bridge-context.js";
 import { useLifecycle } from "../../../shell/useExternalSync.js";
-import { useStudyPreview } from "../../../components/design-workspace/panels/SubmitPanel.js";
+import { useStudyPreview } from "../../../components/design-workspace/panels/submit-study.js";
 import { useCampaignMonthId } from "../../../shell/CampaignShellContext.js";
 import { usePresentationFormat } from "../../../shell/usePresentationFormat.js";
 import type { RevisionProject } from "../../../components/design-workspace/revisionPreview.js";

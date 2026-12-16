@@ -1,4 +1,4 @@
-import { lazy, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useDesignState } from "../../../components/design-workspace/DesignWorkspaceContext.js";
 import { mountNameMap } from "../../../components/design-workspace/batteryView.js";
 import { technologyMonths } from "../../../components/design-workspace/useDesignSession.js";
@@ -26,21 +26,7 @@ import { categoriesOf, type InspectorPlace } from "../design-sections.js";
 import { addSystemEdit } from "../systems-view.js";
 import { TAB_BATTERY, tabLabel } from "./inspector-place.js";
 
-const RebuildPanel = lazy(() =>
-  import("../../../components/design-workspace/panels/RebuildPanel.js").then((m) => ({
-    default: m.RebuildPanel,
-  })),
-);
-const RevisionPanel = lazy(() =>
-  import("../../../components/design-workspace/panels/RevisionPanel.js").then((m) => ({
-    default: m.RevisionPanel,
-  })),
-);
-const SubmitPanel = lazy(() =>
-  import("../../../components/design-workspace/panels/SubmitPanel.js").then((m) => ({
-    default: m.SubmitPanel,
-  })),
-);
+import { RebuildPanel, RevisionPanel, SubmitPanel } from "./lazy-panels.js";
 import {
   useShipbuildingActions,
   useShipbuildingMeta,
