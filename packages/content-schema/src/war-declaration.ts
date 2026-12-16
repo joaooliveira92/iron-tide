@@ -36,6 +36,9 @@ export const WarDeclarationRulesSchema = Schema.Struct({
   withdrawalStrengthRatioBp: Schema.optionalKey(
     Schema.Finite.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: 100_000 })),
   ),
+  warExhaustionMonths: Schema.optionalKey(
+    Schema.Finite.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: 240 })),
+  ),
   traitModifiers: Schema.optionalKey(TraitModifiersSchema),
   provenance: ProvenanceSchema,
 });

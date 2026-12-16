@@ -28,6 +28,10 @@
     "./invasion-target": {
       "types": "./src/invasionTarget.ts",
       "default": "./dist/invasionTarget.js"
+    },
+    "./war-score-stamp": {
+      "types": "./src/warScoreStamp.ts",
+      "default": "./dist/warScoreStamp.js"
     }
   },
   "dependencies": {
