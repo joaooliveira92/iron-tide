@@ -421,6 +421,7 @@ export default list(RulesetManifestSchema, [
       tensionThreshold: 8,
       minimumNavalStrengthRatioBp: 5_000,
       withdrawalStrengthRatioBp: 5_000,
+      warExhaustionMonths: 24,
       traitModifiers: {
         surprise_attack: { tensionThresholdOffset: -1, minimumNavalStrengthRatioOffsetBp: -1_000 },
         cautious: { tensionThresholdOffset: 1, minimumNavalStrengthRatioOffsetBp: 1_000 },
@@ -442,7 +443,7 @@ export default list(RulesetManifestSchema, [
             archiveOrUrl: "https://github.com/joaooliveira92/iron-tide/issues/995",
           },
         ],
-        note: "PROVISIONAL. Neither the tension threshold nor the strength ratio has a historical or manual source; both are Bluewave balance targets awaiting a playtest pass.",
+        note: "PROVISIONAL. Neither the tension threshold nor the strength ratio has a historical or manual source; both are Bluewave balance targets awaiting a playtest pass. warExhaustionMonths (24) ends an AI-versus-AI war in white peace after that many months with no war-score change (#1021, decided under #1236); a placeholder awaiting a playtest pass.",
       },
     },
     // The AI posture section (#1022, #1225). A rival is the highest-tension non-allied, non-pact counterpart at or above

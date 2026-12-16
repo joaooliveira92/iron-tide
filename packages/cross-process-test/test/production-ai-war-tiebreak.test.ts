@@ -107,3 +107,26 @@ describe("AI-versus-AI mutual declaration tiebreak (#1250)", () => {
     expect(declaredOn(only, GREATER)).toEqual([]);
   });
 });
+
+describe("AI-versus-AI pile-on (#1250 item 2)", () => {
+  const VICTIM = "spain";
+  const attackers = [GREATER, EARLIER];
+
+  it("lets several nations declare on the same third nation in one month", () => {
+    const pile: CampaignSnapshot = {
+      ...base,
+      politics: {
+        ...base.politics,
+        relations: base.politics.relations.map((relation) => {
+          const pair = [relation.nationA, relation.nationB];
+          const hotPair =
+            relation.nationA !== relation.nationB &&
+            pair.includes(VICTIM) &&
+            attackers.some((attacker) => pair.includes(attacker));
+          return { ...relation, tension: hotPair ? rules.tensionThreshold + 1 : 0 };
+        }),
+      },
+    };
+    expect(attackers.map((attacker) => declaredOn(pile, attacker))).toEqual([[VICTIM], [VICTIM]]);
+  });
+});
