@@ -8,10 +8,11 @@ Read in order: `README.md`, `.ai/ENGINEERING-CONTRACT.md`, `RULES.md`, `.ai/REQU
 
 ## Agent workflow
 
-- Standing user authorization: use the `search`, `grep`, `audit`, `runner` subagents (`.claude/agents/`) without asking, for repo-wide searches, call-site hunts, diff audits, and test runs over ~30 s.- Start from the handoff or brief if given; do not re-derive it.
+- Standing user authorization: use the `search`, `grep`, `audit`, `runner` subagents (`.claude/agents/`) without asking, for repo-wide searches, call-site hunts, diff audits, and test runs over ~30 s.
+- Start from the handoff or brief if given; do not re-derive it.
 - Context cap: hooks warn at 150k tokens and block a resume above 200k (`scripts/data/agent-context-policy.json`). At the warning, commit and write the handoff (`handoff` skill). [Context efficiency](docs/agents/context-efficiency.md).
 - `pnpm agent:map <symbol|path>` before reading (read by range); `pnpm verify:affected` before committing; `pnpm heavy <cmd>`, never `sleep`. [Agent tools](docs/agents/agent-tools.md).
-- Size the task, then follow [Delivery](#delivery). **T0** one file, docs or config: no brief. **T1** one capability: a short [task prompt](.ai/templates/task-prompt.md). **T2** default for roadmap work: a [task brief](.ai/templates/task-brief.md) and [ORCHESTRATION](.ai/ORCHESTRATION.md). Problem and evidence, then the best design that fully solves it ([Ambition](docs/agents/ambition.md)); log routine decisions and continue. [Lifecycle](docs/agents/task-lifecycle.md), [rollback](docs/agents/rollback.md), [access](docs/agents/autonomy-and-access.md). State: `pnpm worktrees status|inbox`.
+- Size the task, then follow [Delivery](#delivery). **T0** one file, docs or config: no brief. **T1** one capability: a short [task prompt](.ai/templates/task-prompt.md). **T2** default for roadmap work: a [task brief](.ai/templates/task-brief.md) and [ORCHESTRATION](.ai/ORCHESTRATION.md). Pick the best design that fully solves it ([Ambition](docs/agents/ambition.md)); log routine decisions. [Lifecycle](docs/agents/task-lifecycle.md), [rollback](docs/agents/rollback.md), [access](docs/agents/autonomy-and-access.md). State: `pnpm worktrees status|inbox`.
 
 ## Rules
 
