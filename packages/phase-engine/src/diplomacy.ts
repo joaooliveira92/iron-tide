@@ -8,6 +8,7 @@ import type {
 } from "@bluewave/campaign";
 import {
   applyExerciseTension,
+  AI_WAR_EXHAUSTION_MONTHS,
   BLOCKADE_WAR_SCORE_PER_MONTH,
   NAP_VIOLATION_PENALTY,
   planTensionDrift,
@@ -353,11 +354,11 @@ export function countActiveWarsFor(snapshot: CampaignSnapshot, nationId: string)
   ).length;
 }
 
-export function settleWar(
-  snapshot: CampaignSnapshot,
+export function settleWar<S extends Pick<CampaignSnapshot, "wars" | "politics">>(
+  snapshot: S,
   warId: string,
   campaignMonth: string,
-): CampaignSnapshot {
+): S {
   const war = snapshot["wars"]["wars"].find((w) => w["id"] === warId);
   if (!war) return snapshot;
   const wars = snapshot["wars"]["wars"].map((w) =>
@@ -488,10 +489,42 @@ function applyTensionDriftForMonth(ctx: PhaseContext): void {
   ctx.snapshot.write("politics", { ...politics, relations });
 }
 
+const warMonthIndex = (m: string): number =>
+  Number(m.slice(0, 4)) * 12 + (Number(m.slice(5, 7)) - 1);
+
+export function exhaustedAiWarIds(
+  wars: CampaignSnapshot["wars"],
+  campaignMonth: string,
+  playerNationId: string | undefined,
+): readonly string[] {
+  return wars["wars"]
+    .filter(
+      (w) =>
+        (w["status"] === "ACTIVE" || w["status"] === "DECLARED_NOT_ACTIVE") &&
+        w["attackerId"] !== playerNationId &&
+        w["defenderId"] !== playerNationId &&
+        w["attackerWarScore"] === 0 &&
+        w["defenderWarScore"] === 0 &&
+        warMonthIndex(campaignMonth) - warMonthIndex(w["startDate"]) >= AI_WAR_EXHAUSTION_MONTHS,
+    )
+    .map((w) => w["id"]);
+}
+
 export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   const wars = ctx.snapshot.read("wars");
   const next = resolveDiplomacyWars(wars, ctx.campaignMonth);
   if (next !== wars) ctx.snapshot.write("wars", next);
+  const exhausted = exhaustedAiWarIds(
+    ctx.snapshot.read("wars"),
+    ctx.campaignMonth,
+    ctx.playerNationId,
+  );
+  if (exhausted.length > 0) {
+    let settled = { wars: ctx.snapshot.read("wars"), politics: ctx.snapshot.read("politics") };
+    for (const warId of exhausted) settled = settleWar(settled, warId, ctx.campaignMonth);
+    ctx.snapshot.write("wars", settled["wars"]);
+    ctx.snapshot.write("politics", settled["politics"]);
+  }
   applyExerciseTensionForMonth(ctx);
   applyTensionDriftForMonth(ctx);
   applyTradeProtectionForMonth(ctx);
