@@ -15,7 +15,7 @@
 
 ## Autonomy
 
-Full. Decide routine choices, record them in the brief (`.ai/briefs/<slug>.md`), and continue. Stop only at the [stop conditions](../../AGENTS.md#stop-conditions).
+Full, including design and merge into `dev` when green. Decide routine choices, record them in the brief (`.ai/briefs/<slug>.md`), and continue. Stop only at the [stop conditions](../../AGENTS.md#stop-conditions).
 
 ## Wait
 
@@ -23,4 +23,4 @@ Run gates in the background and register each task id with `t3_background_wait` 
 
 ## Done
 
-`pnpm verify:affected` green; one `pnpm snap` screenshot per changed screen checked; PR into `dev` marked ready. A human merges unless this prompt says otherwise.
+`pnpm verify:affected` green; one `pnpm snap` screenshot per changed screen checked; PR merged into `dev` by you once CI is green. Name how a player reaches the capability.
