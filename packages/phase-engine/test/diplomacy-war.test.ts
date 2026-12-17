@@ -171,7 +171,7 @@ function withWar(
     defenderSideMembers: [war.defenderId],
     attackerWarScore: 0,
     defenderWarScore: 0,
-    startDate: "1",
+    startDate: "1880-01",
     status: "ACTIVE",
     ...war,
   };

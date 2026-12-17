@@ -9,6 +9,7 @@ export const PEACE_ADVANTAGE_THRESHOLD = 20;
 export const PEACE_MIN_DURATION_MONTHS = 24;
 export const SURRENDER_SCORE = 80;
 export const BLOCKADE_WAR_SCORE_PER_MONTH = 2;
+export const AI_WAR_EXHAUSTION_MONTHS = 24;
 export const TENSION_WAR = 10;
 export const TENSION_PEACE = 5;
 export const TENSION_ALLIANCE = 2;
