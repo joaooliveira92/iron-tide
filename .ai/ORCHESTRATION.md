@@ -97,8 +97,8 @@ Before each delegation:
 - **Dev green**: the latest `dev` run is green, else fix `dev` first or give the worker the known failures to exclude.
 - **Live target**: the issue is open, no merged PR or `origin/dev` commit fixes it, no open PR or worktree scope claims it.
 - **Viable**: a read-only `search` pass confirms the acceptance criteria fit the code. A decision-needed issue goes to the user, not a worker.
-- **Sized**: one slice is one finished capability (engine, content, desktop path, tests) and may use a whole worker context. If it cannot fit, slice vertically along capability lines (`to-tickets`), never into chores. Give final gates to `runner`.
-- **Routed**: Sonnet or stronger for every capability, the strongest for design-heavy slices (new state shape, AI behaviour, battle flow). Haiku only for copy and mechanical edits inside an existing PR.
+- **Sized**: one slice is one finished capability; if too big, slice vertically (`to-tickets`), never into chores. Final gates go to `runner`.
+- **Routed**: Sonnet or stronger for capabilities; Haiku only for copy and mechanical edits in an existing PR.
 
 The brief holds the issue number, acceptance criteria, likely files and the report format; it links AGENTS.md instead of restating it. Workers run gates in the background, register each task id with `t3_background_wait` (returns at once, keeps the thread Working), read the log after the exit notification, and never sleep or poll.
 
@@ -116,8 +116,4 @@ A report not starting `READY`, `DRAFT`, `BLOCKED` or `DONE` is non-terminal: do 
   rollback in its report.
 - Update traceability (SPRINT-PLAN row done + pointer, `.ai/reports/*`).
 - Run `pnpm dispatch:check <issues>` before each delegation (hook-enforced); delegate only on exit 0.
-- Resolve routine decisions locally; stop only on a stop condition, and only that task.
-- Keep worker slots full: up to 5 capabilities in flight, picked from the roadmap order and the reachability ledger (`dormant-by-decision` rows are candidates), not from the oldest small issue.
-- Merge green PRs into `dev` yourself ([Delivery](../AGENTS.md#delivery)), then dispatch the next capability. No handoff issue for work that merged.
-- Stale issues: close with one comment as a by-product, never spend a worker on triage.
-- Session report: capabilities landed and how a player reaches each, not a table of closed chores.
+- Resolve routine decisions locally; stop only on a stop condition, and only that task. [Orchestrator rules](../docs/agents/ambition.md#orchestrator).
