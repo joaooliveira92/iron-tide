@@ -293,9 +293,16 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
     const poolBefore = state.merchantPoolBp;
     const poolAfter =
       lossBp > 0 ? applyMerchantLoss(poolBefore, lossBp) : recoverMerchantPool(rules, poolBefore);
+    const sinkings = {
+      raiderHits: hits,
+      submarineHits,
+      submarinesSunk: attack.sunkSubmarines.length,
+      qShipsSunk: sunkQShips.length,
+    };
     const next: TradeProtectionState = {
       ...state,
       merchantPoolBp: poolAfter,
+      ...(Object.values(sinkings).some((count) => count > 0) ? { sinkings } : {}),
     };
 
     if (isPlayer) {
