@@ -67,6 +67,38 @@ function Readout({ trade }: { readonly trade: FleetTradeProjection }) {
       <p data-testid="fleet-trade-pool">
         {translate("fleet.trade.pool", { percent: percentOfBp(trade.merchantPoolBp) })}
       </p>
+      {trade.submarineQuotaTerm > 0 && (
+        <p data-testid="fleet-trade-submarines">
+          {translate("fleet.trade.submarines", {
+            boats: trade.enemySubmarines,
+            term: trade.submarineQuotaTerm,
+          })}
+        </p>
+      )}
+      {trade.sinkings !== undefined && trade.sinkingsExplanation !== undefined && (
+        <>
+          <p data-testid="fleet-trade-sinkings">
+            {translate("fleet.trade.sinkings", {
+              raiders: trade.sinkings.raiderHits,
+              submarines: trade.sinkings.submarineHits,
+              sunk: trade.sinkings.submarinesSunk,
+              qships: trade.sinkings.qShipsSunk,
+            })}
+          </p>
+          <ExplanationDisclosure
+            tree={trade.sinkingsExplanation}
+            area="fleet"
+            summaryKey="fleet.fleet_trade_sinkings.summary"
+            format={format}
+            testId="fleet-trade-sinkings-explanation"
+          />
+        </>
+      )}
+      {trade.submarinePolicyAvailable && (
+        <p data-testid="fleet-trade-policy">
+          {translate(`fleet.trade.policy.${trade.submarinePolicy}`)}
+        </p>
+      )}
     </div>
   );
 }

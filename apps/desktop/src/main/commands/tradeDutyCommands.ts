@@ -4,11 +4,14 @@ import {
   type FleetTradeProjection,
 } from "@bluewave/campaign-engine";
 import {
+  countEnemySubmarines,
   nationIsAtWar,
+  submarinePolicyOf,
   TRADE_DUTY_DORMANT,
-  type TradeDutyDesign,
+  tradeDutyDesigns,
   type TradeProtectionRules,
 } from "@bluewave/campaign";
+import { compareCodePoints } from "@bluewave/deterministic";
 import { Effect } from "effect";
 import type { BridgeResult } from "../../shared/bridge-contract.js";
 import type { TradeDutyOutcome } from "../../shared/fleet-contract.js";
@@ -25,13 +28,31 @@ export function tradeProjectionFor(
   const snapshot = record.state.snapshot;
   const nation = snapshot.nations.get(record.playerSlotId);
   if (rules === undefined || nation === undefined) return undefined;
-  const designs = new Map<string, TradeDutyDesign>();
-  for (const [id, design] of snapshot.designs) {
-    designs.set(id, {
-      hullType: design.hullType,
-      normalizedSpeedUms: Number(design.normalizedSpeedUms),
-      ...(design.shortRange === true ? { shortRange: true as const } : {}),
-    });
+  const atWar = nationIsAtWar(snapshot.wars.wars, nation.id);
+  const designs = tradeDutyDesigns(snapshot.designs);
+  const opponentIds = new Set<string>();
+  for (const war of snapshot.wars.wars) {
+    if (war.status !== "ACTIVE") continue;
+    if (war.attackerSideMembers.includes(nation.id)) {
+      for (const id of war.defenderSideMembers) opponentIds.add(id);
+    } else if (war.defenderSideMembers.includes(nation.id)) {
+      for (const id of war.attackerSideMembers) opponentIds.add(id);
+    }
+  }
+  let enemySubmarines = 0;
+  let fleetSupportBoats = 0;
+  if (rules.submarineThreat !== undefined) {
+    for (const id of [...opponentIds].sort(compareCodePoints)) {
+      const opponent = snapshot.nations.get(id);
+      if (opponent === undefined) continue;
+      const boats = countEnemySubmarines(
+        rules.submarineThreat,
+        opponent.fleets.flatMap((fleet) => fleet.ships),
+        designs,
+      );
+      enemySubmarines += boats;
+      if (submarinePolicyOf(opponent) === "FLEET_SUPPORT") fleetSupportBoats += boats;
+    }
   }
   const shipNames = new Map(
     divisions.flatMap((division) =>
@@ -42,8 +63,10 @@ export function tradeProjectionFor(
     rules,
     nation,
     designs,
-    atWar: nationIsAtWar(snapshot.wars.wars, nation.id),
+    atWar,
     shipNames,
+    enemySubmarines: atWar ? enemySubmarines : 0,
+    fleetSupportSubmarines: atWar ? fleetSupportBoats : 0,
   });
 }
 
