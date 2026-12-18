@@ -5,6 +5,10 @@ import { advanceMonths, navigateTo } from "./flows.js";
 const openDiplomacy = async (page: Page) => {
   await navigateTo(page, "Diplomacy & War");
   await expect(page.getByRole("heading", { name: "Diplomacy & War" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Nations" })
+    .getByRole("button", { name: "Overview" })
+    .click();
 };
 
 test("an invasion target is planned from the diplomacy screen and its status is reported", async ({
