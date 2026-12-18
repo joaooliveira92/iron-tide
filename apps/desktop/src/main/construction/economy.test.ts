@@ -170,9 +170,17 @@ describe("constructionEconomy dock/capacity readouts", () => {
       slopeBpPerYear: 120,
       floorBp: 2_500,
     };
-    expect(constructionEconomy(record, { colonyIncome: rules }).colonyIncome).toBeUndefined();
-
     const snapshot = record.state.snapshot;
+    const bare = {
+      ...record,
+      state: {
+        ...record.state,
+        snapshot: { ...snapshot, world: { ...snapshot.world, possessions: [] } },
+      },
+    };
+    expect(constructionEconomy(bare, { colonyIncome: rules }).colonyIncome).toBeUndefined();
+    expect(constructionEconomy(record, { colonyIncome: rules }).colonyIncome).toBeGreaterThan(0);
+
     const valued = {
       ...record,
       state: {
