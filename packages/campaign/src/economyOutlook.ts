@@ -42,9 +42,20 @@ export interface EconomySettlement {
   readonly researchPaid: number;
 }
 
+export interface OutlookUnrestDrag {
+  readonly unrest: number;
+  readonly startLevel: number;
+  readonly levelsOver: number;
+  readonly growthFactorBp: number;
+  readonly colonyFactorBp: number;
+  readonly colonyDecayFactorBp?: number;
+  readonly researchCapShareBp: number;
+}
+
 export interface EconomyOutlook {
   readonly revenue: number;
   readonly colonyIncome?: number;
+  readonly unrestDrag?: OutlookUnrestDrag;
   readonly obligations: number;
   readonly maintenance: number;
   readonly researchRequested: number;
@@ -219,6 +230,19 @@ export function economyOutlook(
   return {
     revenue: revenue as number,
     ...(colony === undefined ? {} : { colonyIncome: colony.amount as number }),
+    ...(options.unrestEconomy === undefined
+      ? {}
+      : {
+          unrestDrag: {
+            unrest: drag.unrest,
+            startLevel: options.unrestEconomy.startLevel,
+            levelsOver: drag.levelsOver,
+            growthFactorBp: drag.growthFactorBp,
+            colonyFactorBp: drag.colonyFactorBp,
+            ...(colony === undefined ? {} : { colonyDecayFactorBp: colony.timeFactorBp }),
+            researchCapShareBp: drag.researchCapShareBp,
+          },
+        }),
     obligations: obligations as number,
     maintenance: maintenance as number,
     researchRequested: requested as number,

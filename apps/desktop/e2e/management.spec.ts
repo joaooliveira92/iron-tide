@@ -101,6 +101,20 @@ test("management orders are queued together, take effect next month, and the com
     await expect(page.getByRole("slider", { name: "Research budget per month" })).toHaveValue("7");
   });
 
+  await test.step("reachable:unrest-economy-drag", async () => {
+    await navigateTo(page, "Treasury");
+    const drag = page.getByRole("button", { name: /^Unrest drag: .* — show detail/ });
+    await expect(drag).toBeVisible();
+    await drag.hover();
+    await expect(page.getByText("Research cap share")).toBeVisible();
+  });
+
+  await test.step("reachable:colony-income-decay", async () => {
+    await navigateTo(page, "Treasury");
+    await page.getByRole("button", { name: /^Net before construction: .* — show detail/ }).hover();
+    await expect(page.getByText("Colony income")).toBeVisible();
+  });
+
   await test.step("special training and the fleet exercise accrue a month", async () => {
     await navigateTo(page, "Fleet");
     await openFleetDepartment(page, "Training");

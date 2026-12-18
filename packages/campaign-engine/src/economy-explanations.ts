@@ -27,6 +27,8 @@ export function explainEconomyNet(outlook: EconomyOutlook): ExplanationTree {
     .withOperation("subtract")
     .withSource(SOURCE)
     .addChild(moneyChild("economy_net.appropriation", outlook.revenue));
+  if (outlook.colonyIncome !== undefined && outlook.colonyIncome !== 0)
+    builder.addChild(moneyChild("economy_net.colonyIncome", outlook.colonyIncome));
   for (const [key, amount] of [
     ["obligations", outlook.obligations],
     ["maintenance", outlook.maintenance],

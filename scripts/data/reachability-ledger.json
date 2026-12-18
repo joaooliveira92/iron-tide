@@ -1097,6 +1097,32 @@
       "evidence_test": null,
       "decision": null,
       "note": "Test seam used by the debug e2e spec."
+    },
+    {
+      "id": "unrest-economy-drag",
+      "player_verb": "See unrest slow growth, colony income and the research cap on the Treasury screen",
+      "status": "reachable",
+      "engine_package": "campaign-engine",
+      "engine_modules": [],
+      "engine_symbols": ["explainUnrestEconomy"],
+      "main_commands": ["resolveTurn", "inspectCampaign"],
+      "renderer_screen": "screens/treasury/TreasuryScreen.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/treasury/TreasuryScreen.test.tsx",
+      "decision": null,
+      "note": "Decision #1106: unrest drags growth, colony income and the research cap beyond the budget brake; tunable by the unrest economy block (PROVISIONAL)."
+    },
+    {
+      "id": "colony-income-decay",
+      "player_verb": "See colony income and its time decay in the monthly economy outlook",
+      "status": "reachable",
+      "engine_package": "campaign-engine",
+      "engine_modules": [],
+      "engine_symbols": ["explainEconomyNet"],
+      "main_commands": ["resolveTurn", "inspectCampaign"],
+      "renderer_screen": "screens/treasury/TreasuryScreen.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/treasury/TreasuryScreen.test.tsx",
+      "decision": null,
+      "note": "Colony income from possession values (#1104), included in the outlook (#1150); values PROVISIONAL."
     }
   ]
 }

@@ -2,7 +2,6 @@ import { DOCK_EXPANSION_MESSAGES } from "./dock-expansion-messages.js";
 import { STATUS_STRIP_MESSAGES } from "./strip-messages.js";
 import { TACTICAL_TOOLBAR_MESSAGES } from "./tactical-toolbar-messages.js";
 import { TREASURY_REPORT_MESSAGES } from "./treasury-report-messages.js";
-
 export const EN_US_MESSAGES = {
   "settings.title": "Options",
   "settings.description": "Appearance, display, measurements, currency and accessibility.",
