@@ -19,7 +19,7 @@ task:
   risk: "low | high"
   pull_request: null
   pr_authorized: true
-  merge_authorized: false
+  merge_authorized: true
   validation:
     - "pnpm verify:affected"
     - "pnpm preflight"
@@ -48,7 +48,7 @@ player-facing engine capability names its UI path or a `dormant-by-decision` led
 
 ## Approach
 
-`agent decides` (state the simplest viable solution, then implement) or
+`agent decides` (state the best complete design, then implement) or
 `propose first` (return alternatives or a `pnpm snap` mockup at
 `waiting-for-input`). Use `propose first` when confidence is low or the change
 affects gameplay or layout.
@@ -65,7 +65,7 @@ Report under `.ai/reports/`, `pnpm snap` screenshots, balance reports, PR link.
 
 - Pull request: `draft at first push, ready when gates pass` (default) | `do not open`
   (sets `pr_authorized: false`; the agent then ends at `DRAFT` or `BLOCKED` with the branch pushed).
-- Merge: `not authorized` | `authorized when: <every condition, machine-checkable>`.
+- Merge: `dev when green` (default) | `not authorized` | `authorized when: <every condition, machine-checkable>`.
   The default conditions are in the task lifecycle.
 - High-risk: independent review required before `ready-to-merge`.
 

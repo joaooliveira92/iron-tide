@@ -23,4 +23,4 @@ Run gates in the background and register each task id with `t3_background_wait` 
 
 ## Done
 
-`pnpm verify:affected` green; one `pnpm snap` screenshot per changed screen checked; PR into `dev` marked ready. A human merges unless this prompt says otherwise.
+`pnpm verify:affected` green; one `pnpm snap` screenshot per changed screen checked; PR merged into `dev` by you when CI is green.
