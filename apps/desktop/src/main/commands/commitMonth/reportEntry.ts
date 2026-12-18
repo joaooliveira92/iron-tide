@@ -30,6 +30,7 @@ import type {
 } from "../../../shared/reports-contract.js";
 import { fuelShortageFromEvents } from "./fuelShortageReport.js";
 import { neutralWarsFromEvents } from "./neutralWarReport.js";
+import { invasionsFromSnapshot } from "./invasionReport.js";
 import { foreignRevolutionsFromEvents } from "./revolutionReport.js";
 import { submarineTradeExplanation } from "./submarineTradeReport.js";
 import { tradeProtectionFromEvents } from "./tradeProtectionReport.js";
@@ -294,6 +295,7 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
   const unrest = unrestFromEvents(input.domainEvents, playerNationId);
   const foreignRevolutions = foreignRevolutionsFromEvents(input.domainEvents, playerNationId);
   const neutralWars = neutralWarsFromEvents(input.domainEvents, playerNationId);
+  const invasions = invasionsFromSnapshot(postSnapshot, input.month, playerNationId);
 
   return {
     reportId: input.reportId,
@@ -356,5 +358,6 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
     ...(unrest === undefined ? {} : { unrest }),
     ...(foreignRevolutions.length === 0 ? {} : { foreignRevolutions }),
     ...(neutralWars.length === 0 ? {} : { neutralWars }),
+    ...(invasions.length === 0 ? {} : { invasions }),
   };
 }
