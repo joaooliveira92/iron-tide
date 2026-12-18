@@ -106,7 +106,7 @@ test("management orders are queued together, take effect next month, and the com
     const drag = page.getByRole("button", { name: /^Unrest drag: .* — show detail/ });
     await expect(drag).toBeVisible();
     await drag.hover();
-    await expect(page.getByText("Research cap share")).toBeVisible();
+    await expect(page.getByText("Research cap share", { exact: true })).toBeVisible();
   });
 
   await test.step("reachable:colony-income-decay", async () => {
