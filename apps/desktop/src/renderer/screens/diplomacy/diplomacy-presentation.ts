@@ -26,6 +26,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   BreakNonAggressionPact: "Break NAP",
   DeclareBlockade: "Blockade",
   SetSubmarinePolicy: "Submarine policy",
+  SelectInvasionTarget: "Invasion target",
+  CancelInvasionTarget: "Cancel invasion",
 };
 
 export type ActionTone = "diplomatic" | "hostile";
@@ -241,6 +243,10 @@ export function describeDraft(
       return `${base}: ${
         draft.policy === undefined ? "unset" : SUBMARINE_POLICY_BRIEFS[draft.policy].label
       }`;
+    case "SelectInvasionTarget":
+      return `${base}: ${areaName(projection, draft.areaId ?? "")}`;
+    case "CancelInvasionTarget":
+      return base;
     case "AcceptPeace":
       return `${base} with ${nationName(projection, draft.partnerNationId)}`;
     case "ProposePeace": {
@@ -268,11 +274,6 @@ export const DEFERRED_WAR_ITEMS: readonly DeferredFeature[] = [
     id: "asw",
     name: "Anti-submarine strength",
     reason: "Submarine warfare is modelled in battles only, with no campaign-level rating.",
-  },
-  {
-    id: "invasion",
-    name: "Invasion planning",
-    reason: "Invasions exist only as a battle mission type, not as a campaign plan.",
   },
 ];
 

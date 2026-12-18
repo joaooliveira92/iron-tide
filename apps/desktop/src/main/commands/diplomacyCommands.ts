@@ -19,10 +19,12 @@ export const inspectDiplomacyScreenProgram: CommandHandler<"inspectDiplomacyScre
     const sessions = yield* CampaignSessionStore;
     const record = yield* sessions.get(sessionId);
 
+    const invasion = yield* (yield* ContentArtifact).loadInvasionRules();
     const projection = buildDiplomacyScreenProjection(
       record.state,
       record.playerSlotId,
       record.month,
+      invasion,
     );
     if (!projection) {
       return yield* new CommandFailed({
@@ -177,6 +179,23 @@ const DIPLOMACY_COMMANDS: {
       type: "SetSubmarinePolicy",
       nationId: playerSlotId,
       policy: command.policy,
+    }),
+  }),
+  SelectInvasionTarget: planWith<"SelectInvasionTarget">({
+    discriminator: (command) => command.warId,
+    toEngineBody: (command, playerSlotId) => ({
+      type: "SelectInvasionTarget",
+      nationId: playerSlotId,
+      warId: command.warId,
+      areaId: command.areaId,
+    }),
+  }),
+  CancelInvasionTarget: planWith<"CancelInvasionTarget">({
+    discriminator: (command) => command.warId,
+    toEngineBody: (command, playerSlotId) => ({
+      type: "CancelInvasionTarget",
+      nationId: playerSlotId,
+      warId: command.warId,
     }),
   }),
 };

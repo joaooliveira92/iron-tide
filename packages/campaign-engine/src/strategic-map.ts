@@ -4,10 +4,12 @@ import {
   describeFleetMoveProblem,
   fleetMoveProblem,
   invasionRangeReadout,
+  invasionResultsOf,
   invasionTargetsOf,
   seaRoute,
   type CampaignSnapshot,
   type FleetMoveProblem,
+  type InvasionResult,
 } from "@bluewave/campaign";
 import { buildWorldMapView, type WorldMapView } from "./world-map.js";
 import { compareCodePoints } from "@bluewave/deterministic";
@@ -51,6 +53,7 @@ export interface StrategicMapInvasionView {
     readonly withinRange: boolean;
     readonly protectedHome: boolean;
   }[];
+  readonly lastResult?: InvasionResult;
 }
 
 export interface StrategicMapOptions {
@@ -64,7 +67,7 @@ export interface StrategicMapView {
   readonly invasion?: readonly StrategicMapInvasionView[];
 }
 
-function buildInvasionViews(
+export function buildInvasionViews(
   snapshot: CampaignSnapshot,
   rules: InvasionRules,
   viewerNationId: string,
@@ -84,6 +87,9 @@ function buildInvasionViews(
       const selected = invasionTargetsOf(snapshot.wars).find(
         (t) => t.warId === war.id && t.invaderId === viewerNationId,
       );
+      const lastResult = invasionResultsOf(snapshot.wars)
+        .filter((r) => r.warId === war.id && r.invaderId === viewerNationId)
+        .at(-1);
       return [
         {
           warId: war.id,
@@ -91,6 +97,7 @@ function buildInvasionViews(
           modifiers: readout.success.modifiers,
           selectedAreaId: selected?.areaId ?? null,
           candidates: readout.success.candidates,
+          ...(lastResult === undefined ? {} : { lastResult }),
         },
       ];
     });

@@ -3,6 +3,7 @@ import type {
   InvasionResult,
   InvasionTarget,
   PeaceOffer,
+  WarState,
 } from "@bluewave/campaign";
 
 function fields<T>() {
@@ -13,8 +14,20 @@ function fields<T>() {
   ): U => keys;
 }
 
+export const WAR_STATE_FIELDS = fields<WarState>()(
+  "wars",
+  "battles",
+  "participantMemberships",
+  "blockadeState",
+  "battleManifests",
+  "declinedBattles",
+  "declineCounters",
+  "peaceOffers",
+  "invasionTargets",
+  "invasionResults",
+);
+
 export const WAR_RECORD_FIELDS = {
-  OptionalKeys: ["declineCounters", "peaceOffers", "invasionTargets", "invasionResults"] as const,
   DeclineCounterEntry: fields<DeclineCounterEntry>()(
     "key",
     "nationId",

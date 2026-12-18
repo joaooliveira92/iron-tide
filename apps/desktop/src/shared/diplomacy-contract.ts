@@ -33,7 +33,13 @@ export type DiplomacyCommandBody =
       readonly targetNationId: string;
       readonly areaId: string;
     }
-  | { readonly type: "SetSubmarinePolicy"; readonly policy: SubmarinePolicy };
+  | { readonly type: "SetSubmarinePolicy"; readonly policy: SubmarinePolicy }
+  | {
+      readonly type: "SelectInvasionTarget";
+      readonly warId: string;
+      readonly areaId: string;
+    }
+  | { readonly type: "CancelInvasionTarget"; readonly warId: string };
 
 export type DiplomacyCommandType = DiplomacyCommandBody["type"];
 

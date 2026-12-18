@@ -217,7 +217,7 @@ describe("DiplomacyScreen", () => {
     openTab("Not modelled");
     const panel = screen.getByTestId("war-deferred");
     expect(panel.textContent).toContain("Not yet modelled by the engine");
-    for (const name of ["Trade protection", "Anti-submarine strength", "Invasion planning"]) {
+    for (const name of ["Trade protection", "Anti-submarine strength"]) {
       expect(panel.textContent).toContain(name);
     }
     expect(panel.textContent).not.toMatch(/\d+\s*(of|\/)\s*\d+/);
