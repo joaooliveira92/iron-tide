@@ -11,8 +11,6 @@ import {
   isShipOperational,
   MAXIMUM_CONCURRENT_WARS,
   SURRENDER_SCORE,
-  VICTORY_MAJOR_MAX_FRACTION,
-  VICTORY_MINOR_MAX_FRACTION,
   WAR_SCORE_DECISIVE,
   WAR_SCORE_MAJOR,
   WAR_SCORE_MINOR,
@@ -21,6 +19,7 @@ import { resolve, type BattleResolutionResult } from "@bluewave/combat";
 import { BattleResolver } from "@bluewave/combat/battleResolution";
 import { SafeInt } from "@bluewave/contracts";
 import type { DiagnosticCollector } from "@bluewave/diagnostics";
+import { battleVictoryLevel, recordInvasionVerdict } from "./battleVictory.js";
 import { countActiveWarsFor, settleWar } from "./diplomacy.js";
 
 type AutoResolutionManifest = Parameters<typeof resolve>[0]["manifest"];
@@ -89,15 +88,18 @@ export function applyWarScoreDelta(
 export function applyBattleResult(
   snapshot: CampaignSnapshot,
   battle: {
+    id?: string;
     attackerId: string;
     defenderId: string;
     attackerFleetIds: string[];
     defenderFleetIds: string[];
+    manifestHash?: string | undefined;
   },
   result: { winnerId: string; loserId: string; damageReport: Record<string, SafeInt> },
   campaignMonth: string,
   _collector: DiagnosticCollector,
 ): CampaignSnapshot {
+  snapshot = recordInvasionVerdict(snapshot, battle, result);
   let wars = snapshot["wars"]["wars"];
   let participantMemberships = snapshot["wars"]["participantMemberships"];
 
@@ -180,14 +182,7 @@ export function applyBattleResult(
     (sum, s) => sum + Number(result["damageReport"][s["id"]] ?? 0),
     0,
   );
-  const lossFraction = totalHp > 0 ? lossHp / totalHp : 1;
-
-  const level =
-    lossFraction >= VICTORY_MAJOR_MAX_FRACTION
-      ? "decisive"
-      : lossFraction >= VICTORY_MINOR_MAX_FRACTION
-        ? "major"
-        : "minor";
+  const level = battleVictoryLevel(snapshot, battle, result);
   const magnitude =
     level === "decisive"
       ? (WAR_SCORE_DECISIVE as number)

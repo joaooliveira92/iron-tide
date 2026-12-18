@@ -251,6 +251,9 @@ export function projectBattle(input: ProjectBattleInput): ProjectBattleOutput {
       accuracyFactors: {
         ...neutralAccuracyFactors(GUNNERY_ACCURACY_BASE_BP),
         radar: radar.accuracyBp,
+        ...(manifest.surprisedSideId === u.sideId && manifest.surprisedCrewBp !== undefined
+          ? { crew: manifest.surprisedCrewBp }
+          : {}),
         officer: commanderAccuracyBp(u, attacker, defender),
         training: scaleByTrainingBp(
           10_000,

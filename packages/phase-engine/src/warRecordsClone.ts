@@ -1,4 +1,9 @@
-import type { DeclineCounterEntry, InvasionTarget, PeaceOffer } from "@bluewave/campaign";
+import type {
+  DeclineCounterEntry,
+  InvasionResult,
+  InvasionTarget,
+  PeaceOffer,
+} from "@bluewave/campaign";
 
 function fields<T>() {
   return <U extends readonly (keyof T)[]>(
@@ -9,6 +14,7 @@ function fields<T>() {
 }
 
 export const WAR_RECORD_FIELDS = {
+  OptionalKeys: ["declineCounters", "peaceOffers", "invasionTargets", "invasionResults"] as const,
   DeclineCounterEntry: fields<DeclineCounterEntry>()(
     "key",
     "nationId",
@@ -46,6 +52,17 @@ export function cloneInvasionTargets(
   return targets?.map((target) => ({ ...target }));
 }
 
+export function cloneInvasionResults(
+  results: readonly InvasionResult[] | undefined,
+): InvasionResult[] | undefined {
+  return results?.map((result) => ({
+    ...result,
+    ...(result.transferredPossessionIds === undefined
+      ? {}
+      : { transferredPossessionIds: [...result.transferredPossessionIds] }),
+  }));
+}
+
 export function clonePeaceOffers(
   offers: readonly PeaceOffer[] | undefined,
 ): PeaceOffer[] | undefined {
@@ -61,4 +78,6 @@ export const WAR_OPTIONAL_RECORD_CLONES = {
   peaceOffers: (offers: unknown) => clonePeaceOffers(offers as PeaceOffer[] | undefined),
   invasionTargets: (targets: unknown) =>
     cloneInvasionTargets(targets as InvasionTarget[] | undefined),
+  invasionResults: (results: unknown) =>
+    cloneInvasionResults(results as InvasionResult[] | undefined),
 };

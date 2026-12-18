@@ -28,6 +28,10 @@
     "./invasion-target": {
       "types": "./src/invasionTarget.ts",
       "default": "./dist/invasionTarget.js"
+    },
+    "./invasion-launch": {
+      "types": "./src/invasionLaunch.ts",
+      "default": "./dist/invasionLaunch.js"
     }
   },
   "dependencies": {
