@@ -38,6 +38,7 @@ export * from "./invasionRange.js";
 export * from "./tradeDuty.js";
 export * from "./tradeDutyDesigns.js";
 export * from "./unrest.js";
+export * from "./unrestEconomy.js";
 export * from "./designUnits.js";
 export * from "./fleetSize.js";
 export * from "./snapshotHash.js";

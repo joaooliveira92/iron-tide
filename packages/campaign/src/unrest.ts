@@ -42,7 +42,18 @@ export interface UnrestRules {
   readonly revolutionProbabilityBp: number;
   readonly liberalDemocracyDampingBp: number;
   readonly aftermathUnrest: number;
+  readonly economy?: UnrestEconomyRules;
   readonly governmentAfterRevolution?: Readonly<Record<GovernmentType, GovernmentType>>;
+}
+
+export interface UnrestEconomyRules {
+  readonly startLevel: number;
+  readonly growthDragBpPerLevel: number;
+  readonly growthFloorBp: number;
+  readonly colonyDragBpPerLevel: number;
+  readonly colonyFloorBp: number;
+  readonly researchCapDragBpPerLevel: number;
+  readonly researchCapFloorBp: number;
 }
 
 export interface UnrestContribution {

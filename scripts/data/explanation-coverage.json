@@ -93,12 +93,13 @@
         "netExplanation": "economy_net",
         "monthEndExplanation": "economy_month_end",
         "runwayExplanation": "economy_runway",
-        "appropriationExplanation": "economy_appropriation"
+        "appropriationExplanation": "economy_appropriation",
+        "unrestDragExplanation": "economy_unrest_drag"
       },
       "exempt": {
         "treasury": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "monthlyAppropriation": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
-        "colonyIncome": "Not yet explained; #300 covers this area and re-exempts any field it does not explain. Dormant until colony values are authored (#1165).",
+        "colonyIncome": "Explained by the economy_net.colonyIncome child of netExplanation.",
         "shipyardCapacity": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "constructionSpend": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",
         "researchSpend": "Not yet explained; #300 covers this area and re-exempts any field it does not explain.",

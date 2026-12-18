@@ -8,6 +8,7 @@ export * from "./diplomacy.js";
 export * from "./peace-offer.js";
 export type { DiplomacyIncomingPeaceOffer } from "./incoming-peace-offer.js";
 export * from "./economy-explanations.js";
+export * from "./unrest-economy-explanations.js";
 export * from "./fleet.js";
 export * from "./fleet-explanations.js";
 export * from "./fleet-trade.js";

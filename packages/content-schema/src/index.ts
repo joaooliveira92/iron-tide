@@ -322,7 +322,7 @@ export {
   ResearchReturnsRulesSchema,
   decodeResearchReturnsRules,
 } from "./research-returns-rules.js";
-export type { UnrestRules, UnrestRulesDecoded } from "./unrest-rules.js";
+export type { UnrestEconomyRules, UnrestRules, UnrestRulesDecoded } from "./unrest-rules.js";
 export { decodeUnrestRules, UnrestRulesSchema } from "./unrest-rules.js";
 export type { TensionDriftRules, TensionDriftRulesDecoded } from "./tension-drift-rules.js";
 export { decodeTensionDriftRules, TensionDriftRulesSchema } from "./tension-drift-rules.js";

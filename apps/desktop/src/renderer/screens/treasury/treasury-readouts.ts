@@ -11,7 +11,7 @@ export interface ReadoutRow {
 }
 
 export interface TreasuryReadout {
-  readonly id: "funds" | "monthEnd" | "net" | "runway";
+  readonly id: "funds" | "monthEnd" | "net" | "runway" | "unrestDrag";
   readonly label: string;
   readonly value: string;
   readonly tone: ReadoutTone;
@@ -96,6 +96,32 @@ export function treasuryReadouts(
         : { explanation: breakdown.monthEndExplanation }),
     },
   ];
+  const drag = breakdown.unrestDrag;
+  if (drag !== undefined) {
+    const percent = (bp: number) => `${format.count(Math.round(bp / 100))}%`;
+    const dragged = drag.levelsOver > 0;
+    readouts.push({
+      id: "unrestDrag",
+      label: "Unrest drag",
+      value: dragged ? `${format.count(drag.levelsOver)} over` : "None",
+      tone: dragged ? "warn" : "good",
+      title: "How unrest and time hold back growth, colonies and research",
+      rows: [
+        { label: "Unrest", value: `${format.count(drag.unrest)} of 10` },
+        { label: "Growth kept", value: percent(drag.growthFactorBp) },
+        { label: "Colony income kept (unrest)", value: percent(drag.colonyFactorBp) },
+        ...(drag.colonyDecayFactorBp === undefined
+          ? []
+          : [{ label: "Colony income kept (time)", value: percent(drag.colonyDecayFactorBp) }]),
+        { label: "Research cap share", value: percent(drag.researchCapShareBp) },
+        { label: "Research cap", value: format.count(breakdown.researchCap) },
+      ],
+      note: `Drag starts above unrest ${format.count(drag.startLevel)}; it reads last month's unrest.`,
+      ...(breakdown.unrestDragExplanation === undefined
+        ? {}
+        : { explanation: breakdown.unrestDragExplanation }),
+    });
+  }
   if (breakdown.runwayMonths !== undefined) {
     readouts.push({
       id: "runway",

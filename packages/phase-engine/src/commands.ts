@@ -8,11 +8,10 @@ import {
   applyCommanderChange,
   DIVISION_MEMBERSHIP_CHANGE_INELIGIBLE,
   isTerminalConstructionProjectStatus,
-  monthlyRevenue,
-  researchCap,
   transitionConstructionProject,
   tryTransitionConstructionProject,
   VACANT,
+  type UnrestEconomyRules,
 } from "@bluewave/campaign";
 import type {
   AssignOfficerCommand,
@@ -40,6 +39,7 @@ import { Result } from "effect";
 import { buildDesignVersion, pricingFor } from "@bluewave/campaign";
 import { startDesignStudy, studyExists } from "./designStudies.js";
 import { fundConstructionProject } from "./constructionFunding.js";
+import { researchBudgetWithinCap } from "./researchBudgetCap.js";
 import {
   constructionResumeTarget,
   type ConstructionResumeTarget,
@@ -145,6 +145,7 @@ export function applySetBudgetAllocation(
   currentSnapshot: CampaignSnapshot,
   body: SetBudgetAllocationCommand,
   collector: DiagnosticCollector,
+  unrestEconomy?: UnrestEconomyRules,
 ): CampaignSnapshot {
   const nation = currentSnapshot["nations"].get(body["nationId"]);
   if (!nation) {
@@ -153,15 +154,7 @@ export function applySetBudgetAllocation(
     });
     return currentSnapshot;
   }
-  const cap = researchCap(monthlyRevenue(nation["baseResources"], body["appropriationRateBp"]));
-  if ((body["researchBudget"] as number) > (cap as number)) {
-    collector.addError(
-      "RESEARCH_ABOVE_CAP",
-      `Nation ${body["nationId"]} research budget ${String(body["researchBudget"])} exceeds the cap of ${String(cap)} (12% of monthly revenue at ${String(body["appropriationRateBp"])} bp)`,
-      { stage: "command_collection", entityId: body["nationId"] },
-    );
-    return currentSnapshot;
-  }
+  if (!researchBudgetWithinCap(nation, body, collector, unrestEconomy)) return currentSnapshot;
   const updatedNation: NationState = {
     ...nation,
     navalAppropriationRateBp: body["appropriationRateBp"],
