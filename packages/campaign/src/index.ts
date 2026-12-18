@@ -29,6 +29,7 @@ export * from "./fleetMorale.js";
 export * from "./fuelShortage.js";
 export * from "./tradeProtection.js";
 export * from "./raiderInterception.js";
+export * from "./submarineCounterAttack.js";
 export * from "./submarineThreat.js";
 export * from "./submarineTradeChance.js";
 export * from "./submarineWarshipAttack.js";
