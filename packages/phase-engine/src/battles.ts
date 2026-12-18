@@ -177,7 +177,6 @@ export function applyBattleResult(
         .filter((s) => isShipOperational(s))
     : [];
 
-  const totalHp = loserShips.reduce((sum, s) => sum + (s["hitPoints"] as number), 0);
   const lossHp = loserShips.reduce(
     (sum, s) => sum + Number(result["damageReport"][s["id"]] ?? 0),
     0,
