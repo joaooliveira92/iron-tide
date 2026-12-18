@@ -16,12 +16,14 @@ import {
   NationRail,
   NotModelled,
   OrdersBar,
+  InvasionPlanPanel,
   OverviewSummary,
   PlotStage,
   RailFooter,
   SubmarinePolicyPanel,
   WarFront,
 } from "./components/index.js";
+import { areaName } from "./diplomacy-presentation.js";
 import { foreignReadouts } from "./diplomacy-readouts.js";
 import { tabsFor } from "./diplomacy-sections.js";
 import type { BattleHistoryState } from "./hooks/useBattleHistory.js";
@@ -70,6 +72,17 @@ function InspectorBody({ workspace }: { readonly workspace: DiplomacyWorkspace }
         }
         busy={busy}
         onSelect={workspace.setSubmarinePolicy}
+      />
+      <InvasionPlanPanel
+        invasions={state.projection.invasions ?? []}
+        areaLabel={(areaId) => areaName(state.projection, areaId)}
+        draftedAreaId={
+          state.draftCommand?.kind === "SelectInvasionTarget"
+            ? (state.draftCommand.areaId ?? null)
+            : null
+        }
+        busy={busy}
+        onSelect={workspace.setInvasionTarget}
       />
     </div>
   );

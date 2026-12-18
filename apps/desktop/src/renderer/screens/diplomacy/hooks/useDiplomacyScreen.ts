@@ -17,6 +17,7 @@ import {
   diplomacyBeginPeace,
   diplomacyBeginPeaceTerms,
   diplomacyBeginPolicy,
+  diplomacyBeginInvasion,
   diplomacyBeginSubmit,
   diplomacyClearDraft,
   diplomacyDraftToCommand,
@@ -34,6 +35,7 @@ export interface UseDiplomacyScreenReturn {
   readonly loadError: string | null;
   readonly setRowAction: (partnerNationId: string, kind: DiplomacyActionKind) => void;
   readonly setSubmarinePolicy: (policy: SubmarinePolicy) => void;
+  readonly setInvasionTarget: (warId: string, areaId: string | null) => void;
   readonly setPeaceAction: (warId: string) => void;
   readonly setPeaceTerms: (warId: string, term: DiplomacyPeaceTermRef) => void;
   readonly setBlockadeArea: (areaId: string) => void;
@@ -78,6 +80,13 @@ export function useDiplomacyScreen(sessionId: string): UseDiplomacyScreenReturn 
   const setSubmarinePolicy = useCallback(
     (policy: SubmarinePolicy) => {
       updateState((current) => diplomacyBeginPolicy(current, policy));
+    },
+    [updateState],
+  );
+
+  const setInvasionTarget = useCallback(
+    (warId: string, areaId: string | null) => {
+      updateState((current) => diplomacyBeginInvasion(current, warId, areaId));
     },
     [updateState],
   );
@@ -142,6 +151,7 @@ export function useDiplomacyScreen(sessionId: string): UseDiplomacyScreenReturn 
     loadError: workflow.loadError,
     setRowAction,
     setSubmarinePolicy,
+    setInvasionTarget,
     setPeaceAction,
     setPeaceTerms,
     setBlockadeArea,

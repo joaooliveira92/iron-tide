@@ -49,7 +49,11 @@ import {
 } from "./cloneFields.js";
 import { PhaseEngineError } from "./errors.js";
 import { cloneBudgetModifiers, cloneEventHistory } from "./eventStateClone.js";
-import { WAR_OPTIONAL_RECORD_CLONES, WAR_RECORD_FIELDS } from "./warRecordsClone.js";
+import {
+  WAR_OPTIONAL_RECORD_CLONES,
+  WAR_RECORD_FIELDS,
+  WAR_STATE_FIELDS,
+} from "./warRecordsClone.js";
 
 type AreaData = WorldState["areas"][number];
 type RouteData = WorldState["routes"][number];
@@ -379,17 +383,7 @@ const F = {
     "victoryPointCost",
     "opponentCredit",
   ),
-  WarState: fields<WarState>()(
-    "wars",
-    "battles",
-    "participantMemberships",
-    "blockadeState",
-    "battleManifests",
-    "declinedBattles",
-    "declineCounters",
-    "peaceOffers",
-    "invasionTargets",
-  ),
+  WarState: WAR_STATE_FIELDS,
   CampaignSlot: fields<CampaignSlot>()("nationId", "type"),
   CompiledDesignVersion: COMPILED_DESIGN_VERSION_FIELDS,
   DesignFamily: fields<DesignFamily>()(

@@ -500,26 +500,52 @@
     {
       "id": "invasion-target",
       "player_verb": "Select or cancel an invasion target within range",
-      "status": "dormant-by-decision",
+      "status": "reachable",
       "engine_package": "phase-engine",
       "engine_modules": [],
       "engine_symbols": ["applyInvasionTargetCommand"],
-      "main_commands": [],
-      "renderer_screen": null,
-      "evidence_test": null,
-      "decision": "#1003"
+      "main_commands": ["submitDiplomacyCommand"],
+      "renderer_screen": "screens/diplomacy/components/InvasionPlanPanel.tsx",
+      "evidence_test": "apps/desktop/src/main/commands/diplomacyInvasion.test.ts",
+      "decision": null
     },
     {
       "id": "invasion-range",
       "player_verb": "See how far an invasion can reach and what changes it",
-      "status": "dormant-by-decision",
+      "status": "reachable",
       "engine_package": "campaign-engine",
       "engine_modules": [],
-      "engine_symbols": ["buildStrategicMapView"],
+      "engine_symbols": ["buildInvasionViews"],
+      "main_commands": ["inspectDiplomacyScreen"],
+      "renderer_screen": "screens/diplomacy/components/InvasionPlanPanel.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/diplomacy/components/InvasionPlanPanel.test.tsx",
+      "decision": null
+    },
+    {
+      "id": "invasion-launch-landing",
+      "player_verb": "Watch the navy launch an invasion, fight the escort battle and take the possession",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": [],
+      "main_commands": ["commitMonth"],
+      "renderer_screen": "screens/overview/components/MonthReportInvasionSection.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/overview/components/MonthReportInvasionSection.test.tsx",
+      "decision": null,
+      "note": "Launch odds are a PROVISIONAL curve in the 1880 ruleset (invasion.launch). INVASION battles are unavoidable and ride the existing battle offer flow."
+    },
+    {
+      "id": "invasion-surprise-attack",
+      "player_verb": "Open a war with a surprise strike on the enemy fleet at anchor before 1925",
+      "status": "dormant-by-decision",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": [],
       "main_commands": [],
       "renderer_screen": null,
       "evidence_test": null,
-      "decision": "#1003"
+      "decision": "#1004",
+      "note": "Fires only for nations holding the surprise_attack trait; no 1880 nation is authored with it, so assigning traits needs an owner decision."
     },
     {
       "id": "presence-revolt-pressure",

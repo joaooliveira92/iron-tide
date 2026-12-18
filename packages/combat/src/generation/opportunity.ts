@@ -6,6 +6,7 @@ import type { BattleMissionType } from "./mission.js";
 import { getMission, REACHABLE_MISSION_SUBSET_V1 } from "./mission.js";
 import { compareStrings } from "../core/ordering.js";
 import { encounterOpportunities, type RaiderEncounter } from "./encounter.js";
+import { scriptedOpportunities, type ScriptedEngagement } from "./scripted.js";
 
 export const OPPORTUNITY_REACHABILITY_V1 = "opportunity_reachability_v1" as const;
 
@@ -37,6 +38,7 @@ export interface BattleMissionOpportunity {
   inputStateHash: string;
   opportunityHash: string;
   encounter?: RaiderEncounter;
+  scripted?: ScriptedEngagement;
 }
 
 export interface OpportunityInputs {
@@ -46,6 +48,7 @@ export interface OpportunityInputs {
   acceptedWarAreaPairs: ReadonlySet<string>;
   deferAreaLimit?: boolean;
   raiderEncounters?: readonly RaiderEncounter[];
+  scriptedEngagements?: readonly ScriptedEngagement[];
 }
 
 function presenceByArea(snapshot: CampaignSnapshot, nationId: string): Set<string> {
@@ -112,6 +115,7 @@ export function determineMissionOpportunities(
   }
 
   opportunities.push(...encounterOpportunities(inputs.raiderEncounters ?? [], campaignMonth));
+  opportunities.push(...scriptedOpportunities(inputs.scriptedEngagements ?? [], campaignMonth));
 
   opportunities.sort((a, b) => {
     if (a.warId !== b.warId) return compareStrings(a.warId, b.warId);
@@ -125,7 +129,7 @@ export function determineMissionOpportunities(
   const perArea = new Map<string, number>();
   const limited: BattleMissionOpportunity[] = [];
   for (const opp of opportunities) {
-    if (opp.encounter !== undefined) {
+    if (opp.encounter !== undefined || opp.scripted !== undefined) {
       limited.push(opp);
       continue;
     }

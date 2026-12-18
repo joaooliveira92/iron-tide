@@ -60,8 +60,12 @@ describe("mission registry (AC-4)", () => {
     }
   });
 
-  it("reachable subset is exactly FLEET_BATTLE + CRUISER_BATTLE (ADR B-1-3)", () => {
-    expect([...REACHABLE_MISSION_SUBSET_V1].sort()).toEqual(["CRUISER_BATTLE", "FLEET_BATTLE"]);
+  it("reachable subset is FLEET_BATTLE, CRUISER_BATTLE and the scripted INVASION (#1003)", () => {
+    expect([...REACHABLE_MISSION_SUBSET_V1].sort()).toEqual([
+      "CRUISER_BATTLE",
+      "FLEET_BATTLE",
+      "INVASION",
+    ]);
   });
 
   it("deferred mission types have registered definitions but are unreachable (AC-14)", () => {
@@ -74,7 +78,6 @@ describe("mission registry (AC-4)", () => {
       "COASTAL_RAID",
       "CONVOY_ATTACK",
       "CONVOY_DEFENSE",
-      "INVASION",
       "RAIDER_INTERCEPTION",
     ]);
     for (const t of deferred) {

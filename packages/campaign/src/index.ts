@@ -35,6 +35,7 @@ export * from "./submarineWarshipAttack.js";
 export * from "./submarinePolicy.js";
 export * from "./invasionTarget.js";
 export * from "./invasionRange.js";
+export * from "./invasionLaunch.js";
 export * from "./tradeDuty.js";
 export * from "./tradeDutyDesigns.js";
 export * from "./unrest.js";
