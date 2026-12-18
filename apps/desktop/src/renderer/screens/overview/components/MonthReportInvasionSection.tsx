@@ -33,6 +33,23 @@ export function MonthReportInvasionSection({
               margin: String(Math.round(entry.marginBp / 100)),
               odds: String(Math.round(entry.probabilityBp / 100)),
             })}
+            {entry.explanation === undefined ? null : (
+              <details data-testid="month-report-invasion-explanation">
+                <summary className="cursor-pointer text-muted-foreground">
+                  {translate("reports.invasion.explain.summary")}
+                </summary>
+                <ul className="mt-0.5 space-y-0.5 pl-3">
+                  {(entry.explanation.children ?? []).map((child) => (
+                    <li key={child.formulaId}>
+                      {translate(
+                        `reports.invasion.explain.${child.formulaId.slice("invasion_launch.".length)}`,
+                        { result: String(Number(child.result) / 100) },
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </li>
         ))}
       </SummaryList>

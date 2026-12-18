@@ -274,6 +274,7 @@ const MonthlyReportEntrySchema = Schema.Struct({
         probabilityBp: nonNegativeInt,
         battleId: Schema.optional(nonEmptyString),
         transferredPossessionIds: Schema.optional(Schema.Array(nonEmptyString)),
+        explanation: Schema.optional(ExplanationTreeSchema),
       }),
     ),
   ),

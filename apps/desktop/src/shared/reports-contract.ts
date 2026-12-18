@@ -156,6 +156,7 @@ export interface MonthlyReportInvasion {
   readonly probabilityBp: number;
   readonly battleId?: string;
   readonly transferredPossessionIds?: readonly string[];
+  readonly explanation?: ExplanationTree;
 }
 
 export interface MonthlyReportUnrestChange {

@@ -12,6 +12,7 @@ export * from "./fleet.js";
 export * from "./fleet-explanations.js";
 export * from "./fleet-trade.js";
 export * from "./fuel-shortage-explanations.js";
+export * from "./invasion-explanations.js";
 export * from "./submarine-trade-explanations.js";
 export * from "./presence-warnings.js";
 export * from "./ledger-reconciliation.js";

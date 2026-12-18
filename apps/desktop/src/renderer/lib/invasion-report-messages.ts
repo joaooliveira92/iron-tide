@@ -1,6 +1,11 @@
 export const INVASION_REPORT_MESSAGES = {
   "reports.invasion.title": "Invasions",
   "reports.invasion.line": "{invader} against {defender} at {area}: {outcome}",
+  "reports.invasion.explain.summary": "How the launch odds were reached",
+  "reports.invasion.explain.base": "Base launch odds: {result}%",
+  "reports.invasion.explain.margin": "Naval margin over the defender: +{result}%",
+  "reports.invasion.explain.amphibious": "Amphibious research: +{result}%",
+  "reports.invasion.explain.cap": "Capped at {result}%",
   "reports.invasion.detail": "Naval margin {margin}%, launch odds {odds}%.",
   "reports.invasion.outcome.NO_SUPERIORITY":
     "no naval superiority in the theater, no landing attempted.",
