@@ -17,16 +17,16 @@ export function monthlyRevenue(base: SafeInt, rateBp: SafeInt): SafeInt {
   return SafeInt.div(SafeInt.mul(base, rateBp), SafeInt(ECONOMY_RATE_DENOMINATOR), "floor");
 }
 
-export function researchCap(revenue: SafeInt): SafeInt {
-  return SafeInt.div(
-    SafeInt.mul(revenue, SafeInt(RESEARCH_SHARE_CAP_BP)),
-    SafeInt(10_000),
-    "floor",
-  );
+export function researchCap(revenue: SafeInt, shareBp: number = RESEARCH_SHARE_CAP_BP): SafeInt {
+  return SafeInt.div(SafeInt.mul(revenue, SafeInt(shareBp)), SafeInt(10_000), "floor");
 }
 
-export function fundedResearch(requested: SafeInt, revenue: SafeInt): SafeInt {
-  const cap = researchCap(revenue);
+export function fundedResearch(
+  requested: SafeInt,
+  revenue: SafeInt,
+  shareBp: number = RESEARCH_SHARE_CAP_BP,
+): SafeInt {
+  const cap = researchCap(revenue, shareBp);
   return requested < cap ? requested : cap;
 }
 

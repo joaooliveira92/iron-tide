@@ -169,6 +169,7 @@ function applyAdministrativeCommand(ctx: PhaseContext, body: CommandBody): boole
       ctx.snapshot.current,
       body as SetBudgetAllocationCommand,
       collector,
+      ctx.engineOptions?.unrest?.economy,
     );
     return true;
   }

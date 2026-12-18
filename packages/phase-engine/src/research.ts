@@ -7,12 +7,14 @@ import {
   fundedResearch,
   monthlyRevenue,
   researchCap,
+  researchCapShareBpFor,
   settleOutflow,
   technologyCatalogueOf,
   type CampaignSnapshot,
   type NationState,
   type ResearchReturnsRules,
   type TechnologyCatalogue,
+  type UnrestEconomyRules,
 } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
@@ -109,6 +111,7 @@ export function resolveResearchNations(
   nextSeq: () => SafeInt,
   campaignMonth: string,
   returns?: ResearchReturnsRules,
+  unrestEconomy?: UnrestEconomyRules,
 ): CampaignSnapshot["nations"] {
   let nextNations: Map<string, NationState> | null = null;
 
@@ -133,11 +136,12 @@ export function resolveResearchNations(
       effectiveAppropriationRateBp(nation, campaignMonth),
     );
     const requested = research["researchBudget"];
-    const funded = fundedResearch(requested, revenue);
+    const capShareBp = researchCapShareBpFor(unrestEconomy, nation);
+    const funded = fundedResearch(requested, revenue, capShareBp);
     if (funded < requested)
       collector.addInfo(
         "RESEARCH_CLAMPED_TO_CAP",
-        `Nation ${nationId} research budget ${String(requested)} is above the cap of ${String(researchCap(revenue))} at the current appropriation rate; ${String(funded)} is paid`,
+        `Nation ${nationId} research budget ${String(requested)} is above the cap of ${String(researchCap(revenue, capShareBp))} at the current appropriation rate; ${String(funded)} is paid`,
         { stage: "resolve_research", entityId: nationId },
       );
 
@@ -390,6 +394,7 @@ export function runResearchPhase(ctx: PhaseContext): PhaseRunOutcome {
     ctx.nextSeq,
     ctx.campaignMonth,
     ctx.engineOptions?.researchReturns,
+    ctx.engineOptions?.unrest?.economy,
   );
   if (next !== nations) ctx.snapshot.write("nations", next);
   return { status: "continue" };

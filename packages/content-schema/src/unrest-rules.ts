@@ -11,6 +11,23 @@ const basisPoints = Schema.Finite.check(
   Schema.isBetween({ minimum: 1, maximum: 10_000 }),
 );
 
+const floorBasisPoints = Schema.Finite.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: 0, maximum: 10_000 }),
+);
+
+export const UnrestEconomyRulesSchema = Schema.Struct({
+  startLevel: level,
+  growthDragBpPerLevel: basisPoints,
+  growthFloorBp: floorBasisPoints,
+  colonyDragBpPerLevel: basisPoints,
+  colonyFloorBp: floorBasisPoints,
+  researchCapDragBpPerLevel: basisPoints,
+  researchCapFloorBp: floorBasisPoints,
+});
+
+export type UnrestEconomyRules = typeof UnrestEconomyRulesSchema.Type;
+
 export const UnrestRulesSchema = Schema.Struct({
   sectionVersion: Schema.Literal(1),
   referenceRateBp: basisPoints,
@@ -34,6 +51,7 @@ export const UnrestRulesSchema = Schema.Struct({
   revolutionProbabilityBp: basisPoints,
   liberalDemocracyDampingBp: basisPoints,
   aftermathUnrest: level,
+  economy: Schema.optional(UnrestEconomyRulesSchema),
   governmentAfterRevolution: Schema.optional(
     Schema.Struct({
       liberal_democracy: GovernmentTypeSchema,

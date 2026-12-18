@@ -16,10 +16,19 @@ export function stepBaseGrowth(
   nationId: string,
   base: SafeInt,
   campaignMonth: string,
+  growthFactorBp: number = 10_000,
 ): BaseGrowthStep | undefined {
   const rate = rules?.nations[nationId];
   if (rate === undefined) return undefined;
-  const next = grownBase(base, rate.annualGrowthBp, monthIndex(campaignMonth) % 12);
+  const full = grownBase(base, rate.annualGrowthBp, monthIndex(campaignMonth) % 12);
+  const increment = SafeInt.sub(full, base);
+  const next =
+    growthFactorBp >= 10_000
+      ? full
+      : SafeInt.add(
+          base,
+          SafeInt.div(SafeInt.mul(increment, SafeInt(growthFactorBp)), SafeInt(10_000), "floor"),
+        );
   if (next === base) return undefined;
   return { base: next, ceilingReached: (next as number) === MAX_ECONOMIC_BASE };
 }
