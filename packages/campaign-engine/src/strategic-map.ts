@@ -78,7 +78,7 @@ export function buildInvasionViews(
     Number(snapshot.turnNumber),
   );
   return snapshot.wars.wars
-    .filter((war) => war.status === "ACTIVE")
+    .filter((war) => war.status !== "ENDED")
     .slice()
     .sort((a, b) => compareCodePoints(a.id, b.id))
     .flatMap((war) => {

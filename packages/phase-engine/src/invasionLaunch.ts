@@ -92,7 +92,7 @@ function launchOne(
   const snapshot = ctx.snapshot.current;
   const month = ctx.campaignMonth;
   const war = snapshot.wars.wars.find((w) => w.id === target.warId);
-  if (war === undefined || war.status !== "ACTIVE") return undefined;
+  if (war === undefined || war.status === "ENDED") return undefined;
   const attackerSide = war.attackerSideMembers.includes(target.invaderId);
   const enemies = attackerSide ? war.defenderSideMembers : war.attackerSideMembers;
   const defenderId = ownerOf(snapshot, target.areaId, enemies);
