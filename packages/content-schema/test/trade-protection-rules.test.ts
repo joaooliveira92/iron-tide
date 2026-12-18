@@ -167,6 +167,28 @@ describe("decodeTradeProtectionRules", () => {
     });
   });
 
+  it("accepts the optional counterAttack block and unrestPerHit, and rejects out-of-range values (#1014)", () => {
+    const counterAttack = { perAswLevelBp: 1500, maxBp: 5000 };
+    const unrestricted = { chanceMultiplierBp: 20_000, incidentBp: 2000, unrestPerHit: 1 };
+    const accepted = decodeTradeProtectionRules(
+      rules({ submarineThreat: { ...submarine, counterAttack, unrestricted } }),
+    );
+    expect(accepted.ok && accepted.value.submarineThreat?.counterAttack).toEqual(counterAttack);
+    expect(accepted.ok && accepted.value.submarineThreat?.unrestricted?.unrestPerHit).toBe(1);
+    expect(
+      decodeTradeProtectionRules(
+        rules({ submarineThreat: { ...submarine, counterAttack: { ...counterAttack, maxBp: 0 } } }),
+      ),
+    ).toMatchObject({ ok: false, field: "submarineThreat.counterAttack.maxBp" });
+    expect(
+      decodeTradeProtectionRules(
+        rules({
+          submarineThreat: { ...submarine, unrestricted: { ...unrestricted, unrestPerHit: 9 } },
+        }),
+      ),
+    ).toMatchObject({ ok: false, field: "submarineThreat.unrestricted.unrestPerHit" });
+  });
+
   it("accepts an optional Q-ship reduction", () => {
     const withReduction = { submarineThreat: { ...submarine, qShipReductionBp: 1000 } };
     expect(decodeTradeProtectionRules(rules(withReduction))).toEqual({

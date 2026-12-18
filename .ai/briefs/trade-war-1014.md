@@ -39,6 +39,12 @@ Manual pp.36, 70-73. Slices on dev already carry the submarine quota term, ASW e
 | Fleet-screen trade panel                 | partial             | sinkings, policy toggle, counter-attack explanation                               |
 | #1169 warship-attack formula             | needs-decision      | keep the formula (matches p.72), PROVISIONAL, comment on the issue                |
 
+## Cut scope (stated in the PR)
+
+- The shortfall pressure draw stays only as the fallback for rulesets that author no `submarineThreat` block: its `pressureHit` field is on the frozen event wire and production never reaches it.
+- The submarine policy toggle stays on the Diplomacy screen (command channel and draft flow already exist); the fleet trade panel shows the policy in force and where to change it.
+- Counter-attack picks among all active trade protection ships of the victim nation, not per sea area (PROVISIONAL, as in #1169).
+
 ## Constraints
 
 All new numbers are PROVISIONAL. Golden and content pins move for understood causes only (new rule fields, AI assessment, stand-in removal), re-pinned per docs/agents/replay-corpus.md.
