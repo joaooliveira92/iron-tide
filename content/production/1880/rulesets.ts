@@ -549,6 +549,68 @@ export default list(RulesetManifestSchema, [
         note: "PROVISIONAL (#1002). The manual defines range as nautical miles from the nearest friendly port to the nearest port in the target and lists four modifiers (amphibious research, global naval power, first-year surprise attack, blockade) without any magnitude, so every number is a uniform Bluewave balance choice. Route edge distances in this pack read as kilometres (Gibraltar to Malta 1900 against about 1850 km real, Plymouth to Halifax 4400 against about 4600 km), so routeDistanceUnit is km and a range in nm is converted at 1.852 km per nm. homeAreaProtected follows the cession protection of DR-0054 question 3 and is awaiting an owner decision.",
       },
     },
+    armsTreaty: {
+      sectionVersion: 1,
+      conference: { firstYear: 1906, tensionFloor: 3, chanceBp: 150 },
+      durationMonths: 120,
+      classes: [
+        {
+          id: "capital",
+          hullTypes: [
+            "battleship",
+            "dreadnought",
+            "super_dreadnought",
+            "battlecruiser",
+            "ironclad_turret_ship",
+            "central_battery_ship",
+            "monitor",
+            "coast_defense_ship",
+          ],
+          maxDisplacementTonnes: 35000,
+          maxCaliberMm: 406,
+        },
+        {
+          id: "heavy_cruiser",
+          hullTypes: ["heavy_cruiser"],
+          maxDisplacementTonnes: 10000,
+          maxCaliberMm: 203,
+        },
+        {
+          id: "light_cruiser",
+          hullTypes: ["light_cruiser"],
+          maxDisplacementTonnes: 8000,
+          maxCaliberMm: 155,
+        },
+      ],
+      quota: { headroomBp: 11000, floorTonnes: 70000 },
+      salvageBp: 5000,
+      cheating: {
+        displacementBp: 1000,
+        forbiddenGovernments: ["liberal_democracy"],
+        detectionBp: 600,
+        scandalTension: 3,
+        scandalPrestige: 2,
+      },
+      provenance: {
+        sourceStatus: "BALANCE_TARGET",
+        confidence: "LOW",
+        kind: "balance_adjustment",
+        sources: [
+          {
+            title: "Rule the Waves 3 manual",
+            author: "Naval War Simulations / Matrix Games",
+            year: 2023,
+            page: "65-66",
+            section: "Arms limitation treaties",
+          },
+          {
+            title: "Arms limitation treaties and disarmament conferences (W-4)",
+            archiveOrUrl: "https://github.com/joaooliveira92/iron-tide/issues/398",
+          },
+        ],
+        note: "PROVISIONAL (#398). Sourced from manual p.65: a treaty limits displacement and gun calibre of new ships, sets a total tonnage limit, scraps non-compliant ships under construction, keeps existing ships, and lets non-liberal nations cheat displacement by 10 percent and never calibre. Not sourced and PROVISIONAL: the conference trigger (first year 1906, tension floor 3 on the highest non-war pair, 150 bp monthly chance; alternative one value 1920 or 300 bp), the 120 month duration (alternative 96 or 180), the 110 percent quota headroom and 70000 t floor (alternative 105 percent or 125 percent), the 50 percent salvage of paid work (alternative 25 or 75 percent), the 600 bp monthly detection chance (alternative 300 or 1200) and the scandal of +3 tension with every signatory and -2 prestige (alternative +2 and -1). Class caps are modelled on the Washington Treaty 1922: capital 35000 t and 16 in (406 mm), heavy cruiser 10000 t and 8 in (203 mm), light cruiser 8000 t and 6.1 in (155 mm). Hull types not listed are uncapped and outside the quota. Every playable and AI nation signs and ratification is automatic because AI voting is out of scope. Removing this section leaves treaties inert.",
+      },
+    },
     // The battle-offer section (T-1, spec #109). Every value is a Bluewave balance decision recorded by ADR-0254 (decision
     // requests 0028-0034, Option C): the manual (p.67) says each quantity exists but supplies no number. Retuning is a
     // ruleset version change with a golden re-pin. Removing this section returns the pack to the dormant behaviour.

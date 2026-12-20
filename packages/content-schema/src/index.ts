@@ -200,6 +200,12 @@ export {
 } from "./research-fields.js";
 export type { PeaceBehaviourRules, PeaceBehaviourRulesDecoded } from "./peace-behaviour.js";
 export { decodePeaceBehaviourRules, PeaceBehaviourRulesSchema } from "./peace-behaviour.js";
+export type {
+  ArmsTreatyClassRule,
+  ArmsTreatyRules,
+  ArmsTreatyRulesDecoded,
+} from "./arms-treaty-rules.js";
+export { ArmsTreatyRulesSchema, decodeArmsTreatyRules } from "./arms-treaty-rules.js";
 export type { InvasionRules, InvasionRulesDecoded } from "./invasion-rules.js";
 export { decodeInvasionRules, InvasionRulesSchema } from "./invasion-rules.js";
 export type { AiPostureRules, AiPostureRulesDecoded } from "./ai-posture.js";
