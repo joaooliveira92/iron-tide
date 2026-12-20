@@ -64,6 +64,11 @@ export const EventGatesSchema = Schema.Struct({
       ),
     ),
   ),
+  nationIds: Schema.optional(
+    Schema.Array(identifier).check(Schema.isMinLength(1), Schema.isUnique()),
+  ),
+  navalPressure: Schema.optional(Schema.Struct({ rivalBudgetBp: positiveInt })),
+  treasurySurplus: Schema.optional(Schema.Struct({ minMonthsOfIncome: positiveInt })),
   requiredTraits: Schema.optional(Schema.Array(NationTraitSchema).check(Schema.isUnique())),
   excludedTraits: Schema.optional(Schema.Array(NationTraitSchema).check(Schema.isUnique())),
   requiredFlags: Schema.optional(Schema.Array(identifier).check(Schema.isUnique())),

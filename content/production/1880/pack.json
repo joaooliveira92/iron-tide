@@ -19,7 +19,8 @@
       "events/limited-democracy.ts",
       "events/autocratic.ts",
       "events/eastern.ts",
-      "events/crises.ts"
+      "events/crises.ts",
+      "events/pressure.ts"
     ],
     "terrain": ["terrain.ts"],
     "diplomacy": ["diplomacy.ts"],

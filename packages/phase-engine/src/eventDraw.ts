@@ -35,6 +35,7 @@ export function applyEventsForMonth(ctx: PhaseContext): void {
   const month = ctx.campaignMonth;
   const updated = new Map<string, NationState>();
 
+  const peers = [...nations.values()];
   const nationIds = [...nations.keys()].sort(compareCodePoints);
   for (const nationId of nationIds) {
     const original0 = nations.get(nationId)!;
@@ -72,7 +73,7 @@ export function applyEventsForMonth(ctx: PhaseContext): void {
     }
 
     if (history.pending === undefined) {
-      const eligible = eligibleEvents(catalogue, { nation, history, month, relations });
+      const eligible = eligibleEvents(catalogue, { nation, history, month, relations, peers });
       if (eligible.length > 0) {
         const drawStream = eventDrawStreamId(nationId, month);
         const draw = drawOf(ctx, drawStream);

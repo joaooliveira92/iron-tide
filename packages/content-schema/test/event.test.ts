@@ -189,6 +189,29 @@ describe("EventSchema", () => {
     expect(decodeOk(EventSchema, { ...validEvent(), gates })).toBe(false);
   });
 
+  it("accepts nation, naval pressure and treasury surplus gates", () => {
+    const gates = {
+      ...validEvent().gates,
+      nationIds: ["uk"],
+      navalPressure: { rivalBudgetBp: 6_000 },
+      treasurySurplus: { minMonthsOfIncome: 24 },
+    };
+    expect(decodeOk(EventSchema, { ...validEvent(), gates })).toBe(true);
+  });
+
+  it.each([
+    ["an empty nation list", { nationIds: [] }],
+    ["a duplicate nation", { nationIds: ["uk", "uk"] }],
+    ["a malformed nation id", { nationIds: ["UK"] }],
+    ["a zero naval ratio", { navalPressure: { rivalBudgetBp: 0 } }],
+    ["a fractional naval ratio", { navalPressure: { rivalBudgetBp: 1.5 } }],
+    ["a zero surplus multiple", { treasurySurplus: { minMonthsOfIncome: 0 } }],
+    ["an unknown surplus key", { treasurySurplus: { minMonthsOfIncome: 3, extra: 1 } }],
+  ])("rejects %s", (_name, extra) => {
+    const gates = { ...validEvent().gates, ...extra };
+    expect(decodeOk(EventSchema, { ...validEvent(), gates })).toBe(false);
+  });
+
   it("rejects a zero or oversized weight and a negative cooldown", () => {
     expect(decodeOk(EventSchema, { ...validEvent(), weightBp: 0 })).toBe(false);
     expect(decodeOk(EventSchema, { ...validEvent(), weightBp: 10_001 })).toBe(false);
