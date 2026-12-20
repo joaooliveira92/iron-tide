@@ -27,7 +27,7 @@ import {
   makeLedgerEntry,
 } from "./events.js";
 import type { PhaseContext } from "./pipeline.js";
-import { applyPrestigeChange } from "./prestigeApplication.js";
+import { deductTreatyScandalPrestige } from "./armsTreatyPrestige.js";
 
 export const ARMS_TREATY_CONFERENCE_STREAM = "arms_treaty_conference" as const;
 export const ARMS_TREATY_DETECTION_STREAM = "arms_treaty_detection" as const;
@@ -206,17 +206,14 @@ function expose(ctx: PhaseContext, treaty: ActiveTreaty, nationId: string): Acti
     exposedNationIds: [...treaty.exposedNationIds, nationId].sort(),
   };
   ctx.snapshot.write("politics", { ...politics, relations, activeTreaty: next });
-  const change = applyPrestigeChange(ctx, nationId, "TREATY_SCANDAL", {
-    kind: "FIXED_LOSS",
-    amount: SafeInt(treaty.cheating.scandalPrestige),
-  });
+  const lost = deductTreatyScandalPrestige(ctx, nationId, treaty.cheating.scandalPrestige);
   ctx.eventLedger.append(
     treatyBreachExposedEvent(
       nationId,
       ctx.campaignMonth,
       treaty.cheating.detectionBp,
       raised,
-      change === undefined ? 0 : -Number(change.delta),
+      lost,
       ctx.nextSeq(),
     ),
   );

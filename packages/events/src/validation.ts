@@ -215,7 +215,6 @@ export const PrestigeChangedSchema = Schema.Struct({
       "DECLINED_BATTLE",
       "PRESENCE_SHORTFALL",
       "TRADE_SHORTFALL",
-      "TREATY_SCANDAL",
     ]),
     Schema.NonEmptyString.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
   ]),

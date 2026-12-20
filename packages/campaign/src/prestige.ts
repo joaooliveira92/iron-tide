@@ -12,7 +12,6 @@ export const PRESTIGE_REASON_CODES = [
   "DECLINED_BATTLE",
   "PRESENCE_SHORTFALL",
   "TRADE_SHORTFALL",
-  "TREATY_SCANDAL",
 ] as const;
 export type PrestigeReasonCode = (typeof PRESTIGE_REASON_CODES)[number];
 
@@ -27,7 +26,6 @@ export const OPTIONAL_PRESTIGE_REASON_CODES = [
   "DECLINED_BATTLE",
   "PRESENCE_SHORTFALL",
   "TRADE_SHORTFALL",
-  "TREATY_SCANDAL",
 ] as const;
 export type OptionalPrestigeReasonCode = (typeof OPTIONAL_PRESTIGE_REASON_CODES)[number];
 

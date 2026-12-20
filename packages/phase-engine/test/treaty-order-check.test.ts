@@ -96,6 +96,11 @@ describe("#398: construction orders under a treaty", () => {
     });
   });
 
+  it("places no limit on a snapshot view that carries no politics", () => {
+    const view = { ...snapshot(TREATY), politics: undefined } as never;
+    expect(resolveOrderTargets(view, "GBR", "gbr-heavy").ok).toBe(true);
+  });
+
   it("places no limit without a treaty or after it ended", () => {
     expect(resolveOrderTargets(snapshot(undefined), "GBR", "gbr-heavy").ok).toBe(true);
     const ended = { ...TREATY, status: "ENDED" as const, endReason: "WAR" as const };

@@ -19,10 +19,10 @@ export type TreatyOrderVerdict =
   | { readonly ok: true; readonly covert: boolean }
   | { readonly ok: false; readonly rejection: TreatyRejection };
 
-export function activeTreatyOf(politics: {
-  readonly activeTreaty?: ActiveTreaty;
-}): ActiveTreaty | undefined {
-  const treaty = politics.activeTreaty;
+export function activeTreatyOf(
+  politics: { readonly activeTreaty?: ActiveTreaty } | undefined,
+): ActiveTreaty | undefined {
+  const treaty = politics?.activeTreaty;
   return treaty !== undefined && treaty.status === "ACTIVE" ? treaty : undefined;
 }
 
