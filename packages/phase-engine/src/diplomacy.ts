@@ -36,6 +36,7 @@ import { applySubmarineWarshipAttacksForMonth } from "./submarineWarshipAttacks.
 import { applyTradeProtectionForMonth } from "./tradeProtectionMonth.js";
 import { possessionTransferredEvent } from "./events.js";
 import { applyEventsForMonth } from "./eventDraw.js";
+import { applyArmsTreatyForMonth } from "./armsTreatyMonth.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 import { runPeaceProposals } from "./peaceProposals.js";
 
@@ -494,6 +495,7 @@ export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   if (next !== wars) ctx.snapshot.write("wars", next);
   applyExerciseTensionForMonth(ctx);
   applyTensionDriftForMonth(ctx);
+  applyArmsTreatyForMonth(ctx);
   applyTradeProtectionForMonth(ctx);
   applySubmarineWarshipAttacksForMonth(ctx);
   applySubmarineIncidentsForMonth(ctx);

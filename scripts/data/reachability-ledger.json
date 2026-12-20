@@ -498,6 +498,18 @@
       "decision": null
     },
     {
+      "id": "arms-treaty",
+      "player_verb": "Be bound by an arms limitation treaty, cheat on it or see it break",
+      "status": "dormant-by-decision",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": ["applyArmsTreatyForMonth"],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": "#398"
+    },
+    {
       "id": "invasion-target",
       "player_verb": "Select or cancel an invasion target within range",
       "status": "dormant-by-decision",

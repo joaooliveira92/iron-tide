@@ -112,6 +112,12 @@ function describeDomainEventBody(body: DomainEventBody): string {
       return `${body.nationId}: raider ${body.shipId} ${body.encounter === "BREAKOUT" ? "broke out against" : "intercepted raiding"} ${body.victimNationId} in ${body.month}: ${body.outcome} (${String(body.damageBp)} bp damage)`;
     case "SubmarineWarshipAttacked":
       return `${body.nationId}: submarine ${body.boatId} attacked ${body.victimNationId} warship ${body.victimShipId} in ${body.month}: ${body.outcome} (${String(body.damageBp)} bp damage)`;
+    case "TreatyRatified":
+      return `arms treaty ratified in ${body.signedMonth} by ${body.signatories.join(", ")} until ${body.expiresMonth}; ${String(body.cancelledProjectCount)} non-compliant builds cancelled`;
+    case "TreatyBreachExposed":
+      return `${body.nationId}: covert arms treaty breach exposed in ${body.month} (tension +${String(body.tensionRaised)}, prestige -${String(body.prestigeLost)})`;
+    case "TreatyEnded":
+      return `arms treaty ended in ${body.month} (${body.reason.toLowerCase()})${body.rearmamentAlert ? "; rearmament alert" : ""}`;
     case "RaiderInterned":
       return `${body.nationId}: raider ${body.shipId} interned until the war ends (${body.cause})`;
     case "NeutralWarEntered":
