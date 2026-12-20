@@ -373,6 +373,8 @@ export const replayCampaignProgram: CommandHandler<"replayCampaign"> = withPacka
           input === null ? undefined : yield* contentArtifact.loadWarDeclarationRules();
         const aiPosture = input === null ? undefined : yield* contentArtifact.loadAiPostureRules();
         const invasion = input === null ? undefined : yield* contentArtifact.loadInvasionRules();
+        const armsTreaty =
+          input === null ? undefined : yield* contentArtifact.loadArmsTreatyRules();
         const events = input === null ? undefined : yield* contentArtifact.loadEventContent();
         const constructionEvents =
           input === null ? undefined : yield* contentArtifact.loadConstructionEvents();
@@ -409,6 +411,7 @@ export const replayCampaignProgram: CommandHandler<"replayCampaign"> = withPacka
                   : {}),
                 ...(aiPosture !== undefined ? { aiPosture } : {}),
                 ...(invasion !== undefined ? { invasion } : {}),
+                ...(armsTreaty !== undefined ? { armsTreaty } : {}),
                 ...(events !== undefined ? { events, playerNationId: metadata.playerSlotId } : {}),
                 ...(constructionEvents !== undefined ? { constructionEvents } : {}),
               };

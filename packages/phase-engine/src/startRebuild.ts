@@ -25,6 +25,7 @@ import {
   rebuildArmamentFindings,
   rebuildBulgeRequired,
 } from "./refitRules.js";
+import { treatyOrderRejection } from "./treatyOrderCheck.js";
 
 export function applyStartRebuild(
   currentSnapshot: CampaignSnapshot,
@@ -120,6 +121,8 @@ export function applyStartRebuild(
     },
     pricingFor(content, month),
   );
+  const treaty = treatyOrderRejection(currentSnapshot, nation, design, ship.id);
+  if (treaty !== undefined) return fail(treaty.reason, treaty.diagnostic);
   const plan = design.constructionPlan;
   if (plan === undefined)
     return fail("REBUILD_REJECTED", "No shipyard can build the rebuilt design");

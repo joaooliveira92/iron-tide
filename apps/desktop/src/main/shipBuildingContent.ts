@@ -18,6 +18,7 @@ import {
   aiPostureFromRulesets,
   warDeclarationFromRulesets,
   invasionFromRulesets,
+  armsTreatyFromRulesets,
 } from "@bluewave/content-compiler";
 import { shipBuildingDataFromBundle } from "@bluewave/campaign";
 import {
@@ -227,6 +228,26 @@ export function loadAiPostureRules(): AiPostureRules | undefined {
     );
   aiPosture = { rules: decoded?.value };
   return aiPosture.rules;
+}
+
+type ArmsTreatyRules = Extract<
+  NonNullable<ReturnType<typeof armsTreatyFromRulesets>>,
+  { readonly ok: true }
+>["value"];
+
+let armsTreaty: { readonly rules: ArmsTreatyRules | undefined } | null = null;
+
+export function loadArmsTreatyRules(): ArmsTreatyRules | undefined {
+  if (armsTreaty !== null) return armsTreaty.rules;
+  const { bundle } = readContentArtifact(resolveGeneratedContentDir());
+  const decoded = armsTreatyFromRulesets(bundle.rulesets);
+  if (decoded !== undefined && !decoded.ok)
+    throw new ContentArtifactError(
+      "CONTENT_ARTIFACT_INVALID",
+      `ruleset armsTreaty section is invalid at '${decoded.field}': ${decoded.message}`,
+    );
+  armsTreaty = { rules: decoded?.value };
+  return armsTreaty.rules;
 }
 
 type InvasionRules = Extract<
