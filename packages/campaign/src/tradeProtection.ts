@@ -55,6 +55,13 @@ export interface TradeProtectionRules {
   readonly shortfallPrestige?: ShortfallPrestigeRules;
 }
 
+export interface TradeSinkings {
+  readonly raiderHits: number;
+  readonly submarineHits: number;
+  readonly submarinesSunk: number;
+  readonly qShipsSunk: number;
+}
+
 export interface TradeProtectionState {
   readonly month: string;
   readonly quota: number;
@@ -62,6 +69,7 @@ export interface TradeProtectionState {
   readonly shortfall: number;
   readonly shortfallBp: number;
   readonly merchantPoolBp: number;
+  readonly sinkings?: TradeSinkings;
 }
 
 export interface TradeDutyShip {

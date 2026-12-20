@@ -2,12 +2,17 @@ import {
   MERCHANT_POOL_FULL_BP,
   countTradeProtectionShips,
   isRaiderEligible,
+  isSubmarinePolicyAvailable,
+  submarinePolicyOf,
+  submarineQuotaTerm,
   tradeDutyProblems,
   tradeProtectionQuota,
   tradeProtectionShortfall,
   type NationState,
+  type SubmarinePolicy,
   type TradeDutyDesign,
   type TradeProtectionRules,
+  type TradeSinkings,
 } from "@bluewave/campaign";
 import { compareCodePoints } from "@bluewave/deterministic";
 import { ExplanationBuilder, type ExplanationTree } from "@bluewave/events";
@@ -41,7 +46,29 @@ export interface FleetTradeProjection {
   readonly shortfallBp: number;
   readonly shortfallExplanation: ExplanationTree;
   readonly merchantPoolBp: number;
+  readonly enemySubmarines: number;
+  readonly submarineQuotaTerm: number;
+  readonly submarinePolicy: SubmarinePolicy;
+  readonly submarinePolicyAvailable: boolean;
+  readonly sinkings?: TradeSinkings;
+  readonly sinkingsExplanation?: ExplanationTree;
   readonly ships: readonly FleetTradeShipView[];
+}
+
+export function explainTradeSinkings(
+  sinkings: TradeSinkings,
+  merchantPoolBp: number,
+): ExplanationTree {
+  return new ExplanationBuilder("fleet_trade_sinkings", FLEET_FORMULA_VERSION)
+    .withInput("raiderHits", sinkings.raiderHits)
+    .withInput("submarineHits", sinkings.submarineHits)
+    .withInput("submarinesSunk", sinkings.submarinesSunk)
+    .withInput("qShipsSunk", sinkings.qShipsSunk)
+    .withInput("merchantPoolBp", merchantPoolBp)
+    .withResult(sinkings.raiderHits + sinkings.submarineHits)
+    .withOperation("add")
+    .withSource(TRADE_CODE_SOURCE)
+    .build();
 }
 
 export function explainTradeQuota(
@@ -49,17 +76,29 @@ export function explainTradeQuota(
   fleetShips: number,
   baseResources: number,
   quota: number,
+  submarineTerm: number = 0,
+  enemySubmarines: number = 0,
 ): ExplanationTree {
   const fleetTerm = Math.ceil((fleetShips * rules.fleetShareBp) / 10_000);
   const economyTerm = Math.floor(baseResources / rules.resourcesPerRequiredShip);
-  return new ExplanationBuilder("fleet_trade_quota", FLEET_FORMULA_VERSION)
+  const builder = new ExplanationBuilder("fleet_trade_quota", FLEET_FORMULA_VERSION)
     .withInput("fleetShips", fleetShips)
     .withInput("baseResources", baseResources)
     .withInput("fleetShareBp", rules.fleetShareBp)
     .withInput("resourcesPerRequiredShip", rules.resourcesPerRequiredShip)
     .withResult(quota)
     .withOperation("add")
-    .withSource(TRADE_SOURCE)
+    .withSource(TRADE_SOURCE);
+  if (submarineTerm > 0) {
+    builder.addChild(
+      new ExplanationBuilder("fleet_trade_quota.submarines", FLEET_FORMULA_VERSION)
+        .withInput("enemySubmarines", enemySubmarines)
+        .withResult(submarineTerm)
+        .withSource(TRADE_SOURCE)
+        .build(),
+    );
+  }
+  return builder
     .addChild(
       new ExplanationBuilder("fleet_trade_quota.fleet", FLEET_FORMULA_VERSION)
         .withInput("fleetShips", fleetShips)
@@ -127,16 +166,36 @@ export interface FleetTradeInput {
   readonly designs: ReadonlyMap<string, TradeDutyDesign>;
   readonly atWar: boolean;
   readonly shipNames: ReadonlyMap<string, string>;
+  readonly enemySubmarines?: number;
+  readonly fleetSupportSubmarines?: number;
 }
 
 export function buildFleetTradeProjection(input: FleetTradeInput): FleetTradeProjection {
   const { rules, nation, designs, atWar, shipNames } = input;
+  const enemySubmarines = input.enemySubmarines ?? 0;
+  const submarineTerm =
+    rules.submarineThreat === undefined
+      ? 0
+      : submarineQuotaTerm(
+          rules.submarineThreat,
+          enemySubmarines,
+          input.fleetSupportSubmarines ?? 0,
+        );
+  const policy = submarinePolicyOf(nation);
   const ships = nation.fleets
     .flatMap((fleet) => fleet.ships)
     .filter((ship) => ship.nationId === nation.id)
     .sort((a, b) => compareCodePoints(a.id, b.id));
   const operational = ships.filter((ship) => !ship.isUnderConstruction).length;
-  const quota = tradeProtectionQuota(rules, operational, Number(nation.baseResources ?? 0));
+  const quota = tradeProtectionQuota(
+    rules,
+    operational,
+    Number(nation.baseResources ?? 0),
+    enemySubmarines,
+    input.fleetSupportSubmarines ?? 0,
+  );
+  const sinkings = nation.tradeProtection?.sinkings;
+  const merchantPoolBp = nation.tradeProtection?.merchantPoolBp ?? MERCHANT_POOL_FULL_BP;
   const assigned = countTradeProtectionShips(rules, ships, designs);
   const holding = ships.filter((ship) => ship.stationAssignment === "TRADE_PROTECTION").length;
   const gap = tradeProtectionShortfall(quota, assigned);
@@ -148,13 +207,22 @@ export function buildFleetTradeProjection(input: FleetTradeInput): FleetTradePro
       operational,
       Number(nation.baseResources ?? 0),
       quota,
+      submarineTerm,
+      enemySubmarines,
     ),
     assigned,
     assignedExplanation: explainTradeAssigned(assigned, holding),
     shortfall: gap.shortfall,
     shortfallBp: gap.shortfallBp,
     shortfallExplanation: explainTradeShortfall(quota, assigned, gap.shortfall, gap.shortfallBp),
-    merchantPoolBp: nation.tradeProtection?.merchantPoolBp ?? MERCHANT_POOL_FULL_BP,
+    merchantPoolBp,
+    enemySubmarines,
+    submarineQuotaTerm: submarineTerm,
+    submarinePolicy: policy,
+    submarinePolicyAvailable: isSubmarinePolicyAvailable(rules.submarineThreat, policy),
+    ...(sinkings === undefined
+      ? {}
+      : { sinkings, sinkingsExplanation: explainTradeSinkings(sinkings, merchantPoolBp) }),
     ships: ships.map((ship) => {
       const design = designs.get(ship.designVersionId);
       const contributes =

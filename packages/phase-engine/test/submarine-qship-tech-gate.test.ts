@@ -76,6 +76,7 @@ const run = (ruleset: TradeProtectionRules, gbr?: Partial<NationState>) => {
     gbrShips: fleet.gbr,
     frashipsRaiders: fleet.boats,
     designs: DESIGNS,
+    fra: { submarinePolicy: "PRIZE_RULES" },
     ...(gbr === undefined ? {} : { gbr }),
   });
   return runTrade(snapshot, [], ruleset);

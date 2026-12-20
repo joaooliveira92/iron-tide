@@ -31,6 +31,10 @@ const trade = (over: Partial<FleetTradeProjection> = {}): FleetTradeProjection =
   shortfallBp: 7_500,
   shortfallExplanation: tree("fleet_trade_shortfall", 7_500),
   merchantPoolBp: 9_700,
+  enemySubmarines: 0,
+  submarineQuotaTerm: 0,
+  submarinePolicy: "PRIZE_RULES",
+  submarinePolicyAvailable: false,
   ships: [
     {
       shipId: "a",
@@ -114,6 +118,27 @@ describe("FleetTradeSection (submitTradeDuty)", () => {
       expect(screen.queryByTestId(`fleet-trade-${id}-explanation`)).not.toBeNull();
     }
     expect(text("fleet-trade-duty-a")).toContain("trade protection");
+  });
+
+  it("reads the submarine quota term, last month's sinkings and the policy in force (#1014)", async () => {
+    answer(
+      trade({
+        enemySubmarines: 3,
+        submarineQuotaTerm: 1,
+        submarinePolicy: "UNRESTRICTED",
+        submarinePolicyAvailable: true,
+        sinkings: { raiderHits: 1, submarineHits: 2, submarinesSunk: 1, qShipsSunk: 0 },
+        sinkingsExplanation: tree("fleet_trade_sinkings", 3),
+      }),
+    );
+    render(<FleetTradeSection sessionId="s" />);
+    const text = (id: string) => screen.getByTestId(id).textContent;
+    expect((await screen.findByTestId("fleet-trade-submarines")).textContent).toContain(
+      "submarines in the war: 3, adding 1 ships",
+    );
+    expect(text("fleet-trade-sinkings")).toContain("1 sunk by raiders, 2 by submarines; 1 enemy");
+    expect(screen.queryByTestId("fleet-trade-sinkings-explanation")).not.toBeNull();
+    expect(text("fleet-trade-policy")).toContain("unrestricted");
   });
 
   it("says the quota is not in force in peacetime", async () => {

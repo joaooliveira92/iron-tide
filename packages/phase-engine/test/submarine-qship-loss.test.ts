@@ -41,7 +41,12 @@ const q = (id: string): Ship => tradeShip(id, "d-amc", { stationAssignment: "TRA
 const escort = tradeShip("e1", "d-dd", { stationAssignment: "TRADE_PROTECTION" });
 
 const snapshot = (gbr: Ship[], boats: Ship[]): CampaignSnapshot =>
-  tradeSnapshot({ gbrShips: gbr, frashipsRaiders: boats, designs: DESIGNS });
+  tradeSnapshot({
+    gbrShips: gbr,
+    frashipsRaiders: boats,
+    designs: DESIGNS,
+    fra: { submarinePolicy: "PRIZE_RULES" },
+  });
 
 const lossDraws = (result: ReturnType<typeof runTrade>) =>
   result.randomLedger.all.filter((d) => d.reasonCode === "SUBMARINE_QSHIP_LOSS");

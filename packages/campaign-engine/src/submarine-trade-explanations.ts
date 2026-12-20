@@ -3,6 +3,7 @@ import {
   isRaiderBlockedByBlockade,
   submarineEscortCounts,
   submarinePolicyOf,
+  withoutQShips,
   submarineQuotaTerm,
   submarineThreatForVictim,
   submarineTradeChanceStages,
@@ -30,6 +31,7 @@ export type SubmarineTradeShip = SubmarineShip & TradeDutyShip;
 export interface SubmarineTradeAttacker {
   readonly nationId: string;
   readonly policy: SubmarinePolicy;
+  readonly policySet: boolean;
   readonly ships: readonly SubmarineTradeShip[];
 }
 
@@ -85,6 +87,7 @@ export function submarineTradeAttackers(
       attackers.push({
         nationId,
         policy: submarinePolicyOf(nation),
+        policySet: nation.submarinePolicy !== undefined,
         ships: nation.fleets
           .flatMap((fleet) => fleet.ships)
           .sort((a, b) => compareCodePoints(a.id, b.id)),
@@ -200,15 +203,16 @@ export function explainSubmarineTrade(
     .sort((a, b) => compareCodePoints(a.attacker.nationId, b.attacker.nationId));
   if (armed.length === 0) return undefined;
 
-  const counts = submarineEscortCounts(
-    {
-      contributingHullTypes: input.rules.contributingHullTypes,
-      amcHullType: input.rules.amcHullType,
-      submarineThreat: threat,
-    },
-    input.victimShips,
-    input.designs,
-  );
+  const countsFor = (attackerThreat: SubmarineThreatRules) =>
+    submarineEscortCounts(
+      {
+        contributingHullTypes: input.rules.contributingHullTypes,
+        amcHullType: input.rules.amcHullType,
+        submarineThreat: attackerThreat,
+      },
+      input.victimShips,
+      input.designs,
+    );
   const enemySubmarines = armed.reduce((total, entry) => total + entry.submarines, 0);
   const fleetSupportSubmarines = armed.reduce(
     (total, entry) =>
@@ -238,7 +242,14 @@ export function explainSubmarineTrade(
     .addChild(quotaBuilder.build());
   const chancesBp = new Map<string, number>();
   for (const { attacker, submarines } of armed) {
-    const built = attackerTree(input, threat, attacker, submarines, counts);
+    const attackerThreat = attacker.policySet ? threat : withoutQShips(threat);
+    const built = attackerTree(
+      input,
+      attackerThreat,
+      attacker,
+      submarines,
+      countsFor(attackerThreat),
+    );
     chancesBp.set(attacker.nationId, built.finalBp);
     root.addChild(built.tree);
   }
