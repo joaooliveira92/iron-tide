@@ -194,7 +194,12 @@ describe("#1014: submarine threat to trade", () => {
     const attacked = (gbrShips: Ship[], rules: TradeProtectionRules) =>
       tradeDraws(
         runTrade(
-          tradeSnapshot({ gbrShips, designs: qDesigns, frashipsRaiders: [sub("s1")] }),
+          tradeSnapshot({
+            gbrShips,
+            designs: qDesigns,
+            frashipsRaiders: [sub("s1")],
+            fra: { submarinePolicy: "PRIZE_RULES" },
+          }),
           [],
           rules,
         ),

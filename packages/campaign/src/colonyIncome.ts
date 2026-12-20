@@ -15,6 +15,8 @@ export interface ColonyIncomeStep {
   readonly amount: SafeInt;
   readonly valueBp: number;
   readonly factorBp: number;
+  readonly timeFactorBp: number;
+  readonly unrestFactorBp: number;
 }
 
 function elapsedMonths(rules: ColonyIncomeRules, month: string): number {
@@ -36,15 +38,17 @@ export function colonyIncomeForNation(
   nationId: string,
   base: SafeInt,
   month: string,
+  unrestFactorBp: number = BP,
 ): ColonyIncomeStep | undefined {
   if (rules === undefined) return undefined;
   let valueBp = 0;
   for (const possession of possessions)
     if (possession.nationId === nationId) valueBp += possession.colonyValueBp ?? 0;
   if (valueBp <= 0) return undefined;
-  const factorBp = colonyDecayFactorBp(rules, month);
+  const timeFactorBp = colonyDecayFactorBp(rules, month);
+  const factorBp = Math.floor((timeFactorBp * unrestFactorBp) / BP);
   const gross = monthlyRevenue(base, SafeInt(valueBp));
   const amount = SafeInt.div(SafeInt.mul(gross, SafeInt(factorBp)), SafeInt(BP), "floor");
   if ((amount as number) <= 0) return undefined;
-  return { amount, valueBp, factorBp };
+  return { amount, valueBp, factorBp, timeFactorBp, unrestFactorBp };
 }

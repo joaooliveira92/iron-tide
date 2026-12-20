@@ -1,4 +1,4 @@
-import { stepBaseGrowth, type NationState } from "@bluewave/campaign";
+import { stepBaseGrowth, unrestEconomyDrag, type NationState } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
 import type { PhaseContext } from "./pipeline.js";
 
@@ -14,6 +14,7 @@ export function growNationBase(
     nationId,
     nation["baseResources"] ?? SafeInt(0),
     ctx.campaignMonth,
+    unrestEconomyDrag(ctx.engineOptions?.unrest?.economy, nation).growthFactorBp,
   );
   if (step === undefined) return nation;
   if (step.ceilingReached)

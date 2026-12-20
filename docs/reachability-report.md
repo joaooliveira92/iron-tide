@@ -4,7 +4,7 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 
 | Status | Rows |
 | --- | --- |
-| reachable | 49 |
+| reachable | 51 |
 | dormant-by-decision | 16 |
 | internal | 18 |
 
@@ -61,6 +61,8 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | manage-campaign-files | Save, copy, close, load, verify, replay and recover a campaign | `screens/campaign-file/CampaignFileScreen.tsx` | `apps/desktop/src/renderer/screens/campaign-file/CampaignFileScreen.test.tsx` |
 | persist-ui-state | Remember inspector layout, preferences and dismissed messages | `screens/campaign-preferences/CampaignPreferencesScreen.tsx` | `apps/desktop/src/main/uiState.test.ts` |
 | national-events | Answer a monthly event dilemma, or let it lapse | `shell/interruptions/DecisionDialog.tsx` | `apps/desktop/src/main/commands/resolveTurnEvents.test.ts` |
+| unrest-economy-drag | See unrest slow growth, colony income and the research cap on the Treasury screen | `screens/treasury/TreasuryScreen.tsx` | `apps/desktop/src/renderer/screens/treasury/TreasuryScreen.test.tsx` |
+| colony-income-decay | See colony income and its time decay in the monthly economy outlook | `screens/treasury/TreasuryScreen.tsx` | `apps/desktop/src/renderer/screens/treasury/TreasuryScreen.test.tsx` |
 
 ## Dormant by decision
 

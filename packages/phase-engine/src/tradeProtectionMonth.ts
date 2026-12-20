@@ -30,6 +30,8 @@ import {
   drawSubmarineAttacks,
   fleetSupportSubmarines,
   opposingSubmarines,
+  type SubmarineAttackResult,
+  type SunkSubmarine,
 } from "./tradeSubmarines.js";
 import { applyRaiderInterceptionForMonth } from "./raiderInterceptionMonth.js";
 import {
@@ -45,6 +47,12 @@ import { applyUnrestContributions } from "./unrestApplication.js";
 const TRADE_EVENT_VERSION = "0.1.0" as const;
 const TRADE_STREAM_FAMILY = "trade/loss";
 const TRADE_DRAW_RANGE_BP = 10_000;
+const NO_SUBMARINE_ATTACK: SubmarineAttackResult = {
+  hits: 0,
+  unrestrictedHits: 0,
+  sunkQShips: [],
+  sunkSubmarines: [],
+};
 
 export const TRADE_MONTH_INVALID = "TRADE_PROTECTION_MONTH_INVALID";
 export const TRADE_RAIDER_HIT_REASON = "RAIDER_HIT";
@@ -116,14 +124,14 @@ function assess(
   nation: NationState,
   designs: ReadonlyMap<string, TradeDutyDesign>,
   previous: TradeProtectionState | undefined,
-  isPlayer: boolean,
+  assessed: boolean,
   campaignMonth: string,
   enemySubmarines: number,
   fleetSupportBoats: number,
 ): TradeProtectionState {
   const ships = shipsOf(nation);
   const pool = previous?.merchantPoolBp ?? MERCHANT_POOL_FULL_BP;
-  if (!isPlayer) {
+  if (!assessed) {
     return {
       month: campaignMonth,
       quota: 0,
@@ -180,23 +188,25 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
   const updated = new Map(nations);
   const unrestRises: Array<readonly [string, number]> = [];
   const prestigeLosses: Array<readonly [string, number]> = [];
+  const sunkSubmarines: SunkSubmarine[] = [];
   for (const victimId of [...victims].sort(byId)) {
     const nation = nations.get(victimId);
     if (nation === undefined) continue;
     const atWar = warsOfVictim.get(victimId) ?? [];
     const isPlayer = victimId === playerNationId && atWar.length > 0;
+    const assessed = atWar.length > 0;
     const attackers = tradeAttackersOf(nations, atWar, victimId);
     const threat = rules.submarineThreat;
     const enemySubmarines =
-      isPlayer && threat !== undefined ? opposingSubmarines(threat, attackers, designs) : 0;
+      assessed && threat !== undefined ? opposingSubmarines(threat, attackers, designs) : 0;
     const fleetSupportBoats =
-      isPlayer && threat !== undefined ? fleetSupportSubmarines(threat, attackers, designs) : 0;
+      assessed && threat !== undefined ? fleetSupportSubmarines(threat, attackers, designs) : 0;
     const state = assess(
       rules,
       nation,
       designs,
       nation.tradeProtection,
-      isPlayer,
+      assessed,
       month,
       enemySubmarines,
       fleetSupportBoats,
@@ -230,9 +240,9 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
       }
     }
 
-    const { hits: submarineHits, sunkQShips } =
+    const attack =
       threat === undefined
-        ? { hits: 0, sunkQShips: [] as readonly string[] }
+        ? NO_SUBMARINE_ATTACK
         : drawSubmarineAttacks({
             ctx,
             engine,
@@ -250,7 +260,10 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
             blockades,
             designs,
             month,
+            sunkBoatIds: new Set(sunkSubmarines.map((boat) => boat.shipId)),
           });
+    const { hits: submarineHits, sunkQShips } = attack;
+    sunkSubmarines.push(...attack.sunkSubmarines);
 
     let pressureHit = false;
     if (isPlayer && state.shortfallBp > 0 && threat === undefined) {
@@ -280,9 +293,16 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
     const poolBefore = state.merchantPoolBp;
     const poolAfter =
       lossBp > 0 ? applyMerchantLoss(poolBefore, lossBp) : recoverMerchantPool(rules, poolBefore);
+    const sinkings = {
+      raiderHits: hits,
+      submarineHits,
+      submarinesSunk: attack.sunkSubmarines.length,
+      qShipsSunk: sunkQShips.length,
+    };
     const next: TradeProtectionState = {
       ...state,
       merchantPoolBp: poolAfter,
+      ...(Object.values(sinkings).some((count) => count > 0) ? { sinkings } : {}),
     };
 
     if (isPlayer) {
@@ -318,11 +338,27 @@ export function applyTradeProtectionForMonth(ctx: PhaseContext): void {
       tradeProtection: next,
     });
     const delta = step > 0 ? applyUnrestDelta(nation.unrest, step) - unrestOf(nation) : 0;
-    if (delta !== 0) unrestRises.push([victimId, delta]);
-    if (isPlayer && rules.shortfallPrestige !== undefined) {
+    const unrestrictedUnrest = (threat?.unrestricted?.unrestPerHit ?? 0) * attack.unrestrictedHits;
+    const totalDelta =
+      unrestrictedUnrest > 0
+        ? applyUnrestDelta(unrestOf(nation) + delta, unrestrictedUnrest) - unrestOf(nation)
+        : delta;
+    if (totalDelta !== 0) unrestRises.push([victimId, totalDelta]);
+    if (assessed && rules.shortfallPrestige !== undefined) {
       const prestigeLossBp = shortfallPrestigeLossBp(rules.shortfallPrestige, state.shortfallBp);
       if (prestigeLossBp > 0) prestigeLosses.push([victimId, prestigeLossBp]);
     }
+  }
+  for (const nationId of new Set(sunkSubmarines.map((boat) => boat.nationId))) {
+    const owner = updated.get(nationId);
+    if (owner === undefined) continue;
+    updated.set(
+      nationId,
+      withoutShips(
+        owner,
+        sunkSubmarines.filter((boat) => boat.nationId === nationId).map((boat) => boat.shipId),
+      ),
+    );
   }
   ctx.snapshot.write("nations", updated);
   for (const [victimId, delta] of unrestRises) {

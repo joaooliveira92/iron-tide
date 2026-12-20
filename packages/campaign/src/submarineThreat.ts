@@ -1,5 +1,6 @@
 import { SafeInt } from "@bluewave/contracts";
 import { compareCodePoints } from "@bluewave/deterministic";
+import type { CounterAttackRules } from "./submarineCounterAttack.js";
 import type { SubmarinePolicy } from "./submarinePolicy.js";
 import type { WarshipAttackRules } from "./submarineWarshipAttack.js";
 import type { TradeDutyDesign, TradeDutyShip } from "./tradeProtection.js";
@@ -16,6 +17,7 @@ export interface SubmarineThreatRules {
   readonly qShipReductionBp?: number | undefined;
   readonly qShipLoss?: QShipLossRules | undefined;
   readonly qShipTechId?: string | undefined;
+  readonly counterAttack?: CounterAttackRules | undefined;
   readonly unrestricted?: UnrestrictedWarfareRules | undefined;
   readonly fleetSupport?: FleetSupportRules | undefined;
   readonly warshipAttack?: WarshipAttackRules | undefined;
@@ -44,6 +46,7 @@ export interface UnrestrictedWarfareRules {
   readonly chanceMultiplierBp: number;
   readonly incidentBp: number;
   readonly neutralEntryBp?: number | undefined;
+  readonly unrestPerHit?: number | undefined;
 }
 
 export interface ShortfallPrestigeRules {
@@ -252,6 +255,10 @@ export function submarineThreatForVictim(
   unlockedTechIds: ReadonlySet<string>,
 ): SubmarineThreatRules {
   if (threat.qShipTechId === undefined || unlockedTechIds.has(threat.qShipTechId)) return threat;
+  return { ...threat, qShipReductionBp: undefined, qShipLoss: undefined };
+}
+
+export function withoutQShips(threat: SubmarineThreatRules): SubmarineThreatRules {
   return { ...threat, qShipReductionBp: undefined, qShipLoss: undefined };
 }
 

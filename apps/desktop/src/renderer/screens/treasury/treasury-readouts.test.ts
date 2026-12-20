@@ -128,4 +128,48 @@ describe("treasuryReadouts", () => {
     expect(rows(0)).not.toContain("Halted-project carrying cost");
     expect(rows(12)).toContain("Halted-project carrying cost");
   });
+
+  it("shows the unrest drag, colony decay and research cap share with their explanation tree", () => {
+    const tree: ExplanationTree = {
+      formulaId: "economy_unrest_drag",
+      formulaVersion: "unrest_economy_v1",
+      inputs: { unrest: 8, startLevel: 3 },
+      intermediate: { levelsOver: 5 },
+      result: 5,
+      unit: "unrest",
+    };
+    const readouts = treasuryReadouts(
+      {
+        ...breakdown,
+        colonyIncome: 120,
+        unrestDrag: {
+          unrest: 8,
+          startLevel: 3,
+          levelsOver: 5,
+          growthFactorBp: 7500,
+          colonyFactorBp: 6000,
+          colonyDecayFactorBp: 9000,
+          researchCapShareBp: 840,
+        },
+        unrestDragExplanation: tree,
+      },
+      FORMAT,
+    );
+    const drag = readouts.find((r) => r.id === "unrestDrag");
+    expect(drag?.value).toBe("5 over");
+    expect(drag?.rows.map((row) => row.label)).toEqual([
+      "Unrest",
+      "Growth kept",
+      "Colony income kept (unrest)",
+      "Colony income kept (time)",
+      "Research cap share",
+      "Research cap",
+    ]);
+    expect(drag?.rows.find((row) => row.label === "Research cap share")?.value).toBe("8%");
+    expect(drag?.explanation).toBe(tree);
+    expect(readouts.find((r) => r.id === "net")?.rows.map((row) => row.label)).toContain(
+      "Colony income",
+    );
+    expect(treasuryReadouts(breakdown, FORMAT).some((r) => r.id === "unrestDrag")).toBe(false);
+  });
 });

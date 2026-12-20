@@ -1,10 +1,14 @@
 import {
+  counterAttackChanceBp,
+  counterAttackPatrols,
   countEnemySubmarines,
   isRaiderBlockedByBlockade,
+  pickCounterAttackPatrol,
   qShipIds,
   qShipLossOutcome,
   submarineEscortCounts,
   submarineTradeChanceStages,
+  withoutQShips,
   type BlockadeState,
   type Ship,
   type SubmarinePolicy,
@@ -17,12 +21,15 @@ import type { PhaseContext } from "./pipeline.js";
 
 export const TRADE_SUBMARINE_ATTACK_REASON = "SUBMARINE_ATTACK";
 export const TRADE_SUBMARINE_QSHIP_LOSS_REASON = "SUBMARINE_QSHIP_LOSS";
+export const TRADE_SUBMARINE_COUNTER_PICK_REASON = "SUBMARINE_COUNTER_PICK";
+export const TRADE_SUBMARINE_COUNTER_ATTACK_REASON = "SUBMARINE_COUNTER_ATTACK";
 
 export interface TradeAttacker {
   readonly warId: string;
   readonly nationId: string;
   readonly ships: readonly Ship[];
   readonly policy: SubmarinePolicy;
+  readonly policySet: boolean;
 }
 
 export function opposingSubmarines(
@@ -67,81 +74,120 @@ export interface SubmarineAttackInput {
   readonly blockades: readonly Pick<BlockadeState, "blockaderId" | "blockadedNationId">[];
   readonly designs: ReadonlyMap<string, TradeDutyDesign>;
   readonly month: string;
+  readonly sunkBoatIds: ReadonlySet<string>;
+}
+
+export interface SunkSubmarine {
+  readonly nationId: string;
+  readonly shipId: string;
 }
 
 export interface SubmarineAttackResult {
   readonly hits: number;
+  readonly unrestrictedHits: number;
   readonly sunkQShips: readonly string[];
+  readonly sunkSubmarines: readonly SunkSubmarine[];
 }
 
 export function drawSubmarineAttacks(input: SubmarineAttackInput): SubmarineAttackResult {
   let hits = 0;
-  const counts = submarineEscortCounts(
-    {
-      contributingHullTypes: input.contributingHullTypes,
-      amcHullType: input.amcHullType,
-      submarineThreat: input.threat,
-    },
-    input.victimShips,
-    input.designs,
-  );
-  const pendingQShips =
-    input.threat.qShipLoss === undefined
-      ? []
-      : [...qShipIds({ amcHullType: input.amcHullType }, input.victimShips, input.designs)];
+  let unrestrictedHits = 0;
   const sunkQShips: string[] = [];
-  let qShips = counts.qShips;
+  const sunkSubmarines: SunkSubmarine[] = [];
+  const pendingQShips = [
+    ...qShipIds({ amcHullType: input.amcHullType }, input.victimShips, input.designs),
+  ];
+  let qShipsLeft = pendingQShips.length;
+  const draw = (key: string): number =>
+    Math.floor(input.engine.stream(`${input.streamFamily}/${key}`).next() * input.drawRange);
+  const record = (
+    entityKey: string,
+    value: number,
+    outcome: string,
+    reasonCode: string,
+    inputs: unknown,
+  ): void =>
+    input.ctx.randomLedger.record({
+      streamId: input.streamFamily,
+      entityKey,
+      phase: "resolve_diplomacy",
+      rulesetVersion: input.rulesetVersion,
+      inputHash: sha256Hex(canonicalSerialize(inputs)),
+      draw: value,
+      outcome,
+      reasonCode,
+    });
   for (const attacker of input.attackers) {
+    const threat = attacker.policySet ? input.threat : withoutQShips(input.threat);
+    const counts = submarineEscortCounts(
+      {
+        contributingHullTypes: input.contributingHullTypes,
+        amcHullType: input.amcHullType,
+        submarineThreat: threat,
+      },
+      input.victimShips,
+      input.designs,
+    );
     const blockaded = isRaiderBlockedByBlockade(input.blockades, attacker.nationId, input.victimId);
     for (const ship of attacker.ships) {
-      if (countEnemySubmarines(input.threat, [ship], input.designs) === 0) continue;
+      if (input.sunkBoatIds.has(ship.id)) continue;
+      if (countEnemySubmarines(threat, [ship], input.designs) === 0) continue;
+      const qShips = threat.qShipReductionBp === undefined ? 0 : qShipsLeft;
       const chanceBp = submarineTradeChanceStages(
-        { shortfallAmplifyBp: input.shortfallAmplifyBp, submarineThreat: input.threat },
+        { shortfallAmplifyBp: input.shortfallAmplifyBp, submarineThreat: threat },
         input.victimShortfallBp,
         blockaded,
         attacker.policy,
         { ...counts, qShips },
       ).finalBp;
       const entityKey = `sub/${attacker.warId}/${ship.id}/${input.victimId}/${input.month}`;
-      const draw = Math.floor(
-        input.engine.stream(`${input.streamFamily}/${entityKey}`).next() * input.drawRange,
-      );
-      const hit = draw < chanceBp;
-      input.ctx.randomLedger.record({
-        streamId: input.streamFamily,
+      const attackDraw = draw(entityKey);
+      const hit = attackDraw < chanceBp;
+      record(entityKey, attackDraw, hit ? "HIT" : "MISS", TRADE_SUBMARINE_ATTACK_REASON, {
         entityKey,
-        phase: "resolve_diplomacy",
-        rulesetVersion: input.rulesetVersion,
-        inputHash: sha256Hex(canonicalSerialize({ entityKey, chanceBp })),
-        draw,
-        outcome: hit ? "HIT" : "MISS",
-        reasonCode: TRADE_SUBMARINE_ATTACK_REASON,
+        chanceBp,
       });
       if (!hit) continue;
       hits += 1;
-      const lossKey = `qship/${attacker.warId}/${ship.id}/${input.victimId}/${input.month}`;
-      if (qShips <= 0 || input.threat.qShipLoss === undefined) continue;
-      const lossDraw = Math.floor(
-        input.engine.stream(`${input.streamFamily}/${lossKey}`).next() * input.drawRange,
-      );
-      const outcome = qShipLossOutcome(input.threat, lossDraw);
-      input.ctx.randomLedger.record({
-        streamId: input.streamFamily,
-        entityKey: lossKey,
-        phase: "resolve_diplomacy",
-        rulesetVersion: input.rulesetVersion,
-        inputHash: sha256Hex(
-          canonicalSerialize({ entityKey: lossKey, qShips, qShipLoss: input.threat.qShipLoss }),
-        ),
-        draw: lossDraw,
-        outcome,
-        reasonCode: TRADE_SUBMARINE_QSHIP_LOSS_REASON,
+      if (attacker.policy === "UNRESTRICTED") unrestrictedHits += 1;
+      if (qShips > 0 && threat.qShipLoss !== undefined) {
+        const lossKey = `qship/${attacker.warId}/${ship.id}/${input.victimId}/${input.month}`;
+        const lossDraw = draw(lossKey);
+        const outcome = qShipLossOutcome(threat, lossDraw);
+        record(lossKey, lossDraw, outcome, TRADE_SUBMARINE_QSHIP_LOSS_REASON, {
+          entityKey: lossKey,
+          qShips,
+          qShipLoss: threat.qShipLoss,
+        });
+        if (outcome !== "UNHARMED") {
+          qShipsLeft -= 1;
+          const target = pendingQShips.shift();
+          if (outcome === "SUNK" && target !== undefined) sunkQShips.push(target);
+        }
+      }
+      if (threat.counterAttack === undefined) continue;
+      const patrols = counterAttackPatrols(input.victimShips, input.designs);
+      const pickKey = `counter-pick/${attacker.warId}/${ship.id}/${input.victimId}/${input.month}`;
+      const pickDraw = draw(pickKey);
+      const patrol = pickCounterAttackPatrol(patrols, pickDraw, input.drawRange);
+      record(pickKey, pickDraw, patrol?.shipId ?? "NONE", TRADE_SUBMARINE_COUNTER_PICK_REASON, {
+        pickKey,
+        patrols: patrols.map((p) => p.shipId),
       });
-      if (outcome === "UNHARMED") continue;
-      qShips -= 1;
-      const target = pendingQShips.shift();
-      if (outcome === "SUNK" && target !== undefined) sunkQShips.push(target);
+      if (patrol === undefined) continue;
+      const counterBp = counterAttackChanceBp(threat.counterAttack, patrol);
+      const counterKey = `counter/${attacker.warId}/${ship.id}/${input.victimId}/${input.month}`;
+      const counterDraw = draw(counterKey);
+      const sunk = counterDraw < counterBp;
+      record(
+        counterKey,
+        counterDraw,
+        sunk ? "SUNK" : "SURVIVED",
+        TRADE_SUBMARINE_COUNTER_ATTACK_REASON,
+        { counterKey, patrolId: patrol.shipId, counterBp },
+      );
+      if (sunk) sunkSubmarines.push({ nationId: attacker.nationId, shipId: ship.id });
     }
   }
-  return { hits, sunkQShips };
+  return { hits, unrestrictedHits, sunkQShips, sunkSubmarines };
 }

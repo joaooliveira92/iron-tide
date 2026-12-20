@@ -1,5 +1,6 @@
 import type {
   EconomyStatus,
+  OutlookUnrestDrag,
   PlayerProjection,
   ResearchUnfundedReason,
 } from "@bluewave/campaign-engine";
@@ -8,6 +9,8 @@ import type { ExplanationTree } from "@bluewave/events";
 export interface TreasuryBreakdown {
   readonly income: number;
   readonly colonyIncome?: number;
+  readonly unrestDrag?: OutlookUnrestDrag;
+  readonly unrestDragExplanation?: ExplanationTree;
   readonly obligations: number;
   readonly fleetMaintenance: number;
   readonly researchSpend: number;
@@ -33,6 +36,10 @@ export function summarizeTreasury(projection: PlayerProjection): TreasuryBreakdo
   return {
     income: economy.monthlyAppropriation,
     ...(economy.colonyIncome === undefined ? {} : { colonyIncome: economy.colonyIncome }),
+    ...(economy.unrestDrag === undefined ? {} : { unrestDrag: economy.unrestDrag }),
+    ...(economy.unrestDragExplanation === undefined
+      ? {}
+      : { unrestDragExplanation: economy.unrestDragExplanation }),
     obligations: economy.obligations,
     fleetMaintenance: economy.maintenanceCost,
     researchSpend: economy.researchSpend,

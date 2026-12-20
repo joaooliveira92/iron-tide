@@ -103,6 +103,7 @@ describe("#1190: the explanation follows the Q-ship technology gate", () => {
         gbrShips: [onDuty("e1", "d-dd-asw"), onDuty("q1", "d-amc")],
         frashipsRaiders: [tradeShip("s1", "d-ss", {}, "FRA")],
         designs: DESIGNS,
+        fra: { submarinePolicy: "PRIZE_RULES" },
         gbr: unlocked
           ? {
               research: {

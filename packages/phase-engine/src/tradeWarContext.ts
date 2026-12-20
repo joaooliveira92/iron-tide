@@ -63,6 +63,7 @@ export function tradeAttackersOf(
         nationId: opponentId,
         ships: shipsOf(opponent),
         policy: submarinePolicyOf(opponent),
+        policySet: opponent.submarinePolicy !== undefined,
       });
     }
   }
