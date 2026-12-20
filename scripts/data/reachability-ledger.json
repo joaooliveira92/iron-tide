@@ -503,7 +503,7 @@
       "status": "dormant-by-decision",
       "engine_package": "phase-engine",
       "engine_modules": [],
-      "engine_symbols": ["applyArmsTreatyForMonth"],
+      "engine_symbols": ["applyArmsTreatyForMonth", "applyRepudiateTreatyCommand"],
       "main_commands": [],
       "renderer_screen": null,
       "evidence_test": null,

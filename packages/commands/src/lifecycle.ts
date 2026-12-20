@@ -356,6 +356,13 @@ export class CommandLifecycle {
         snapshotHash,
         result: { nationId: body.nationId, warId: body.warId },
       };
+    if (body.type === "RepudiateTreaty")
+      return {
+        type: "success",
+        commandId: envelope.commandId,
+        snapshotHash,
+        result: { nationId: body.nationId },
+      };
     if (body.type === "SetSubmarinePolicy")
       return {
         type: "success",

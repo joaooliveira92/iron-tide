@@ -159,7 +159,11 @@ function conference(ctx: PhaseContext, rules: ArmsTreatyRules): void {
   if (held) ratify(ctx, rules);
 }
 
-function end(ctx: PhaseContext, treaty: ActiveTreaty, reason: ArmsTreatyEndReason): void {
+export function endActiveTreaty(
+  ctx: PhaseContext,
+  treaty: ActiveTreaty,
+  reason: ArmsTreatyEndReason,
+): void {
   writeTreaty(ctx, endTreaty(treaty, ctx.campaignMonth, reason));
   ctx.eventLedger.append(treatyEndedEvent(ctx.campaignMonth, reason, ctx.nextSeq()));
 }
@@ -220,8 +224,9 @@ function expose(ctx: PhaseContext, treaty: ActiveTreaty, nationId: string): Acti
 }
 
 function maintain(ctx: PhaseContext, treaty: ActiveTreaty): void {
-  if (treatyExpired(treaty, ctx.campaignMonth)) return end(ctx, treaty, "EXPIRED");
-  if (warBetweenSignatories(treaty, ctx.snapshot.read("wars").wars)) return end(ctx, treaty, "WAR");
+  if (treatyExpired(treaty, ctx.campaignMonth)) return endActiveTreaty(ctx, treaty, "EXPIRED");
+  if (warBetweenSignatories(treaty, ctx.snapshot.read("wars").wars))
+    return endActiveTreaty(ctx, treaty, "WAR");
   let current = scanCovert(ctx, treaty);
   if (current !== treaty) writeTreaty(ctx, current);
   for (const nationId of covertNationIds(current, ctx.snapshot.read("designs"))) {

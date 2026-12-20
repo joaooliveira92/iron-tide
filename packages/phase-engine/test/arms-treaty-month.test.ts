@@ -10,7 +10,9 @@ import { SafeInt } from "@bluewave/contracts";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { FIXTURE_PRESTIGE_RULES } from "@bluewave/test-support";
 import { describe, expect, it } from "vite-plus/test";
+import type { CommandBody } from "@bluewave/commands";
 import { MonthExecutor } from "../src/index.js";
+import { tradeEnvelope } from "./fixtures/trade-protection.js";
 
 const RULES: ArmsTreatyRules = {
   sectionVersion: 1,
@@ -297,5 +299,41 @@ describe("#398: the monthly arms treaty step", () => {
       status: "ENDED",
       endReason: "WAR",
     });
+  });
+});
+
+describe("#398: repudiation", () => {
+  function repudiate(nationId: string, active: ActiveTreaty | undefined, rules = RULES) {
+    const from = snapshot(1906, 4, active);
+    const collector = new DiagnosticCollector();
+    const body = { type: "RepudiateTreaty", nationId } as CommandBody;
+    const result = new MonthExecutor().execute(
+      from,
+      [tradeEnvelope(body, from)],
+      "arms-treaty-seed",
+      collector,
+      undefined,
+      { playerNationId: "GBR", armsTreaty: rules },
+    );
+    return { result, codes: collector.all.map((d) => d.code as string) };
+  }
+
+  it("ends the treaty at a signatory's command and raises the rearmament alert", () => {
+    const quiet = treaty({ cheating: { ...treaty().cheating, detectionBp: 0 } });
+    const { result, codes } = repudiate("GBR", quiet);
+    expect(codes.filter((code) => code.startsWith("TREATY"))).toEqual([]);
+    expect(result.finalSnapshot.politics.activeTreaty).toMatchObject({
+      status: "ENDED",
+      endReason: "REPUDIATED",
+    });
+    const ended = result.eventLedger.all.find((e) => e.body.kind === "TreatyEnded");
+    expect(ended?.body).toMatchObject({ reason: "REPUDIATED", rearmamentAlert: true });
+  });
+
+  it("refuses with a typed code when no treaty is in force or the nation is not a signatory", () => {
+    expect(repudiate("GBR", undefined).codes).toContain("TREATY_NOT_ACTIVE");
+    expect(repudiate("GBR", treaty({ signatories: ["FRA"] })).codes).toContain(
+      "TREATY_NOT_SIGNATORY",
+    );
   });
 });
