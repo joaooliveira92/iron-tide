@@ -117,6 +117,7 @@ describe("buildNationStates home area", () => {
       [],
       [],
       [],
+      [{ id: "off_uk_1", nationId: "uk", name: "Test", rank: "CAPTAIN", skill: 50 }],
       "test",
       "1880-01",
       FIXTURE_PRESTIGE_RULES,

@@ -87,6 +87,7 @@ function withFileContents(input: CompilerInput): CompilerInput {
     ...(input.researchFiles ?? []),
     ...(input.designFiles ?? []),
     ...(input.divisionFiles ?? []),
+    ...(input.officerFiles ?? []),
     ...(input.eventFiles ?? []),
     ...(input.constructionEventFiles ?? []),
     ...(input.presentationFiles ?? []),

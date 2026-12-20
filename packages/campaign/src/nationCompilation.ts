@@ -4,6 +4,7 @@ import type {
   CampaignDivision,
   CampaignEconomy,
   CampaignFleet,
+  CampaignOfficer,
   CampaignResearch,
   ContentPack,
   Nation,
@@ -257,6 +258,7 @@ export function buildNationStates(
   constructionsData: readonly CampaignConstruction[],
   researchData: readonly CampaignResearch[],
   divisionsData: readonly CampaignDivision[],
+  officersData: readonly CampaignOfficer[],
   rulesetVersion: string,
   creationMonth: string,
   prestigeRules: PrestigeValueSet,
@@ -279,7 +281,8 @@ export function buildNationStates(
     const fleets = buildFleets(fleetsData, id, collector);
     const research = buildResearch(researchData, id);
     const constructions = buildConstructions(constructionsData, id);
-    const officers = buildOfficerRoster(id);
+    const officers = buildOfficerRoster(officersData, id, collector);
+    if (officers === undefined) continue;
     const divisions = buildSeededDivisions(
       divisionsData.filter((d) => d.nationId === id),
       { nationId: id, fleets, officers, rulesetVersion, creationMonth },

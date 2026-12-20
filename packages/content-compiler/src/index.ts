@@ -42,6 +42,7 @@ export interface CompilerInput {
   researchFiles?: string[];
   designFiles?: string[];
   divisionFiles?: string[];
+  officerFiles?: string[];
   eventFiles?: string[];
   constructionEventFiles?: string[];
   presentationFiles?: string[];
@@ -74,6 +75,7 @@ export interface CampaignCollections {
   research: readonly unknown[];
   designs: readonly unknown[];
   divisions?: readonly unknown[];
+  officers?: readonly unknown[];
   events?: readonly unknown[];
   constructionEvents?: readonly unknown[];
 }

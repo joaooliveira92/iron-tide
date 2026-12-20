@@ -11,6 +11,7 @@ const ZERO = "ZERO_MONTHLY_REVENUE";
 const codes = (c: DiagnosticCollector): string[] => c.all.map((d) => d.code as string);
 
 type NationRow = { id: string; name: string };
+type OfficerRows = Parameters<typeof buildNationStates>[6];
 type EconomyRows = Parameters<typeof buildNationStates>[2];
 type Economy = { nationId: string; treasury: number; income: number; expenses: number };
 
@@ -34,6 +35,13 @@ function compile(nations: NationRow[], economies: EconomyRows): DiagnosticCollec
     [],
     [],
     [],
+    nations.map((n) => ({
+      id: `off_${n.id}_1`,
+      nationId: n.id,
+      name: "Test",
+      rank: "CAPTAIN" as const,
+      skill: 50,
+    })),
     "test",
     "1880-01",
     FIXTURE_PRESTIGE_RULES,
@@ -163,6 +171,7 @@ describe("shipped 1880 pack", () => {
         [],
         [],
         [],
+        read<OfficerRows>("officers.ts"),
         "test",
         "1880-01",
         FIXTURE_PRESTIGE_RULES,

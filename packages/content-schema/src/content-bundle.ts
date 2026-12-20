@@ -14,6 +14,7 @@ import {
   CampaignDesignSchema,
   CampaignDiplomacySchema,
   CampaignDivisionSchema,
+  CampaignOfficerSchema,
   CampaignEconomySchema,
   CampaignFleetSchema,
   CampaignResearchSchema,
@@ -60,6 +61,7 @@ export const CampaignCollectionsSchema = Schema.Struct({
   research: Schema.Array(CampaignResearchSchema),
   designs: Schema.Array(CampaignDesignSchema),
   divisions: Schema.optional(Schema.Array(CampaignDivisionSchema)),
+  officers: Schema.optional(Schema.Array(CampaignOfficerSchema)),
   events: Schema.optional(Schema.Array(EventSchema)),
   constructionEvents: Schema.optional(Schema.Array(ConstructionEventSchema)),
 });

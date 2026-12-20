@@ -23,6 +23,9 @@ function pack(ids: string[]): ContentPack {
   return { nations } as ContentPack;
 }
 
+const stubOfficer = (nationId: string) =>
+  ({ id: `off_${nationId}_1`, nationId, name: "Test", rank: "CAPTAIN", skill: 50 }) as const;
+
 function compile(
   ids: string[],
   economies: EconomyRows,
@@ -36,6 +39,7 @@ function compile(
     [],
     research,
     [],
+    ids.map(stubOfficer),
     "test",
     "1880-01",
     FIXTURE_PRESTIGE_RULES,

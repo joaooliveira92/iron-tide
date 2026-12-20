@@ -142,6 +142,7 @@ export class CampaignCompiler {
       data.constructions,
       data.research,
       data.divisions,
+      data.officers,
       input.rulesetVersion,
       campaignMonthId(campaignStart.startYear, campaignStart.startMonth, 0),
       prestigeRules,
@@ -282,6 +283,7 @@ function campaignDataFromBundle(bundle: CompiledContentBundle): CampaignFileData
     research: campaign?.research ?? [],
     designs: campaign?.designs ?? [],
     divisions: campaign?.divisions ?? [],
+    officers: campaign?.officers ?? [],
   };
 }
 

@@ -5,6 +5,7 @@ import type {
   CampaignDivision,
   CampaignEconomy,
   CampaignFleet,
+  CampaignOfficer,
   CampaignResearch,
 } from "@bluewave/content-schema";
 
@@ -16,4 +17,5 @@ export interface CampaignFileData {
   readonly research: readonly CampaignResearch[];
   readonly designs: readonly CampaignDesign[];
   readonly divisions: readonly CampaignDivision[];
+  readonly officers: readonly CampaignOfficer[];
 }
