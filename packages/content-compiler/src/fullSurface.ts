@@ -198,6 +198,7 @@ export function buildFullSurfaceInput(
     researchFiles: (files.research ?? []).map(toAbsolute),
     designFiles: (files.designs ?? []).map(toAbsolute),
     divisionFiles: (files.divisions ?? []).map(toAbsolute),
+    officerFiles: (files.officers ?? []).map(toAbsolute),
     eventFiles: (files.events ?? []).map(toAbsolute),
     constructionEventFiles: (files.constructionEvents ?? []).map(toAbsolute),
     presentationFiles: (files.presentation ?? []).map(toAbsolute),

@@ -10,6 +10,7 @@ import {
   jsonDocument,
   nationDocument,
   nationsDocument,
+  officersDocument,
 } from "@bluewave/test-support";
 import { describe, expect, it } from "vite-plus/test";
 import { CampaignCompiler, type CampaignCompilerInput } from "../src/compiler-public.js";
@@ -36,19 +37,7 @@ function writeFile(base: string, rel: string, content: string): void {
 }
 
 function writeContentFixture(fixturePath: string): void {
-  writeFile(fixturePath, "pack.json", FIXTURE.pack);
-  writeFile(fixturePath, "rulesets.json", FIXTURE.rulesets);
-  writeFile(fixturePath, "countries.json", FIXTURE.countries);
-  writeFile(fixturePath, "areas.json", FIXTURE.areas);
-  writeFile(fixturePath, "routes.json", FIXTURE.routes);
-  writeFile(fixturePath, "possessions.json", FIXTURE.possessions);
-  writeFile(fixturePath, "ports.json", FIXTURE.ports);
-  writeFile(fixturePath, "technologies.json", FIXTURE.technologies);
-  writeFile(fixturePath, "fleets.json", FIXTURE.fleets);
-  writeFile(fixturePath, "economies.json", FIXTURE.economies);
-  writeFile(fixturePath, "constructions.json", FIXTURE.constructions);
-  writeFile(fixturePath, "diplomacy.json", FIXTURE.diplomacy);
-  writeFile(fixturePath, "research.json", FIXTURE.research);
+  for (const [name, body] of Object.entries(FIXTURE)) writeFile(fixturePath, `${name}.json`, body);
 }
 
 function baseInput(fixturePath: string): CompilerInput {
@@ -68,6 +57,7 @@ function baseInput(fixturePath: string): CompilerInput {
     diplomacyFiles: ["diplomacy.json"],
     researchFiles: ["research.json"],
     designFiles: [],
+    officerFiles: ["officers.json"],
   };
 }
 
@@ -329,6 +319,8 @@ const FIXTURE = {
 ]
 `,
 
+  officers: officersDocument(["uk", "france"]),
+
   research: `
 [
   {
@@ -473,6 +465,11 @@ describe("CampaignCompiler", () => {
 ]
 `,
       );
+      writeFile(
+        fixture.path,
+        "officers.json",
+        '[{ "id": "off_france_1", "nationId": "france", "name": "Test", "rank": "CAPTAIN", "skill": 50 }]\n',
+      );
 
       const collector = new DiagnosticCollector();
       const signal = new AbortController().signal;
@@ -492,6 +489,7 @@ describe("CampaignCompiler", () => {
           diplomacyFiles: [],
           researchFiles: [],
           designFiles: [],
+          officerFiles: ["officers.json"],
         },
       });
 
@@ -786,18 +784,7 @@ describe("CampaignCompiler", () => {
   it("links initial fleet ships to compiled designs via designVersionId", () => {
     const fixture = createFixtureDir();
     try {
-      writeFile(fixture.path, "pack.json", FIXTURE.pack);
-      writeFile(fixture.path, "rulesets.json", FIXTURE.rulesets);
-      writeFile(fixture.path, "countries.json", FIXTURE.countries);
-      writeFile(fixture.path, "areas.json", FIXTURE.areas);
-      writeFile(fixture.path, "routes.json", FIXTURE.routes);
-      writeFile(fixture.path, "possessions.json", FIXTURE.possessions);
-      writeFile(fixture.path, "ports.json", FIXTURE.ports);
-      writeFile(fixture.path, "technologies.json", FIXTURE.technologies);
-      writeFile(fixture.path, "economies.json", FIXTURE.economies);
-      writeFile(fixture.path, "constructions.json", FIXTURE.constructions);
-      writeFile(fixture.path, "diplomacy.json", FIXTURE.diplomacy);
-      writeFile(fixture.path, "research.json", FIXTURE.research);
+      writeContentFixture(fixture.path);
       writeFile(
         fixture.path,
         "designs.json",

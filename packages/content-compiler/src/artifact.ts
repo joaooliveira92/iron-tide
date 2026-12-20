@@ -20,7 +20,7 @@ import {
 } from "./terrainArtifact.js";
 
 export const CONTENT_BUNDLE_ARTIFACT_KIND = "content-bundle";
-export const CONTENT_BUNDLE_COMPATIBILITY_VERSION = "0.1.0";
+export const CONTENT_BUNDLE_COMPATIBILITY_VERSION = "0.2.0";
 export const CONTENT_BUNDLE_MANIFEST_VERSION = 1;
 export const CONTENT_ARTIFACT_FILENAME = "content-artifact.json";
 export const CONTENT_MANIFEST_FILENAME = "content-manifest.json";

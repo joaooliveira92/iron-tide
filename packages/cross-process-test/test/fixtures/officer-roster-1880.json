@@ -1,0 +1,522 @@
+{
+  "austria_hungary": [
+    {
+      "id": "off_austria_hungary_1",
+      "name": "Franz Zichy",
+      "rank": "CAPTAIN",
+      "skill": 64
+    },
+    {
+      "id": "off_austria_hungary_2",
+      "name": "Maximilian von Wallner",
+      "rank": "CAPTAIN",
+      "skill": 60
+    },
+    {
+      "id": "off_austria_hungary_3",
+      "name": "Leopold Erdody",
+      "rank": "COMMODORE",
+      "skill": 56
+    },
+    {
+      "id": "off_austria_hungary_4",
+      "name": "Anton Kolowrat",
+      "rank": "COMMODORE",
+      "skill": 52
+    },
+    {
+      "id": "off_austria_hungary_5",
+      "name": "Rudolf von Tessin",
+      "rank": "REAR_ADMIRAL",
+      "skill": 48
+    }
+  ],
+  "brazil": [
+    {
+      "id": "off_brazil_1",
+      "name": "Pedro Barroso",
+      "rank": "CAPTAIN",
+      "skill": 58
+    },
+    {
+      "id": "off_brazil_2",
+      "name": "Antonio Siqueira",
+      "rank": "CAPTAIN",
+      "skill": 70
+    },
+    {
+      "id": "off_brazil_3",
+      "name": "Sebastiao Camargo",
+      "rank": "COMMODORE",
+      "skill": 66
+    },
+    {
+      "id": "off_brazil_4",
+      "name": "Candido Rezende",
+      "rank": "COMMODORE",
+      "skill": 78
+    },
+    {
+      "id": "off_brazil_5",
+      "name": "Luiz Tavares",
+      "rank": "REAR_ADMIRAL",
+      "skill": 74
+    }
+  ],
+  "france": [
+    {
+      "id": "off_france_1",
+      "name": "Louis Lacombe",
+      "rank": "CAPTAIN",
+      "skill": 54
+    },
+    {
+      "id": "off_france_2",
+      "name": "Henri de Sarrian",
+      "rank": "CAPTAIN",
+      "skill": 42
+    },
+    {
+      "id": "off_france_3",
+      "name": "Armand Rochefort",
+      "rank": "CAPTAIN",
+      "skill": 46
+    },
+    {
+      "id": "off_france_4",
+      "name": "Gaston Beaulieu",
+      "rank": "CAPTAIN",
+      "skill": 34
+    },
+    {
+      "id": "off_france_5",
+      "name": "Etienne de Valmont",
+      "rank": "COMMODORE",
+      "skill": 38
+    },
+    {
+      "id": "off_france_6",
+      "name": "Lucien Duchesne",
+      "rank": "COMMODORE",
+      "skill": 87
+    },
+    {
+      "id": "off_france_7",
+      "name": "Louis Lacombe",
+      "rank": "COMMODORE",
+      "skill": 30
+    },
+    {
+      "id": "off_france_8",
+      "name": "Henri de Sarrian",
+      "rank": "REAR_ADMIRAL",
+      "skill": 79
+    }
+  ],
+  "germany": [
+    {
+      "id": "off_germany_1",
+      "name": "Friedrich Lindner",
+      "rank": "CAPTAIN",
+      "skill": 79
+    },
+    {
+      "id": "off_germany_2",
+      "name": "Otto von Haller",
+      "rank": "CAPTAIN",
+      "skill": 71
+    },
+    {
+      "id": "off_germany_3",
+      "name": "Wilhelm Kessler",
+      "rank": "CAPTAIN",
+      "skill": 75
+    },
+    {
+      "id": "off_germany_4",
+      "name": "Hans Moltzau",
+      "rank": "CAPTAIN",
+      "skill": 30
+    },
+    {
+      "id": "off_germany_5",
+      "name": "Karl von Rittberg",
+      "rank": "COMMODORE",
+      "skill": 34
+    },
+    {
+      "id": "off_germany_6",
+      "name": "Ernst Brandt",
+      "rank": "COMMODORE",
+      "skill": 83
+    },
+    {
+      "id": "off_germany_7",
+      "name": "Friedrich Lindner",
+      "rank": "REAR_ADMIRAL",
+      "skill": 87
+    }
+  ],
+  "italy": [
+    {
+      "id": "off_italy_1",
+      "name": "Alberto Ruggieri",
+      "rank": "CAPTAIN",
+      "skill": 64
+    },
+    {
+      "id": "off_italy_2",
+      "name": "Giovanni Benedetti",
+      "rank": "CAPTAIN",
+      "skill": 68
+    },
+    {
+      "id": "off_italy_3",
+      "name": "Carlo Sanfelice",
+      "rank": "CAPTAIN",
+      "skill": 72
+    },
+    {
+      "id": "off_italy_4",
+      "name": "Enrico Orsolini",
+      "rank": "COMMODORE",
+      "skill": 76
+    },
+    {
+      "id": "off_italy_5",
+      "name": "Paolo Montefiori",
+      "rank": "COMMODORE",
+      "skill": 80
+    },
+    {
+      "id": "off_italy_6",
+      "name": "Vittorio Castellani",
+      "rank": "REAR_ADMIRAL",
+      "skill": 84
+    }
+  ],
+  "japan": [
+    {
+      "id": "off_japan_1",
+      "name": "Kenji Sakurai",
+      "rank": "CAPTAIN",
+      "skill": 85
+    },
+    {
+      "id": "off_japan_2",
+      "name": "Masaru Tomita",
+      "rank": "CAPTAIN",
+      "skill": 36
+    },
+    {
+      "id": "off_japan_3",
+      "name": "Tadashi Hayashida",
+      "rank": "CAPTAIN",
+      "skill": 32
+    },
+    {
+      "id": "off_japan_4",
+      "name": "Hiroshi Ishikari",
+      "rank": "COMMODORE",
+      "skill": 73
+    },
+    {
+      "id": "off_japan_5",
+      "name": "Yoshio Aoyama",
+      "rank": "COMMODORE",
+      "skill": 69
+    },
+    {
+      "id": "off_japan_6",
+      "name": "Takeo Kuroda",
+      "rank": "REAR_ADMIRAL",
+      "skill": 81
+    }
+  ],
+  "netherlands": [
+    {
+      "id": "off_netherlands_1",
+      "name": "Willem Verbeek",
+      "rank": "CAPTAIN",
+      "skill": 84
+    },
+    {
+      "id": "off_netherlands_2",
+      "name": "Jan van Rijn",
+      "rank": "CAPTAIN",
+      "skill": 35
+    },
+    {
+      "id": "off_netherlands_3",
+      "name": "Cornelis Kuiper",
+      "rank": "COMMODORE",
+      "skill": 31
+    },
+    {
+      "id": "off_netherlands_4",
+      "name": "Pieter Dekker",
+      "rank": "REAR_ADMIRAL",
+      "skill": 72
+    }
+  ],
+  "ottoman_empire": [
+    {
+      "id": "off_ottoman_empire_1",
+      "name": "Hasan Sadik",
+      "rank": "CAPTAIN",
+      "skill": 62
+    },
+    {
+      "id": "off_ottoman_empire_2",
+      "name": "Mehmed Nazim",
+      "rank": "CAPTAIN",
+      "skill": 50
+    },
+    {
+      "id": "off_ottoman_empire_3",
+      "name": "Osman Vehbi",
+      "rank": "COMMODORE",
+      "skill": 54
+    },
+    {
+      "id": "off_ottoman_empire_4",
+      "name": "Halil Tahir",
+      "rank": "COMMODORE",
+      "skill": 42
+    },
+    {
+      "id": "off_ottoman_empire_5",
+      "name": "Mustafa Pasha Kemal",
+      "rank": "REAR_ADMIRAL",
+      "skill": 46
+    }
+  ],
+  "portugal": [
+    {
+      "id": "off_portugal_1",
+      "name": "Joao Cabral",
+      "rank": "CAPTAIN",
+      "skill": 49
+    },
+    {
+      "id": "off_portugal_2",
+      "name": "Duarte Vilhena",
+      "rank": "CAPTAIN",
+      "skill": 61
+    },
+    {
+      "id": "off_portugal_3",
+      "name": "Afonso Pinheiro",
+      "rank": "COMMODORE",
+      "skill": 57
+    },
+    {
+      "id": "off_portugal_4",
+      "name": "Tomas Mascarenhas",
+      "rank": "REAR_ADMIRAL",
+      "skill": 69
+    }
+  ],
+  "qing": [
+    {
+      "id": "off_qing_1",
+      "name": "Wei Fang",
+      "rank": "CAPTAIN",
+      "skill": 70
+    },
+    {
+      "id": "off_qing_2",
+      "name": "Zhen Shen",
+      "rank": "CAPTAIN",
+      "skill": 74
+    },
+    {
+      "id": "off_qing_3",
+      "name": "Hong Gu",
+      "rank": "COMMODORE",
+      "skill": 78
+    },
+    {
+      "id": "off_qing_4",
+      "name": "Ming Tang",
+      "rank": "COMMODORE",
+      "skill": 50
+    },
+    {
+      "id": "off_qing_5",
+      "name": "Bao Liang",
+      "rank": "REAR_ADMIRAL",
+      "skill": 54
+    }
+  ],
+  "russia": [
+    {
+      "id": "off_russia_1",
+      "name": "Nikolai Strogov",
+      "rank": "CAPTAIN",
+      "skill": 46
+    },
+    {
+      "id": "off_russia_2",
+      "name": "Pavel Ostrovsky",
+      "rank": "CAPTAIN",
+      "skill": 50
+    },
+    {
+      "id": "off_russia_3",
+      "name": "Dmitri Vorontsev",
+      "rank": "CAPTAIN",
+      "skill": 54
+    },
+    {
+      "id": "off_russia_4",
+      "name": "Alexei Tarasov",
+      "rank": "COMMODORE",
+      "skill": 58
+    },
+    {
+      "id": "off_russia_5",
+      "name": "Sergei Kharitonov",
+      "rank": "COMMODORE",
+      "skill": 62
+    },
+    {
+      "id": "off_russia_6",
+      "name": "Mikhail Belyaev",
+      "rank": "COMMODORE",
+      "skill": 66
+    },
+    {
+      "id": "off_russia_7",
+      "name": "Nikolai Strogov",
+      "rank": "REAR_ADMIRAL",
+      "skill": 70
+    }
+  ],
+  "spain": [
+    {
+      "id": "off_spain_1",
+      "name": "Fernando Villaverde",
+      "rank": "CAPTAIN",
+      "skill": 82
+    },
+    {
+      "id": "off_spain_2",
+      "name": "Alfonso Cisneros",
+      "rank": "CAPTAIN",
+      "skill": 70
+    },
+    {
+      "id": "off_spain_3",
+      "name": "Rafael de Aranda",
+      "rank": "COMMODORE",
+      "skill": 74
+    },
+    {
+      "id": "off_spain_4",
+      "name": "Joaquin Bustillo",
+      "rank": "COMMODORE",
+      "skill": 62
+    },
+    {
+      "id": "off_spain_5",
+      "name": "Ignacio de Alcazar",
+      "rank": "REAR_ADMIRAL",
+      "skill": 66
+    }
+  ],
+  "uk": [
+    {
+      "id": "off_uk_1",
+      "name": "Edmund Ashdown",
+      "rank": "CAPTAIN",
+      "skill": 31
+    },
+    {
+      "id": "off_uk_2",
+      "name": "Charles Pemberton",
+      "rank": "CAPTAIN",
+      "skill": 88
+    },
+    {
+      "id": "off_uk_3",
+      "name": "Hugh Corbett",
+      "rank": "CAPTAIN",
+      "skill": 84
+    },
+    {
+      "id": "off_uk_4",
+      "name": "Reginald Fairfax",
+      "rank": "CAPTAIN",
+      "skill": 80
+    },
+    {
+      "id": "off_uk_5",
+      "name": "Algernon Harcourt",
+      "rank": "CAPTAIN",
+      "skill": 76
+    },
+    {
+      "id": "off_uk_6",
+      "name": "Julian Wyndham",
+      "rank": "COMMODORE",
+      "skill": 72
+    },
+    {
+      "id": "off_uk_7",
+      "name": "Edmund Ashdown",
+      "rank": "COMMODORE",
+      "skill": 68
+    },
+    {
+      "id": "off_uk_8",
+      "name": "Charles Pemberton",
+      "rank": "COMMODORE",
+      "skill": 64
+    },
+    {
+      "id": "off_uk_9",
+      "name": "Hugh Corbett",
+      "rank": "REAR_ADMIRAL",
+      "skill": 60
+    }
+  ],
+  "usa": [
+    {
+      "id": "off_usa_1",
+      "name": "Nathaniel Tillman",
+      "rank": "CAPTAIN",
+      "skill": 79
+    },
+    {
+      "id": "off_usa_2",
+      "name": "Josiah Prescott",
+      "rank": "CAPTAIN",
+      "skill": 83
+    },
+    {
+      "id": "off_usa_3",
+      "name": "Thomas Dunmore",
+      "rank": "CAPTAIN",
+      "skill": 87
+    },
+    {
+      "id": "off_usa_4",
+      "name": "Warren Calloway",
+      "rank": "COMMODORE",
+      "skill": 30
+    },
+    {
+      "id": "off_usa_5",
+      "name": "Elias Whitcomb",
+      "rank": "COMMODORE",
+      "skill": 34
+    },
+    {
+      "id": "off_usa_6",
+      "name": "Samuel Hargrove",
+      "rank": "REAR_ADMIRAL",
+      "skill": 38
+    }
+  ]
+}

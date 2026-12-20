@@ -135,6 +135,11 @@ const FIXTURE = {
 ]
 `,
   research: `[]\n`,
+  officers: `[
+  { "id": "off_uk_1", "nationId": "uk", "name": "Test Uk", "rank": "CAPTAIN", "skill": 50 },
+  { "id": "off_france_1", "nationId": "france", "name": "Test France", "rank": "CAPTAIN", "skill": 50 }
+]
+`,
 };
 
 const shipRecord = (
@@ -178,6 +183,7 @@ function baseInput(dir: string): CompilerInput {
     diplomacyFiles: ["diplomacy.json"],
     researchFiles: ["research.json"],
     designFiles: [],
+    officerFiles: ["officers.json"],
   };
 }
 
@@ -201,6 +207,7 @@ function compileFleets(
   writeFixture(dir, "constructions.json", FIXTURE.constructions);
   writeFixture(dir, "diplomacy.json", FIXTURE.diplomacy);
   writeFixture(dir, "research.json", FIXTURE.research);
+  writeFixture(dir, "officers.json", FIXTURE.officers);
   writeFixture(dir, "fleets.json", fleets);
 
   const collector = new DiagnosticCollector();

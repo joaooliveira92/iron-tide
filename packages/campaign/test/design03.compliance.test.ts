@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { buildContentBundleArtifact } from "@bluewave/content-compiler";
 import { DiagnosticCollector } from "@bluewave/diagnostics";
-import { FIXTURE_RULESETS_JSON, nationDocument } from "@bluewave/test-support";
+import {
+  FIXTURE_RULESETS_JSON,
+  jsonDocument,
+  nationDocument,
+  officersDocument,
+} from "@bluewave/test-support";
 import { describe, expect, it } from "vite-plus/test";
 import { CampaignCompiler } from "../src/compiler-public.js";
 import {
@@ -860,32 +865,15 @@ describe("CampaignCompiler DESIGN-03 configuration gate", () => {
     );
     writeFileSync(
       resolve(dir, "areas.json"),
-      `
-[
-  {
-    "id": "lon",
-    "name": "London",
-    "type": "land",
-    "controller": "uk"
-  }
-]
-`,
+      jsonDocument([{ id: "lon", name: "London", type: "land", controller: "uk" }]),
       "utf8",
     );
     writeFileSync(
       resolve(dir, "economies.json"),
-      `
-[
-  {
-    "nationId": "uk",
-    "treasury": 800,
-    "income": 150,
-    "expenses": 75
-  }
-]
-`,
+      jsonDocument([{ nationId: "uk", treasury: 800, income: 150, expenses: 75 }]),
       "utf8",
     );
+    writeFileSync(resolve(dir, "officers.json"), officersDocument(["uk"]), "utf8");
   }
 
   function compilerInput(dir: string) {
@@ -907,6 +895,7 @@ describe("CampaignCompiler DESIGN-03 configuration gate", () => {
         diplomacyFiles: [],
         researchFiles: [],
         designFiles: [],
+        officerFiles: ["officers.json"],
       },
       new AbortController().signal,
       collector,
