@@ -23,6 +23,32 @@ export const InvasionModifierRulesSchema = Schema.Struct({
   blockadeReductionBp: modifierBp,
 });
 
+const bp = Schema.Finite.check(Schema.isInt(), Schema.isBetween({ minimum: 0, maximum: 10_000 }));
+const weightBp = Schema.Finite.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: 0, maximum: 100_000 }),
+);
+
+export const InvasionLaunchRulesSchema = Schema.Struct({
+  baseBp: bp,
+  marginSlopeBp: bp,
+  amphibiousPerTechBp: bp,
+  maxBp: bp,
+  hullWeightBp: Schema.Record(Schema.NonEmptyString, weightBp),
+  defaultHullWeightBp: weightBp,
+});
+
+export const SurpriseAttackRulesSchema = Schema.Struct({
+  baseChanceBp: bp,
+  repeatWarDiscountBp: bp,
+  eraEndYear: Schema.Finite.check(
+    Schema.isInt(),
+    Schema.isBetween({ minimum: 1850, maximum: 2100 }),
+  ),
+  surprisedCrewBp: bp,
+  strikeHullTypes: Schema.Array(Schema.NonEmptyString),
+});
+
 export const InvasionRulesSchema = Schema.Struct({
   sectionVersion: Schema.Literal(1),
   routeDistanceUnit: Schema.Literal("km"),
@@ -30,10 +56,14 @@ export const InvasionRulesSchema = Schema.Struct({
   nationRangeNm: Schema.optional(Schema.Record(Schema.NonEmptyString, rangeNm)),
   modifiers: InvasionModifierRulesSchema,
   homeAreaProtected: Schema.Boolean,
+  launch: Schema.optional(InvasionLaunchRulesSchema),
+  surprise: Schema.optional(SurpriseAttackRulesSchema),
   provenance: ProvenanceSchema,
 });
 
 export type InvasionRules = typeof InvasionRulesSchema.Type;
+export type InvasionLaunchRules = typeof InvasionLaunchRulesSchema.Type;
+export type SurpriseAttackRules = typeof SurpriseAttackRulesSchema.Type;
 
 export type InvasionRulesDecoded =
   | { readonly ok: true; readonly value: InvasionRules }

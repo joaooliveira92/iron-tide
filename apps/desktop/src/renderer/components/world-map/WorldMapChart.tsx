@@ -137,6 +137,7 @@ export function WorldMapChart({
         palette={palette}
         minimapPolygons={coastline.status === "ready" && showMinimap ? coastline.polygons : null}
         hasOrders={orders !== undefined}
+        invasionLines={orders?.invasionLines}
       />
 
       <MapDocks

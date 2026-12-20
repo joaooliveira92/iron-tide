@@ -8,10 +8,8 @@ import type { MapPalette } from "./map-palette.js";
 import type { Projection } from "./projection.js";
 import type { MapCamera } from "./useMapCamera.js";
 
-const ORDER_NOTES = [
-  "Foreign fleet positions are not known: intelligence is not modelled yet.",
-  "Invasion range is measured but not drawn on the map yet.",
-];
+const FLEET_NOTE = "Foreign fleet positions are not known: intelligence is not modelled yet.";
+const INVASION_NOTE = "Invasion range is measured but not drawn on the map yet.";
 
 export interface MapReadoutDockProps {
   readonly camera: MapCamera;
@@ -20,6 +18,7 @@ export interface MapReadoutDockProps {
   readonly palette: MapPalette;
   readonly minimapPolygons: readonly FlatPolygon[] | null;
   readonly hasOrders: boolean;
+  readonly invasionLines?: readonly string[];
 }
 
 export function MapReadoutDock({
@@ -29,7 +28,11 @@ export function MapReadoutDock({
   palette,
   minimapPolygons,
   hasOrders,
+  invasionLines = [],
 }: MapReadoutDockProps) {
+  const notes = hasOrders
+    ? [FLEET_NOTE, ...(invasionLines.length > 0 ? invasionLines : [INVASION_NOTE])]
+    : [];
   return (
     <div
       data-map-obstacle
@@ -58,7 +61,7 @@ export function MapReadoutDock({
         <MapLegend
           showPossessions={state.layers.possessions}
           showFleets={state.layers.fleets}
-          notes={hasOrders ? ORDER_NOTES : []}
+          notes={notes}
         />
         <MapScaleBar camera={camera} worldWidth={projection.width} />
       </div>

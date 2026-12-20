@@ -24,6 +24,13 @@ import {
   reservedForOpportunity,
   type RaiderEncounter,
 } from "./encounter.js";
+import {
+  isSurpriseEngagement,
+  scriptedBattleTag,
+  scriptedShipIds,
+  type ScriptedEngagement,
+} from "./scripted.js";
+import { SURPRISE_ATTACK_ENGAGEMENT } from "./eligibility.js";
 import { stageRecord, type BattleGenerationStageRecord } from "./stages.js";
 import {
   BATTLE_MANDATORY_ROLE_UNFILLED,
@@ -81,6 +88,7 @@ export interface BattleGenerationInputs {
   reservedAssetIds?: ReadonlySet<string>;
   minimumStrength?: BattleMinimumStrength;
   raiderEncounters?: readonly RaiderEncounter[];
+  scriptedEngagements?: readonly ScriptedEngagement[];
 }
 
 export interface BattleGenerationResult {
@@ -107,10 +115,16 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
     acceptedWarAreaPairs: new Set(),
     deferAreaLimit: true,
     ...(inputs.raiderEncounters === undefined ? {} : { raiderEncounters: inputs.raiderEncounters }),
+    ...(inputs.scriptedEngagements === undefined
+      ? {}
+      : { scriptedEngagements: inputs.scriptedEngagements }),
   });
   const generatedPerArea = new Map<string, number>();
   const reservedThisRun = new Set<string>(inputs.reservedAssetIds ?? []);
-  const heldForEncounters = queuedEncounterShipIds(inputs.raiderEncounters ?? []);
+  const heldForEncounters = new Set([
+    ...queuedEncounterShipIds(inputs.raiderEncounters ?? []),
+    ...scriptedShipIds(inputs.scriptedEngagements ?? []),
+  ]);
 
   const records: BattleGenerationRecord[] = [];
   const manifests: BattleManifest[] = [];
@@ -123,7 +137,7 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
       continue;
     }
 
-    const prospectiveBattleId = `battle_${opp.warId}_${opp.areaId}_${opp.missionType.toLowerCase()}_${opp.encounter === undefined ? "" : `${opp.encounter.raiderShipId}_`}${inputs.campaignMonth}`;
+    const prospectiveBattleId = `battle_${opp.warId}_${opp.areaId}_${scriptedBattleTag(opp.scripted)}${opp.missionType.toLowerCase()}_${opp.encounter === undefined ? "" : `${opp.encounter.raiderShipId}_`}${inputs.campaignMonth}`;
     const stageRecords: BattleGenerationStageRecord[] = [];
 
     stageRecords.push(
@@ -190,6 +204,7 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
         nationId,
         areaId: opp.areaId,
         anyArea: named !== undefined,
+        ...(opp.scripted === undefined ? {} : { engagementKind: opp.scripted.engagementKind }),
         reservedAssetIds: reservedForOpportunity(opp, reservedThisRun, heldForEncounters),
         resolveStrength: (ship) => inputs.resolveStrength(ship.id),
         resolveShipType: (ship) => inputs.resolveShipType(ship.id),
@@ -218,9 +233,10 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
 
     const attackerStrength = attackerEligible.reduce((s, e) => s + e.effectiveStrength, 0);
     const defenderStrength = defenderEligible.reduce((s, e) => s + e.effectiveStrength, 0);
-    const minStrength = minimumStrengthFor(opp.missionType, inputs.minimumStrength);
+    const minStrength =
+      opp.scripted === undefined ? minimumStrengthFor(opp.missionType, inputs.minimumStrength) : 0;
     const encounterSideEmpty =
-      opp.encounter !== undefined &&
+      (opp.encounter !== undefined || opp.scripted !== undefined) &&
       (attackerEligible.length === 0 || defenderEligible.length === 0);
     if (encounterSideEmpty || attackerStrength < minStrength || defenderStrength < minStrength) {
       stageRecords.push(
@@ -251,6 +267,7 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
 
     if (
       opp.encounter === undefined &&
+      opp.scripted === undefined &&
       (generatedPerArea.get(opp.areaId) ?? 0) >= MAX_BATTLES_PER_AREA_PER_MONTH
     ) {
       rejections.push(opp.opportunityId);
@@ -495,6 +512,13 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
       ...(opp.encounter?.shortRangeStartUm === undefined
         ? {}
         : { shortRangeStartUm: opp.encounter.shortRangeStartUm }),
+      ...(isSurpriseEngagement(opp.scripted)
+        ? {
+            engagementKind: SURPRISE_ATTACK_ENGAGEMENT,
+            surprisedSideId: "DEFENDER" as const,
+            surprisedCrewBp: opp.scripted?.surprisedCrewBp ?? 10_000,
+          }
+        : {}),
     });
     stageRecords.push(
       stageRecord(
@@ -558,7 +582,7 @@ export function generateBattles(inputs: BattleGenerationInputs): BattleGeneratio
     reserveAssets(manifestWithSeed.battleId, manifestWithSeed.persistentAssets, new Set());
 
     for (const assetId of manifestWithSeed.persistentAssets) reservedThisRun.add(assetId);
-    if (opp.encounter === undefined)
+    if (opp.encounter === undefined && opp.scripted === undefined)
       generatedPerArea.set(opp.areaId, (generatedPerArea.get(opp.areaId) ?? 0) + 1);
     manifests.push(manifestWithSeed);
     battleIds.push(manifestWithSeed.battleId);

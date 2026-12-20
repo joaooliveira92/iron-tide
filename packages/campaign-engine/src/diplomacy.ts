@@ -1,5 +1,7 @@
 import { submarinePolicyOf, type CampaignState, type SubmarinePolicy } from "@bluewave/campaign";
+import type { InvasionRules } from "@bluewave/content-schema";
 import type { PlayerProjectionMonth } from "./projection.js";
+import { buildInvasionViews, type StrategicMapInvasionView } from "./strategic-map.js";
 import { compareCodePoints } from "@bluewave/deterministic";
 import {
   incomingPeaceOfferField,
@@ -114,12 +116,14 @@ export interface DiplomacyScreenProjection {
   readonly blockades: readonly DiplomacyBlockadeRow[];
   readonly areas: readonly DiplomacyAreaRow[];
   readonly submarinePolicy: SubmarinePolicy;
+  readonly invasions?: readonly StrategicMapInvasionView[];
 }
 
 export function buildDiplomacyScreenProjection(
   state: CampaignState,
   playerSlotId: string,
   _month: PlayerProjectionMonth,
+  invasion?: InvasionRules,
 ): DiplomacyScreenProjection | undefined {
   const nation = state.snapshot.nations.get(playerSlotId);
   if (nation === undefined) return undefined;
@@ -203,5 +207,8 @@ export function buildDiplomacyScreenProjection(
     blockades,
     areas,
     submarinePolicy: submarinePolicyOf(nation),
+    ...(invasion === undefined
+      ? {}
+      : { invasions: buildInvasionViews(snapshot, invasion, playerSlotId) }),
   };
 }
