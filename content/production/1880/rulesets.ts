@@ -334,6 +334,15 @@ export default list(RulesetManifestSchema, [
       revolutionProbabilityBp: 1_500,
       liberalDemocracyDampingBp: 4_000,
       aftermathUnrest: 5,
+      economy: {
+        startLevel: 3,
+        growthDragBpPerLevel: 500,
+        growthFloorBp: 3_000,
+        colonyDragBpPerLevel: 800,
+        colonyFloorBp: 2_000,
+        researchCapDragBpPerLevel: 600,
+        researchCapFloorBp: 4_000,
+      },
       governmentAfterRevolution: {
         liberal_democracy: "communist",
         limited_democracy: "fascist",
@@ -356,7 +365,35 @@ export default list(RulesetManifestSchema, [
               "Unrest drivers and brakes; strikes demand lower military budgets; revolution is less likely in liberal democracies; the government type can change, mostly through revolutions",
           },
         ],
-        note: "BALANCE_TARGET under ADR-0240 decision 0010. The scale is 0 to 10 as stored; every threshold, magnitude and the revolution chance are tunable balance values, not sourced. A single month can raise unrest by at most a few points, so strikes need sustained pressure. The government table (#1018) is PROVISIONAL: the manual (p.60) says only that the government type can change, mostly through revolutions, and names no successor, so each AI revolution moves the nation to the listed type; omitting the table keeps the government.",
+        note: "BALANCE_TARGET under ADR-0240 decision 0010. The scale is 0 to 10 as stored; every threshold, magnitude and the revolution chance are tunable balance values, not sourced. A single month can raise unrest by at most a few points, so strikes need sustained pressure. The government table (#1018) is PROVISIONAL: the manual (p.60) says only that the government type can change, mostly through revolutions, and names no successor, so each AI revolution moves the nation to the listed type; omitting the table keeps the government. The economy block (#1016, decision #1106, Discussion 1102) is PROVISIONAL: manual p.62 names strikes and a lower military budget as the consequence of unrest, and p.12, p.13 and p.16 give no unrest link to growth, colony income or the 12 percent research cap, so each unrest level above startLevel 3 cuts monthly base growth by 500 bp, colony income by 800 bp and the research cap share by 600 bp of itself, down to floors of 3000, 2000 and 4000 bp; the drag reads the unrest stored when the monthly revenue phase runs, that is last month's closing level. Alternative one value: omit the economy block to keep the budget brake alone.",
+      },
+    },
+    colonyIncome: {
+      sectionVersion: 1,
+      baselineYear: 1880,
+      startFactorBp: 10_000,
+      slopeBpPerYear: 111,
+      floorBp: 0,
+      provenance: {
+        sourceStatus: "BALANCE_TARGET",
+        confidence: "LOW",
+        kind: "balance_adjustment",
+        sources: [
+          {
+            title: "Rule the Waves 3 manual",
+            author: "Naval War Simulations / Matrix Games",
+            year: 2023,
+            page: "12-17",
+            section: "The Budget: colonies add to the budget, and their income decreases over time",
+          },
+        ],
+        derivation: {
+          sourceValue: "colony income decreases over time, unprofitable by the 1970s",
+          sourceUnit: "share of the 1880 colony income",
+          conversion: "linear fall from 10000 bp in 1880 to 0 at about 1970, 10000 / 90 years",
+          gameValue: "111 bp a year, floor 0",
+        },
+        note: "PROVISIONAL (#1104, #1150, #1016, Discussions 1102 and 1140). The manual gives no curve, only that colony income decreases over time and that colonies stop paying by the 1970s; a straight line to zero at 1970 is the simplest reading nearest the manual. Alternative one value: slopeBpPerYear 80 with floorBp 2500 keeps a quarter of the income as a floor. The per-possession values are on the possessions.",
       },
     },
     researchReturns: {

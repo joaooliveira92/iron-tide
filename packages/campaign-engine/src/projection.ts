@@ -10,6 +10,7 @@ import {
   monthId,
   type EconomyOutlookOptions,
   type EconomyStatus,
+  type OutlookUnrestDrag,
   type PresenceMeasurementRules,
   type PrestigeLastChange,
   type ResearchUnfundedReason,
@@ -28,9 +29,10 @@ import { explainPresenceShortfall } from "./fleet-explanations.js";
 import { buildFleetMorale, type PlayerProjectionFleetMorale } from "./fleet-morale-projection.js";
 import { unrestChangeField, type PlayerProjectionUnrestChange } from "./unrest-projection.js";
 import { explainPrestigeChange } from "./prestige-explanations.js";
+import { explainUnrestEconomy } from "./unrest-economy-explanations.js";
 
 export type { PlayerProjectionFleetMorale } from "./fleet-morale-projection.js";
-export type { EconomyStatus, ResearchUnfundedReason } from "@bluewave/campaign";
+export type { EconomyStatus, OutlookUnrestDrag, ResearchUnfundedReason } from "@bluewave/campaign";
 
 function appropriationAdjustments(
   snapshot: CampaignState["snapshot"],
@@ -58,6 +60,8 @@ export interface PlayerProjectionEconomy {
   readonly treasury: number;
   readonly monthlyAppropriation: number;
   readonly colonyIncome?: number;
+  readonly unrestDrag?: OutlookUnrestDrag;
+  readonly unrestDragExplanation?: ExplanationTree;
   readonly shipyardCapacity: number;
   readonly constructionSpend: number;
   readonly researchSpend: number;
@@ -331,6 +335,12 @@ export function buildPlayerProjection(
       treasury: Number(nation.treasury),
       monthlyAppropriation: outlook.revenue,
       ...(outlook.colonyIncome === undefined ? {} : { colonyIncome: outlook.colonyIncome }),
+      ...(outlook.unrestDrag === undefined
+        ? {}
+        : {
+            unrestDrag: outlook.unrestDrag,
+            unrestDragExplanation: explainUnrestEconomy(outlook.unrestDrag),
+          }),
       shipyardCapacity,
       constructionSpend: constructionCommitted,
       researchSpend: outlook.plannedResearch,
