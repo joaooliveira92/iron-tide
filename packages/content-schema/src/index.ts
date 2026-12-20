@@ -206,7 +206,12 @@ export type {
   ArmsTreatyRulesDecoded,
 } from "./arms-treaty-rules.js";
 export { ArmsTreatyRulesSchema, decodeArmsTreatyRules } from "./arms-treaty-rules.js";
-export type { InvasionRules, InvasionRulesDecoded } from "./invasion-rules.js";
+export type {
+  InvasionLaunchRules,
+  InvasionRules,
+  InvasionRulesDecoded,
+  SurpriseAttackRules,
+} from "./invasion-rules.js";
 export { decodeInvasionRules, InvasionRulesSchema } from "./invasion-rules.js";
 export type { AiPostureRules, AiPostureRulesDecoded } from "./ai-posture.js";
 export { AiPostureRulesSchema, decodeAiPostureRules } from "./ai-posture.js";

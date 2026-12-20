@@ -258,10 +258,21 @@ describe("invasion target selection", () => {
     expect(Result.isFailure(outcome) && outcome.failure._tag).toBe("InvasionOutOfRange");
   });
 
+  it("accepts a target in a declared war that has not seen combat", () => {
+    const outcome = evaluateInvasionTarget(
+      fixture({ status: "DECLARED_NOT_ACTIVE" }),
+      rules(),
+      "war_1",
+      "uk",
+      "fr_colony",
+      MONTH,
+    );
+    expect(Result.isFailure(outcome) && outcome.failure._tag).not.toBe("InvasionNotAtWar");
+  });
+
   it("rejects an invader that is not at war on that war", () => {
     for (const [invader, status] of [
       ["it", "ACTIVE"],
-      ["uk", "DECLARED_NOT_ACTIVE"],
       ["uk", "ENDED"],
     ] as const) {
       const outcome = evaluateInvasionTarget(

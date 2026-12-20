@@ -2,7 +2,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { MovementCommand, StrategicMapView } from "@bluewave/campaign-engine";
 import type { MapOrderFleet } from "../../components/world-map/map-orders.js";
-import { blockadedMapAreas, orderFleets, pendingOrders } from "./strategic-map-orders.js";
+import {
+  blockadedMapAreas,
+  invasionLines,
+  orderFleets,
+  pendingOrders,
+} from "./strategic-map-orders.js";
 
 const names = new Map([
   ["sea_north_sea", "North Sea"],
@@ -139,5 +144,33 @@ describe("pendingOrders", () => {
 
   it("drops a command for a fleet the projection no longer shows", () => {
     expect(pendingOrders([{ ...command, divisionId: "ghost" }], fleets)).toEqual([]);
+  });
+});
+
+describe("invasionLines", () => {
+  it("reports the selected target and the last result, nothing otherwise", () => {
+    const view = {
+      warId: "war_a",
+      rangeNm: 900,
+      modifiers: [],
+      selectedAreaId: "sea_north_sea",
+      candidates: [],
+      lastResult: {
+        warId: "war_a",
+        invaderId: "n1",
+        defenderId: "n2",
+        areaId: "sea_north_sea",
+        month: "1880-07",
+        outcome: "LANDED" as const,
+        marginBp: 1,
+        probabilityBp: 1,
+      },
+    };
+    expect(invasionLines({ ...strategic, invasion: [view] }, names)).toEqual([
+      "Invasion target: North Sea (range 900 nm). Launch is rolled each month.",
+      "Last invasion result, 1880-07: LANDED.",
+    ]);
+    expect(invasionLines(strategic, names)).toEqual([]);
+    expect(invasionLines(null, names)).toEqual([]);
   });
 });

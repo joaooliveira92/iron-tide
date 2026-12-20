@@ -27,7 +27,12 @@ import type {
   MapOrders,
 } from "../../components/world-map/map-orders.js";
 import { resolveDrop, type DropResolution } from "../../components/world-map/map-orders.js";
-import { blockadedMapAreas, orderFleets, pendingOrders } from "./strategic-map-orders.js";
+import {
+  blockadedMapAreas,
+  invasionLines,
+  orderFleets,
+  pendingOrders,
+} from "./strategic-map-orders.js";
 
 export interface StrategicMapScreenState {
   readonly map: ReturnType<typeof useWorldMapController>;
@@ -86,6 +91,11 @@ export function useStrategicMapScreen(sessionId: string): StrategicMapScreenStat
     [fleetState.movementCommands, fleets],
   );
   const blockadedAreas = useMemo(() => blockadedMapAreas(map.strategic), [map.strategic]);
+
+  const invasionNotes = useMemo(
+    () => invasionLines(map.strategic, areaNames),
+    [map.strategic, areaNames],
+  );
 
   const orders = useMovementOrders(sessionId, execute);
 
@@ -165,11 +175,12 @@ export function useStrategicMapScreen(sessionId: string): StrategicMapScreenStat
       fleets,
       pending,
       blockadedMapAreas: blockadedAreas,
+      invasionLines: invasionNotes,
       selectedFleetId,
       onSelectFleet: selectFleet,
       onDrop,
     }),
-    [blockadedAreas, fleets, onDrop, pending, selectFleet, selectedFleetId],
+    [blockadedAreas, invasionNotes, fleets, onDrop, pending, selectFleet, selectedFleetId],
   );
 
   const notice = fleetState.notice;

@@ -34,7 +34,7 @@ import { applySubmarineIncidentsForMonth } from "./submarineIncidents.js";
 import { applySubmarineNeutralEntryForMonth } from "./submarineNeutralEntry.js";
 import { applySubmarineWarshipAttacksForMonth } from "./submarineWarshipAttacks.js";
 import { applyTradeProtectionForMonth } from "./tradeProtectionMonth.js";
-import { possessionTransferredEvent } from "./events.js";
+import { transferArea } from "./areaTransfer.js";
 import { applyEventsForMonth } from "./eventDraw.js";
 import { applyArmsTreatyForMonth } from "./armsTreatyMonth.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
@@ -217,33 +217,17 @@ function cedeArea(
   const war = snapshot.wars.wars.find((w) => w.id === body.warId);
   if (!war) return snapshot;
   const loserId = war.attackerId === body.nationId ? war.defenderId : war.attackerId;
-  const possessions = snapshot.world.possessions ?? [];
-  for (const possession of possessions) {
-    if (possession.areaId !== areaId) continue;
-    sink.append(
-      possessionTransferredEvent(
-        possession.id,
-        areaId,
-        loserId,
-        body.nationId,
-        body.warId,
-        sink.nextSeq(),
-        campaignMonth,
-      ),
-    );
-  }
-  return {
-    ...snapshot,
-    world: {
-      ...snapshot.world,
-      areas: snapshot.world.areas.map((a) =>
-        a.id === areaId ? { ...a, controller: body.nationId } : a,
-      ),
-      possessions: possessions.map((p) =>
-        p.areaId === areaId ? { ...p, nationId: body.nationId } : p,
-      ),
+  return transferArea(
+    snapshot,
+    {
+      areaId,
+      toNationId: body.nationId,
+      fromNationId: loserId,
+      warId: body.warId,
+      campaignMonth,
     },
-  };
+    sink,
+  ).snapshot;
 }
 
 export function applyProposePeace(

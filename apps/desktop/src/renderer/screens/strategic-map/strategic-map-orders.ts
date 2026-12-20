@@ -41,6 +41,25 @@ export function blockadedMapAreas(strategic: StrategicMapView | null): ReadonlyS
   return areas;
 }
 
+export function invasionLines(
+  strategic: StrategicMapView | null,
+  areaNames: ReadonlyMap<string, string>,
+): readonly string[] {
+  const name = (areaId: string) => areaNames.get(areaId) ?? areaId;
+  return (strategic?.invasion ?? []).flatMap((view) => {
+    const lines: string[] = [];
+    if (view.selectedAreaId !== null) {
+      lines.push(
+        `Invasion target: ${name(view.selectedAreaId)} (range ${view.rangeNm} nm). Launch is rolled each month.`,
+      );
+    }
+    if (view.lastResult !== undefined) {
+      lines.push(`Last invasion result, ${view.lastResult.month}: ${view.lastResult.outcome}.`);
+    }
+    return lines;
+  });
+}
+
 export function pendingOrders(
   commands: readonly MovementCommand[],
   fleets: readonly MapOrderFleet[],

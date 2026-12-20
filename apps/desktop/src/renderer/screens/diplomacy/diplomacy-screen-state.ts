@@ -53,7 +53,11 @@ export type DiplomacyActionKind =
   | "BreakNonAggressionPact"
   | "DeclareBlockade";
 
-export type DiplomacyDraftKind = DiplomacyActionKind | "SetSubmarinePolicy";
+export type DiplomacyDraftKind =
+  | DiplomacyActionKind
+  | "SetSubmarinePolicy"
+  | "SelectInvasionTarget"
+  | "CancelInvasionTarget";
 
 export interface DiplomacyDraftCommand {
   readonly kind: DiplomacyDraftKind;
@@ -105,6 +109,24 @@ export function diplomacyBeginPolicy(
       kind: "SetSubmarinePolicy",
       partnerNationId: state.projection.playerNationId,
       policy,
+    },
+    notice: null,
+  };
+}
+
+export function diplomacyBeginInvasion(
+  state: DiplomacyScreenState,
+  warId: string,
+  areaId: string | null,
+): DiplomacyScreenState {
+  if (state.kind !== "loaded" && state.kind !== "submitted") return state;
+  return {
+    ...state,
+    draftCommand: {
+      kind: areaId === null ? "CancelInvasionTarget" : "SelectInvasionTarget",
+      partnerNationId: state.projection.playerNationId,
+      warId,
+      ...(areaId === null ? {} : { areaId }),
     },
     notice: null,
   };
@@ -278,6 +300,14 @@ export function diplomacyDraftToCommand(draft: DiplomacyDraftCommand): Diplomacy
       return draft.policy !== undefined
         ? { type: "SetSubmarinePolicy", policy: draft.policy }
         : null;
+    case "SelectInvasionTarget":
+      return draft.warId !== undefined && draft.areaId !== undefined
+        ? { type: "SelectInvasionTarget", warId: draft.warId, areaId: draft.areaId }
+        : null;
+    case "CancelInvasionTarget":
+      return draft.warId === undefined
+        ? null
+        : { type: "CancelInvasionTarget", warId: draft.warId };
   }
 }
 

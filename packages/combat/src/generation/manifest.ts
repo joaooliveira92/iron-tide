@@ -44,6 +44,9 @@ export interface BattleManifest {
   contentVersion: string;
   manifestHash: string;
   shortRangeStartUm?: number;
+  engagementKind?: "SURPRISE_ATTACK";
+  surprisedSideId?: "DEFENDER";
+  surprisedCrewBp?: number;
   smokeSources?: SmokeSourceDeclaration[];
   airGroups?: AirGroupDeclaration[];
   airDefenseInstallations?: AirDefenseInstallationDeclaration[];

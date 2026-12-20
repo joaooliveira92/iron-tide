@@ -262,6 +262,22 @@ const MonthlyReportEntrySchema = Schema.Struct({
       }),
     ),
   ),
+  invasions: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        warId: nonEmptyString,
+        invaderId: nonEmptyString,
+        defenderId: nonEmptyString,
+        areaId: nonEmptyString,
+        outcome: nonEmptyString,
+        marginBp: Schema.Int,
+        probabilityBp: nonNegativeInt,
+        battleId: Schema.optional(nonEmptyString),
+        transferredPossessionIds: Schema.optional(Schema.Array(nonEmptyString)),
+        explanation: Schema.optional(ExplanationTreeSchema),
+      }),
+    ),
+  ),
 });
 
 export const MonthlyReportsSchema = Schema.Struct({

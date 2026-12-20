@@ -32,6 +32,10 @@
     "./arms-treaty-schema": {
       "types": "./src/armsTreatySchema.ts",
       "default": "./dist/armsTreatySchema.js"
+    },
+    "./invasion-launch": {
+      "types": "./src/invasionLaunch.ts",
+      "default": "./dist/invasionLaunch.js"
     }
   },
   "dependencies": {

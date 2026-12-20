@@ -5,6 +5,7 @@ import {
   type FuelShortageRules,
   type TradeProtectionRules,
 } from "@bluewave/campaign";
+import type { InvasionRules } from "@bluewave/content-schema";
 import type { RandomDecision } from "@bluewave/random";
 import {
   buildPrioritiesProjection,
@@ -30,6 +31,7 @@ import type {
 } from "../../../shared/reports-contract.js";
 import { fuelShortageFromEvents } from "./fuelShortageReport.js";
 import { neutralWarsFromEvents } from "./neutralWarReport.js";
+import { invasionsFromSnapshot } from "./invasionReport.js";
 import { foreignRevolutionsFromEvents } from "./revolutionReport.js";
 import { submarineTradeExplanation } from "./submarineTradeReport.js";
 import { tradeProtectionFromEvents } from "./tradeProtectionReport.js";
@@ -240,6 +242,7 @@ export interface MonthlyReportEntryInput {
   readonly domainEvents: readonly DomainEventEnvelope[];
   readonly tradeProtectionRules?: TradeProtectionRules | undefined;
   readonly fuelShortageRules?: FuelShortageRules | undefined;
+  readonly invasionRules?: InvasionRules | undefined;
   readonly randomDecisions: readonly RandomDecision[];
 }
 
@@ -294,6 +297,12 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
   const unrest = unrestFromEvents(input.domainEvents, playerNationId);
   const foreignRevolutions = foreignRevolutionsFromEvents(input.domainEvents, playerNationId);
   const neutralWars = neutralWarsFromEvents(input.domainEvents, playerNationId);
+  const invasions = invasionsFromSnapshot(
+    postSnapshot,
+    input.month,
+    playerNationId,
+    input.invasionRules?.launch,
+  );
 
   return {
     reportId: input.reportId,
@@ -356,5 +365,6 @@ export function buildMonthlyReportEntry(input: MonthlyReportEntryInput): Monthly
     ...(unrest === undefined ? {} : { unrest }),
     ...(foreignRevolutions.length === 0 ? {} : { foreignRevolutions }),
     ...(neutralWars.length === 0 ? {} : { neutralWars }),
+    ...(invasions.length === 0 ? {} : { invasions }),
   };
 }

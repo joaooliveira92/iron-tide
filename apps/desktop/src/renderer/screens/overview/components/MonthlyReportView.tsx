@@ -4,6 +4,7 @@ import { NarrativeMonthSummary } from "../NarrativeMonthSummary.js";
 import { MonthReportExerciseSection } from "./MonthReportExerciseSection.js";
 import { MonthReportFuelSection } from "./MonthReportFuelSection.js";
 import { MonthReportPresenceSection } from "./MonthReportPresenceSection.js";
+import { MonthReportInvasionSection } from "./MonthReportInvasionSection.js";
 import { MonthReportRevolutionSection } from "./MonthReportRevolutionSection.js";
 import { MonthReportTradeSection } from "./MonthReportTradeSection.js";
 import { MonthReportTreasurySection } from "./MonthReportTreasurySection.js";
@@ -37,6 +38,9 @@ export function MonthlyReportView({
       )}
       {report.foreignRevolutions === undefined || report.foreignRevolutions.length === 0 ? null : (
         <MonthReportRevolutionSection revolutions={report.foreignRevolutions} />
+      )}
+      {report.invasions === undefined || report.invasions.length === 0 ? null : (
+        <MonthReportInvasionSection invasions={report.invasions} />
       )}
       <NarrativeMonthSummary reports={[report]} areaName={areaName} />
       {previous !== undefined && (

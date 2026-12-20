@@ -56,7 +56,11 @@ function run(encounters: readonly RaiderEncounter[], snap = snapshot()) {
 
 describe("#1052: encounter missions", () => {
   it("keeps area-presence reachability unchanged and adds a separate encounter subset", () => {
-    expect([...REACHABLE_MISSION_SUBSET_V1].sort()).toEqual(["CRUISER_BATTLE", "FLEET_BATTLE"]);
+    expect([...REACHABLE_MISSION_SUBSET_V1].sort()).toEqual([
+      "CRUISER_BATTLE",
+      "FLEET_BATTLE",
+      "INVASION",
+    ]);
     expect([...ENCOUNTER_MISSION_SUBSET_V1].sort()).toEqual([
       "BLOCKADE_BREAKOUT",
       "RAIDER_INTERCEPTION",
