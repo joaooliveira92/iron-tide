@@ -164,6 +164,18 @@ export function nationsDocument(specs: NationFixtureSpec[]): string {
   return jsonDocument(specs.map(nationRecord));
 }
 
+export function officersDocument(nationIds: readonly string[]): string {
+  return jsonDocument(
+    nationIds.map((nationId) => ({
+      id: `off_${nationId}_1`,
+      nationId,
+      name: `Officer ${nationId}`,
+      rank: "CAPTAIN",
+      skill: 50,
+    })),
+  );
+}
+
 export function buildFixtureContentBundle(
   input: CompilerInput,
   signal: AbortSignal,

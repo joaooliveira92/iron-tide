@@ -65,17 +65,20 @@ export type {
   CampaignDivision,
   CampaignEconomy,
   CampaignFleet,
+  CampaignOfficer,
   CampaignResearch,
 } from "./campaign.js";
 export {
   CAMPAIGN_DIVISION_FORMATIONS,
   CAMPAIGN_DIVISION_ROLES,
+  CAMPAIGN_OFFICER_RANKS,
   CampaignConstructionSchema,
   CampaignDesignSchema,
   CampaignDiplomacySchema,
   CampaignDivisionSchema,
   CampaignEconomySchema,
   CampaignFleetSchema,
+  CampaignOfficerSchema,
   CampaignResearchSchema,
   FleetShipSchema,
 } from "./campaign.js";

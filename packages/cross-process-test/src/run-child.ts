@@ -13,7 +13,7 @@ import { DiagnosticCollector } from "@bluewave/diagnostics";
 import { CURRENT_COMPATIBILITY_VERSION, loadResult, SaveStore } from "@bluewave/persistence";
 import { MonthExecutor, ReplayVerifier } from "@bluewave/phase-engine";
 import { Result } from "effect";
-import { FIXTURE_RULESETS_JSON, nationsDocument } from "@bluewave/test-support";
+import { FIXTURE_RULESETS_JSON, nationsDocument, officersDocument } from "@bluewave/test-support";
 
 import { buildProgressionLedger } from "./progression-ledger.js";
 import { assertDecisionProbes, probeDecisions } from "./decision-probes.js";
@@ -244,6 +244,7 @@ const FIXTURE = {
   }
 ]
 `,
+  officers: officersDocument(["uk", "france"]),
   research: `
 [
   {
@@ -274,19 +275,7 @@ function writeFile(base: string, rel: string, content: string): void {
 }
 
 function writeAllFixtureFiles(fixturePath: string): void {
-  writeFile(fixturePath, "pack.json", FIXTURE.pack);
-  writeFile(fixturePath, "rulesets.json", FIXTURE.rulesets);
-  writeFile(fixturePath, "countries.json", FIXTURE.countries);
-  writeFile(fixturePath, "areas.json", FIXTURE.areas);
-  writeFile(fixturePath, "routes.json", FIXTURE.routes);
-  writeFile(fixturePath, "possessions.json", FIXTURE.possessions);
-  writeFile(fixturePath, "ports.json", FIXTURE.ports);
-  writeFile(fixturePath, "technologies.json", FIXTURE.technologies);
-  writeFile(fixturePath, "fleets.json", FIXTURE.fleets);
-  writeFile(fixturePath, "economies.json", FIXTURE.economies);
-  writeFile(fixturePath, "constructions.json", FIXTURE.constructions);
-  writeFile(fixturePath, "diplomacy.json", FIXTURE.diplomacy);
-  writeFile(fixturePath, "research.json", FIXTURE.research);
+  for (const [name, body] of Object.entries(FIXTURE)) writeFile(fixturePath, `${name}.json`, body);
 }
 
 function compileCampaign(fixtureDir: string): { state: CampaignState; contentHash: string } {
@@ -309,6 +298,7 @@ function compileCampaign(fixtureDir: string): { state: CampaignState; contentHas
       diplomacyFiles: ["diplomacy.json"],
       researchFiles: ["research.json"],
       designFiles: [],
+      officerFiles: ["officers.json"],
     },
     signal,
     collector,

@@ -39,6 +39,10 @@ const COLLECTIONS = {
     { nationA: "uk", nationB: "france", relation: "neutral", since: "1880-01" },
   ]),
   research: jsonDocument([]),
+  officers: jsonDocument([
+    { id: "off_uk_1", nationId: "uk", name: "Test Uk", rank: "CAPTAIN", skill: 50 },
+    { id: "off_france_1", nationId: "france", name: "Test France", rank: "CAPTAIN", skill: 50 },
+  ]),
 };
 
 let fixture: FixtureDir | undefined;
@@ -91,6 +95,7 @@ function compile() {
     diplomacyFiles: ["diplomacy.json"],
     researchFiles: ["research.json"],
     designFiles: [],
+    officerFiles: ["officers.json"],
   };
   const collector = new DiagnosticCollector();
   const signal = new AbortController().signal;

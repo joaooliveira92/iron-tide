@@ -35,6 +35,7 @@ export interface NormalizeOutput {
   research: Record<string, unknown>[];
   designs: Record<string, unknown>[];
   divisions: Record<string, unknown>[];
+  officers: Record<string, unknown>[];
   events: Record<string, unknown>[];
   constructionEvents: Record<string, unknown>[];
   terrain?: TerrainValidated;
@@ -97,6 +98,7 @@ export class NormalizeStage implements CompilerStage<FlattenOutput, NormalizeOut
       research: sortByField((input.research ?? []) as Record<string, unknown>[], "nationId"),
       designs: sortByField((input.designs ?? []) as Record<string, unknown>[], "designId"),
       divisions: sortById((input.divisions ?? []) as Record<string, unknown>[]),
+      officers: sortById((input.officers ?? []) as Record<string, unknown>[]),
       events: sortById((input.events ?? []) as Record<string, unknown>[]),
       constructionEvents: sortById((input.constructionEvents ?? []) as Record<string, unknown>[]),
       ...(input.terrain !== undefined ? { terrain: input.terrain } : {}),

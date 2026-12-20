@@ -26,6 +26,7 @@
     "research": ["research.ts"],
     "designs": ["designs.ts"],
     "divisions": ["divisions.ts"],
+    "officers": ["officers.ts"],
     "presentation": ["presentation.ts"],
     "ui": ["ui/en-US.yaml"]
   },

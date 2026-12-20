@@ -63,6 +63,10 @@ const FILES = {
     { nationA: "uk", nationB: "france", relation: "neutral", since: "1880-01" },
   ]),
   research: jsonDocument([]),
+  officers: jsonDocument([
+    { id: "off_uk_1", nationId: "uk", name: "Test Uk", rank: "CAPTAIN", skill: 50 },
+    { id: "off_france_1", nationId: "france", name: "Test France", rank: "CAPTAIN", skill: 50 },
+  ]),
 };
 
 interface Variant {
@@ -94,6 +98,7 @@ function baseInput(dir: string): CompilerInput {
     diplomacyFiles: ["diplomacy.json"],
     researchFiles: ["research.json"],
     designFiles: [],
+    officerFiles: ["officers.json"],
   };
 }
 
@@ -127,6 +132,7 @@ function compile(variant: Variant = {}) {
     "constructions",
     "diplomacy",
     "research",
+    "officers",
   ] as const) {
     writeFixture(dir, `${name}.json`, FILES[name]);
   }
