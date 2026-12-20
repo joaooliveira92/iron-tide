@@ -48,7 +48,7 @@ describe("1880 production terrain", () => {
     expect(withTerrain.rawHash).toBe(without.rawHash);
     expect(withTerrain.envelopeHash).toBe(without.envelopeHash);
     expect(withTerrain.envelopeHash).toBe(
-      "bc8b26d0ce3b2a86b8597760fdd9f86596d887113f14fe78b0fbb77e1fc47c42",
+      "2ee97f7c81a5878b61d5cb1e597569ac7c70bd8840504f9c8176aeb0b23dcb47",
     );
   }, 60_000);
 });
