@@ -28,6 +28,10 @@
     "./invasion-target": {
       "types": "./src/invasionTarget.ts",
       "default": "./dist/invasionTarget.js"
+    },
+    "./arms-treaty-schema": {
+      "types": "./src/armsTreatySchema.ts",
+      "default": "./dist/armsTreatySchema.js"
     }
   },
   "dependencies": {
