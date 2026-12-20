@@ -201,6 +201,12 @@ export {
 export type { PeaceBehaviourRules, PeaceBehaviourRulesDecoded } from "./peace-behaviour.js";
 export { decodePeaceBehaviourRules, PeaceBehaviourRulesSchema } from "./peace-behaviour.js";
 export type {
+  ArmsTreatyClassRule,
+  ArmsTreatyRules,
+  ArmsTreatyRulesDecoded,
+} from "./arms-treaty-rules.js";
+export { ArmsTreatyRulesSchema, decodeArmsTreatyRules } from "./arms-treaty-rules.js";
+export type {
   InvasionLaunchRules,
   InvasionRules,
   InvasionRulesDecoded,

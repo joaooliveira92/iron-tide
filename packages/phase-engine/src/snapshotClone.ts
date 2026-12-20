@@ -305,7 +305,7 @@ const F = {
     "frictionBp",
     "since",
   ),
-  PoliticalState: fields<PoliticalState>()("relations", "shells"),
+  PoliticalState: fields<PoliticalState>()("relations", "shells", "activeTreaty"),
   IntelligenceState: fields<IntelligenceState>()("shells"),
   AreaData: fields<AreaData>()("id", "name", "type", "controller", "cessionCost"),
   RouteData: fields<RouteData>()("id", "from", "to", "type", "distance"),

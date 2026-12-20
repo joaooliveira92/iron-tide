@@ -159,6 +159,7 @@ export const runTurnTransaction = (
     const warDeclaration = yield* contentArtifact.loadWarDeclarationRules();
     const aiPosture = yield* contentArtifact.loadAiPostureRules();
     const invasion = yield* contentArtifact.loadInvasionRules();
+    const armsTreaty = yield* contentArtifact.loadArmsTreatyRules();
     const events = yield* contentArtifact.loadEventContent();
     const constructionEvents = yield* contentArtifact.loadConstructionEvents();
 
@@ -216,6 +217,7 @@ export const runTurnTransaction = (
           : {}),
         ...(aiPosture !== undefined ? { aiPosture } : {}),
         ...(invasion !== undefined ? { invasion } : {}),
+        ...(armsTreaty !== undefined ? { armsTreaty } : {}),
         ...(events !== undefined ? { events, playerNationId: record.playerSlotId } : {}),
         ...(constructionEvents !== undefined ? { constructionEvents } : {}),
         ...(channel !== undefined ? { interruptions: channel } : {}),

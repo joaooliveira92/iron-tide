@@ -51,7 +51,8 @@ export type CommandBody =
   | SetTradeDutyCommand
   | SetSubmarinePolicyCommand
   | SelectInvasionTargetCommand
-  | CancelInvasionTargetCommand;
+  | CancelInvasionTargetCommand
+  | RepudiateTreatyCommand;
 export interface BudgetProjectCommand {
   type: "budget_project";
   nationId: string;
@@ -278,6 +279,10 @@ export interface CancelInvasionTargetCommand {
   type: "CancelInvasionTarget";
   nationId: string;
   warId: string;
+}
+export interface RepudiateTreatyCommand {
+  type: "RepudiateTreaty";
+  nationId: string;
 }
 export interface SetSubmarinePolicyCommand {
   type: "SetSubmarinePolicy";

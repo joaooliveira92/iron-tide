@@ -36,6 +36,7 @@ export type {
   SetSubmarinePolicyCommand,
   SelectInvasionTargetCommand,
   CancelInvasionTargetCommand,
+  RepudiateTreatyCommand,
   ClearForeignStationCommand,
   ResumeConstructionCommand,
   AssignOfficerCommand,

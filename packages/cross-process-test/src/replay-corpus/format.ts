@@ -86,6 +86,11 @@ const CancelInvasionTargetBody = Schema.Struct({
   warId: Id,
 });
 
+const RepudiateTreatyBody = Schema.Struct({
+  type: Schema.Literal("RepudiateTreaty"),
+  nationId: Id,
+});
+
 const SetSubmarinePolicyBody = Schema.Struct({
   type: Schema.Literal("SetSubmarinePolicy"),
   nationId: Id,
@@ -158,6 +163,7 @@ export const ReplayCommandBodySchema = Schema.Union([
   SetSubmarinePolicyBody,
   SelectInvasionTargetBody,
   CancelInvasionTargetBody,
+  RepudiateTreatyBody,
   HoldFleetExerciseBody,
   ChangeDivisionDoctrineBody,
   AssignForeignStationBody,

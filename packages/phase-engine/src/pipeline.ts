@@ -25,6 +25,7 @@ import type {
   FleetMoraleRules,
   FuelShortageRules,
   GunneryRules,
+  ArmsTreatyRules,
   InvasionRules,
   MissilesRules,
   PeaceBehaviourRules,
@@ -98,6 +99,7 @@ export interface MonthExecutorEngineOptions {
   readonly warDeclaration?: WarDeclarationRules;
   readonly aiPosture?: AiPostureRules;
   readonly invasion?: InvasionRules;
+  readonly armsTreaty?: ArmsTreatyRules;
   readonly events?: EventEngineContent;
   readonly constructionEvents?: readonly ConstructionEvent[];
 }

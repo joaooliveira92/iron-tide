@@ -150,6 +150,7 @@ export { tensionDriftFromRulesets } from "./tensionDriftRules.js";
 export { peaceBehaviourFromRulesets } from "./peaceBehaviourRules.js";
 export { aiPostureFromRulesets } from "./aiPostureRules.js";
 export { warDeclarationFromRulesets } from "./warDeclarationRules.js";
+export { armsTreatyFromRulesets } from "./armsTreatyRules.js";
 export { invasionFromRulesets } from "./invasionRules.js";
 export { eventResolutionFromRulesets } from "./eventResolutionRules.js";
 export { gunneryFromRulesets } from "./gunneryRules.js";

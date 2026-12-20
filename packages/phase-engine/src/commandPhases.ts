@@ -57,6 +57,7 @@ import { applyReviseProject } from "./reviseProject.js";
 import { applyStartRebuild } from "./startRebuild.js";
 import { applyFleetExerciseCommand } from "./fleetExercise.js";
 import { applyInvasionTargetCommand } from "./invasionTarget.js";
+import { applyRepudiateTreatyCommand } from "./armsTreatyCommand.js";
 import { applySubmarinePolicyCommand } from "./submarinePolicy.js";
 import { applyTradeDutyCommand } from "./tradeDuty.js";
 import { applySpecialTrainingCommand } from "./specialTraining.js";
@@ -94,6 +95,7 @@ function applyPlayerCommand(ctx: PhaseContext, body: CommandBody, commandId: str
   if (applyTradeDutyCommand(ctx, body)) return;
   if (applySubmarinePolicyCommand(ctx, body)) return;
   if (applyInvasionTargetCommand(ctx, body)) return;
+  if (applyRepudiateTreatyCommand(ctx, body)) return;
   applyConstructionCommand(ctx, body, commandId);
 }
 

@@ -5,6 +5,7 @@ export const PRESTIGE_REASON_MESSAGES = {
   "shell.prestige.reason.DECLINED_BATTLE": "repeated declined battles",
   "shell.prestige.reason.PRESENCE_SHORTFALL": "stations left without enough ships",
   "shell.prestige.reason.TRADE_SHORTFALL": "too few ships on trade protection",
+  "shell.prestige.reason.TREATY_SCANDAL": "arms treaty breach exposed",
   "shell.prestige.reason.ARSENAL_PROTECTED": "arsenal protected",
   "shell.prestige.reason.ARSENAL_SCANDAL_EXPOSED": "arsenal scandal exposed",
   "shell.prestige.reason.COALING_STATIONS_DECLINED": "coaling stations declined",

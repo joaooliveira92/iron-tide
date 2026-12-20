@@ -4,6 +4,7 @@ import {
 } from "@bluewave/campaign/decline-records";
 import { PeaceOfferSchema } from "@bluewave/campaign/peace-offer";
 import { InvasionTargetSchema } from "@bluewave/campaign/invasion-target";
+import { ActiveTreatySchema } from "@bluewave/campaign/arms-treaty-schema";
 import { InvasionResultSchema } from "@bluewave/campaign/invasion-launch";
 import { Effect, Schema } from "effect";
 
@@ -211,6 +212,7 @@ const StorableSnapshotSchema = Schema.Struct({
   politics: Schema.Struct({
     relations: Schema.Array(Schema.Unknown),
     shells: JsonRecord,
+    activeTreaty: Schema.optional(ActiveTreatySchema),
   }),
   intelligence: Schema.Struct({
     shells: JsonRecord,

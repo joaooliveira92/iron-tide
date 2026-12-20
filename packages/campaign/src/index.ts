@@ -106,6 +106,38 @@ export type {
   WorldState,
 } from "./state.js";
 export { isShipOperational } from "./state.js";
+export type {
+  ActiveTreaty,
+  ArmsTreatyClass,
+  ArmsTreatyEndReason,
+  TreatyRejection,
+} from "./armsTreatyState.js";
+export {
+  TreatyCaliberExceeded,
+  TreatyDisplacementExceeded,
+  TreatyQuotaExceeded,
+} from "./armsTreatyState.js";
+export {
+  activeTreatyOf,
+  checkOrderAgainstTreaty,
+  classForHull,
+  mayCheat,
+  treatyTonnageKg,
+  type TreatyDesignView,
+  type TreatyOrderVerdict,
+} from "./armsTreaty.js";
+export {
+  addTreatyMonths,
+  conferenceEligible,
+  covertNationIds,
+  endTreaty,
+  monthIndex,
+  planRatification,
+  treatyExpired,
+  warBetweenSignatories,
+  type TreatyCancellation,
+  type TreatyRatificationPlan,
+} from "./armsTreatyLifecycle.js";
 export type { PrestigeLastChange } from "./prestigeLastChange.js";
 export type { DeclineCounterEntry, DeclinedBattleRecord } from "./declineRecords.js";
 export type { PeaceOffer } from "./peaceOffer.js";
