@@ -10,6 +10,7 @@ import {
   applyExerciseTension,
   BLOCKADE_WAR_SCORE_PER_MONTH,
   NAP_VIOLATION_PENALTY,
+  navalBudgetOf as navalBudgetOfNation,
   planTensionDrift,
   resolveTensionDriftStep,
   TENSION_DRIFT_DRAW_RANGE_BP,
@@ -406,7 +407,7 @@ function otherNationOf(relation: DiplomaticRelation, nationId: string): string {
 function navalBudgetOf(nations: ReadonlyMap<string, NationState>, nationId: string): number {
   const nation = nations.get(nationId);
   if (nation === undefined) return 0;
-  return Math.floor((Number(nation.income) * Number(nation.navalAppropriationRateBp)) / 10_000);
+  return navalBudgetOfNation(nation);
 }
 
 function applyTensionDriftForMonth(ctx: PhaseContext): void {

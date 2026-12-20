@@ -315,3 +315,54 @@ describe("monthly event draw", () => {
     expect(reversed.ledgerHash).toBe(forward.ledgerHash);
   });
 });
+
+describe("pressure gates in the monthly draw", () => {
+  const pressure = event({
+    id: "navy_league_agitation",
+    gates: { nationIds: ["GBR"], navalPressure: { rivalBudgetBp: 6_000 } },
+  });
+  const surplus = event({
+    id: "kaiser_surplus_funds",
+    gates: { nationIds: ["GER"], treasurySurplus: { minMonthsOfIncome: 24 } },
+  });
+  const relations: DiplomaticRelation[] = [
+    {
+      nationA: "FRA",
+      nationB: "GBR",
+      relation: "neutral",
+      tension: 2,
+      nap: false,
+      since: "1880-01",
+    },
+    {
+      nationA: "GBR",
+      nationB: "GER",
+      relation: "neutral",
+      tension: 2,
+      nap: false,
+      since: "1880-01",
+    },
+  ];
+  const nations = (franceIncome: number, germanyTreasury: number) => [
+    nation("GBR", { income: SafeInt(100) }),
+    nation("FRA", { income: SafeInt(franceIncome) }),
+    nation("GER", { income: SafeInt(30), treasury: SafeInt(germanyTreasury) }),
+  ];
+
+  it("draws the Navy League event for the outbuilt player only and the surplus event for Germany only", () => {
+    const { next } = month(snapshot(nations(80, 900), relations), content(pressure, surplus));
+    expect(historyOf(next, "GBR").pending?.eventId).toBe("navy_league_agitation");
+    expect(historyOf(next, "GER").fired.map((f) => f.eventId)).toEqual(["kaiser_surplus_funds"]);
+    expect(historyOf(next, "FRA").fired).toEqual([]);
+  });
+
+  it("draws neither while Britain leads and Germany's treasury is lean", () => {
+    const { next, decisions } = month(
+      snapshot(nations(40, 500), relations),
+      content(pressure, surplus),
+    );
+    expect(historyOf(next, "GBR").pending).toBeUndefined();
+    expect(historyOf(next, "GER").fired).toEqual([]);
+    expect(decisions).toEqual([]);
+  });
+});

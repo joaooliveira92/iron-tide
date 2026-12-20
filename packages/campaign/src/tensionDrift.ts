@@ -42,6 +42,13 @@ export interface TensionDriftStep {
 const PARITY_BP = 10_000;
 const IDLE_PLAN: TensionDriftPlan = { riseProbabilityBp: 0, coolingProbabilityBp: 0 };
 
+export function navalBudgetOf(nation: {
+  readonly income: number;
+  readonly navalAppropriationRateBp: number;
+}): number {
+  return Math.floor((Number(nation.income) * Number(nation.navalAppropriationRateBp)) / PARITY_BP);
+}
+
 export function navalRatioBp(budgetA: number, budgetB: number): number {
   const larger = Math.max(budgetA, budgetB);
   const smaller = Math.min(budgetA, budgetB);

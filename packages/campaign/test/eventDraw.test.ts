@@ -178,6 +178,50 @@ describe("eventIneligibleReason", () => {
     expect(eventIneligibleReason(gated, context({ relations: [] }))).toBe("TENSION_RANGE");
   });
 
+  it("restricts an event to the named nations", () => {
+    const gated = event({ gates: { nationIds: ["germany"] } });
+    expect(eventIneligibleReason(gated, context())).toBe("NATION");
+    expect(
+      eventIneligibleReason(gated, context({ nation: { id: "germany", traits: [] } })),
+    ).toBeUndefined();
+  });
+
+  it("opens the naval pressure gate only when a partner's naval budget reaches the ratio of ours", () => {
+    const gated = event({ gates: { navalPressure: { rivalBudgetBp: 6_000 } } });
+    const peers = (france: number) => [
+      { id: "uk", income: 100, navalAppropriationRateBp: 1_000 },
+      { id: "france", income: france, navalAppropriationRateBp: 1_000 },
+      { id: "russia", income: 500, navalAppropriationRateBp: 1_000 },
+    ];
+    const own = { id: "uk", traits: [], income: 100, navalAppropriationRateBp: 1_000 };
+    expect(eventIneligibleReason(gated, context({ nation: own, peers: peers(59) }))).toBe(
+      "NAVAL_PRESSURE",
+    );
+    expect(
+      eventIneligibleReason(gated, context({ nation: own, peers: peers(60) })),
+    ).toBeUndefined();
+    expect(eventIneligibleReason(gated, context({ nation: own }))).toBe("NAVAL_PRESSURE");
+    expect(
+      eventIneligibleReason(gated, context({ nation: { ...own, income: 0 }, peers: peers(1) })),
+    ).toBe("NAVAL_PRESSURE");
+  });
+
+  it("opens the treasury surplus gate at the income multiple", () => {
+    const gated = event({ gates: { treasurySurplus: { minMonthsOfIncome: 24 } } });
+    const nation = (treasury: number, income = 30) => ({
+      id: "germany",
+      traits: [],
+      treasury,
+      income,
+    });
+    expect(eventIneligibleReason(gated, context({ nation: nation(719) }))).toBe("TREASURY_SURPLUS");
+    expect(eventIneligibleReason(gated, context({ nation: nation(720) }))).toBeUndefined();
+    expect(eventIneligibleReason(gated, context({ nation: nation(5_000, 0) }))).toBe(
+      "TREASURY_SURPLUS",
+    );
+    expect(eventIneligibleReason(gated, context())).toBe("TREASURY_SURPLUS");
+  });
+
   it("enforces required and excluded traits and flags", () => {
     const traitNation = (traits: NationTrait[]) =>
       context({ nation: { id: "uk", governmentType: "liberal_democracy", traits } });
