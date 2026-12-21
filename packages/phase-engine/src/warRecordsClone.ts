@@ -3,6 +3,7 @@ import type {
   InvasionResult,
   InvasionTarget,
   PeaceOffer,
+  WarScoreStamp,
   WarState,
 } from "@bluewave/campaign";
 
@@ -25,6 +26,7 @@ export const WAR_STATE_FIELDS = fields<WarState>()(
   "peaceOffers",
   "invasionTargets",
   "invasionResults",
+  "warScoreStamps",
 );
 
 export const WAR_RECORD_FIELDS = {
@@ -65,6 +67,12 @@ export function cloneInvasionTargets(
   return targets?.map((target) => ({ ...target }));
 }
 
+export function cloneWarScoreStamps(
+  stamps: readonly WarScoreStamp[] | undefined,
+): WarScoreStamp[] | undefined {
+  return stamps?.map((stamp) => ({ ...stamp }));
+}
+
 export function cloneInvasionResults(
   results: readonly InvasionResult[] | undefined,
 ): InvasionResult[] | undefined {
@@ -93,4 +101,5 @@ export const WAR_OPTIONAL_RECORD_CLONES = {
     cloneInvasionTargets(targets as InvasionTarget[] | undefined),
   invasionResults: (results: unknown) =>
     cloneInvasionResults(results as InvasionResult[] | undefined),
+  warScoreStamps: (stamps: unknown) => cloneWarScoreStamps(stamps as WarScoreStamp[] | undefined),
 };

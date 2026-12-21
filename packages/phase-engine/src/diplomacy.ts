@@ -40,6 +40,7 @@ import { applyEventsForMonth } from "./eventDraw.js";
 import { applyArmsTreatyForMonth } from "./armsTreatyMonth.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 import { runPeaceProposals } from "./peaceProposals.js";
+import { planWarExhaustion } from "./warExhaustion.js";
 
 function pairKey(a: string, b: string): string {
   return [a, b].sort().join("\u0000");
@@ -339,11 +340,11 @@ export function countActiveWarsFor(snapshot: CampaignSnapshot, nationId: string)
   ).length;
 }
 
-export function settleWar(
-  snapshot: CampaignSnapshot,
+export function settleWar<S extends Pick<CampaignSnapshot, "wars" | "politics">>(
+  snapshot: S,
   warId: string,
   campaignMonth: string,
-): CampaignSnapshot {
+): S {
   const war = snapshot["wars"]["wars"].find((w) => w["id"] === warId);
   if (!war) return snapshot;
   const wars = snapshot["wars"]["wars"].map((w) =>
@@ -474,6 +475,22 @@ function applyTensionDriftForMonth(ctx: PhaseContext): void {
   ctx.snapshot.write("politics", { ...politics, relations });
 }
 
+function applyWarExhaustionForMonth(ctx: PhaseContext): void {
+  const months = ctx.engineOptions?.warDeclaration?.warExhaustionMonths;
+  if (months === undefined) return;
+  const wars = ctx.snapshot.read("wars");
+  const plan = planWarExhaustion(wars, months, ctx.campaignMonth, ctx.playerNationId);
+  if (plan.stamps === wars.warScoreStamps && plan.exhaustedWarIds.length === 0) return;
+  const stamped: CampaignSnapshot["wars"] = { ...wars };
+  if (plan.stamps === undefined) delete stamped.warScoreStamps;
+  else stamped.warScoreStamps = plan.stamps;
+  let snapshot = { wars: stamped, politics: ctx.snapshot.read("politics") };
+  for (const warId of plan.exhaustedWarIds)
+    snapshot = settleWar(snapshot, warId, ctx.campaignMonth);
+  ctx.snapshot.write("wars", snapshot.wars);
+  ctx.snapshot.write("politics", snapshot.politics);
+}
+
 export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   const wars = ctx.snapshot.read("wars");
   const next = resolveDiplomacyWars(wars, ctx.campaignMonth);
@@ -485,6 +502,7 @@ export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   applySubmarineWarshipAttacksForMonth(ctx);
   applySubmarineIncidentsForMonth(ctx);
   applySubmarineNeutralEntryForMonth(ctx, applyDeclareWar);
+  applyWarExhaustionForMonth(ctx);
   runPeaceProposals(ctx);
   applyEventsForMonth(ctx);
   return { status: "continue" };

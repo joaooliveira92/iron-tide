@@ -6,6 +6,7 @@ import { PeaceOfferSchema } from "@bluewave/campaign/peace-offer";
 import { InvasionTargetSchema } from "@bluewave/campaign/invasion-target";
 import { ActiveTreatySchema } from "@bluewave/campaign/arms-treaty-schema";
 import { InvasionResultSchema } from "@bluewave/campaign/invasion-launch";
+import { WarScoreStampSchema } from "@bluewave/campaign/war-score-stamp";
 import { Effect, Schema } from "effect";
 
 type Mutable<T> =
@@ -208,6 +209,7 @@ const StorableSnapshotSchema = Schema.Struct({
     peaceOffers: Schema.optional(Schema.Array(PeaceOfferSchema)),
     invasionTargets: Schema.optional(Schema.Array(InvasionTargetSchema)),
     invasionResults: Schema.optional(Schema.Array(InvasionResultSchema)),
+    warScoreStamps: Schema.optional(Schema.Array(WarScoreStampSchema)),
   }),
   politics: Schema.Struct({
     relations: Schema.Array(Schema.Unknown),

@@ -2,6 +2,7 @@ import type { DeclineCounterEntry, DeclinedBattleRecord } from "./declineRecords
 import type { InvasionResult } from "./invasionLaunch.js";
 import type { InvasionTarget } from "./invasionTarget.js";
 import type { PeaceOffer } from "./peaceOffer.js";
+import type { WarScoreStamp } from "./warScoreStamp.js";
 
 export interface WarOptionalRecords {
   declinedBattles?: DeclinedBattleRecord[];
@@ -9,4 +10,5 @@ export interface WarOptionalRecords {
   peaceOffers?: PeaceOffer[];
   invasionTargets?: InvasionTarget[];
   invasionResults?: InvasionResult[];
+  warScoreStamps?: WarScoreStamp[];
 }
