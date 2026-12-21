@@ -2,7 +2,7 @@ import { Badge } from "../../../components/ui/badge.js";
 import { Button } from "../../../components/ui/button.js";
 import { Progress } from "../../../components/ui/progress.js";
 import { Tip } from "../../../components/ui/tip.js";
-import { humanizeId } from "../../../lib/humanize-id.js";
+import { humanizeId, traitsSuffix } from "../../../lib/humanize-id.js";
 import { useDivisionCard } from "./division-card-context.js";
 import { costText, formationLabel, roleLabel } from "./division-organization-state.js";
 
@@ -57,6 +57,7 @@ export function DivisionCardCommander() {
         <span className="text-xs text-muted-foreground">
           {humanizeId(division.commander.rank)} {division.commander.name} · command rating{" "}
           {division.commander.skill}
+          {traitsSuffix(division.commander.traits)}
         </span>
         <Tip label={`Relieving a commander ${costText(organization.penalties.changeCommander)}`}>
           <Button
@@ -88,6 +89,7 @@ export function DivisionCardCommander() {
           {availableOfficers.map((officer) => (
             <option key={officer.officerId} value={officer.officerId}>
               {humanizeId(officer.rank)} {officer.name} · command rating {officer.skill}
+              {traitsSuffix(officer.traits)}
             </option>
           ))}
         </select>

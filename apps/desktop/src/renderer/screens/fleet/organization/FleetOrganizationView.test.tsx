@@ -439,6 +439,41 @@ describe("FleetOrganizationView", () => {
     expect(send).toHaveBeenCalledWith({ type: "RelieveOfficer", divisionId: "div_1" });
   });
 
+  it("shows the commander's traits on the card and in the officer list", () => {
+    renderView(
+      makeState({
+        divisions: [
+          division({
+            commanderVacant: false,
+            commander: {
+              officerId: "off_1",
+              name: "Edmund Harcourt",
+              rank: "CAPTAIN",
+              skill: 41,
+              traits: ["GUNNERY_EXPERT", "LOOSE_CANNON"],
+            },
+          }),
+          division({ divisionId: "div_2", flagshipName: "HMS Inflexible" }),
+        ],
+        officers: [
+          {
+            officerId: "off_2",
+            name: "Anson Pell",
+            rank: "COMMODORE",
+            skill: 55,
+            traits: ["TIMID"],
+          },
+        ],
+      }),
+    );
+    expect(
+      screen.getByText(
+        /Captain Edmund Harcourt · command rating 41 · gunnery expert, loose cannon/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Commodore Anson Pell · command rating 55 · timid/)).toBeTruthy();
+  });
+
   it("disables every action while a request is in flight", () => {
     renderView(
       makeState({

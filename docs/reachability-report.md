@@ -5,7 +5,7 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | Status | Rows |
 | --- | --- |
 | reachable | 51 |
-| dormant-by-decision | 17 |
+| dormant-by-decision | 18 |
 | internal | 18 |
 
 ## Reachable
@@ -70,6 +70,7 @@ Generated from `scripts/data/reachability-ledger.json` by `node scripts/verify-r
 | --- | --- | --- |
 | construction-events | Learn why a build slipped or cost more | #584 |
 | event-answer-unrest | See unrest rise or fall after a crisis answer | #427 |
+| officer-trait-effects | See an officer trait change battle accuracy | #585 |
 | arms-treaty | Be bound by an arms limitation treaty, cheat on it or see it break | #398 |
 | invasion-surprise-attack | Open a war with a surprise strike on the enemy fleet at anchor before 1925 | #1004 |
 | division-battle-experience | Divisions gain experience from the battles they fight | #276 |

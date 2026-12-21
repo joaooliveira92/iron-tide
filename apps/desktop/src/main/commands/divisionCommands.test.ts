@@ -575,6 +575,30 @@ describe("division commands", () => {
       ).toBeUndefined();
     });
 
+    it("refuses a captain for a multi-ship heavy division with the rank reason", async () => {
+      registerSession("officer-rank");
+      const freed = await freeSeededDivisions("officer-rank");
+      const captain = freed.officers.find((candidate) => candidate.rank === "CAPTAIN")!;
+      const [first, second] = [freed.unassignedShips[0]!.shipId, freed.unassignedShips[1]!.shipId];
+
+      const rev = freed.revision;
+      await create("officer-rank", first, { expectedRevision: rev });
+      await commit("officer-rank", rev);
+      const divisionId = (await view("officer-rank")).divisions[0]!.divisionId;
+      const add = { type: "AddShipToDivision", divisionId, shipId: second } as const;
+      await submitDivisionCommand(
+        payload("officer-rank", add, { expectedRevision: rev + 1, transportRequestId: "add" }),
+      );
+      await commit("officer-rank", rev + 1);
+      expect((await view("officer-rank")).divisions[0]!.ships.length).toBe(2);
+
+      const assign = { type: "AssignOfficer", divisionId, officerId: captain.officerId } as const;
+      const refused = await submitDivisionCommand(
+        payload("officer-rank", assign, { expectedRevision: rev + 2, transportRequestId: "rank" }),
+      );
+      expect(refused).toMatchObject({ outcome: "rejected", reason: "OFFICER_RANK_INELIGIBLE" });
+    });
+
     it("refuses to give one officer two divisions", async () => {
       registerSession("officer-twice");
       const freed = await freeSeededDivisions("officer-twice");
