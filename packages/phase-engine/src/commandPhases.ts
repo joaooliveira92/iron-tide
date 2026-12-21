@@ -35,7 +35,6 @@ import {
   applyBudgetProject,
   applyDivisionCommandMonth,
   applyHaltConstruction,
-  applyOfficerCommand,
   applyOrderConstruction,
   applyOrderForeignConstruction,
   applyResumeConstruction,
@@ -44,6 +43,7 @@ import {
   applySetResearchPriority,
   applySubmitDesign,
 } from "./commands.js";
+import { applyOfficerCommand } from "./officerAssignmentCheck.js";
 import { applyMoveFleet } from "./fleetOrders.js";
 import {
   applyDeclareBlockade,
@@ -119,6 +119,7 @@ function applyAdministrativeCommand(ctx: PhaseContext, body: CommandBody): boole
       body as AssignOfficerCommand | RelieveOfficerCommand,
       campaignMonth,
       collector,
+      ctx.fleetManagement?.officers,
     );
     return true;
   }

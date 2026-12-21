@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { fleetManagementFromRulesets } from "@bluewave/content-compiler";
+import { officerRefusalFor } from "@bluewave/phase-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { compileProductionCampaign } from "../src/production-pack.js";
 
@@ -36,6 +38,50 @@ describe("1880 officers authored as content (#585 slice 1)", () => {
       if (division.commanderOfficerId === undefined) continue;
       const roster = retired[division.nationId] ?? [];
       expect(roster.map((o) => o.id)).toContain(division.commanderOfficerId);
+    }
+  });
+});
+
+describe("1880 officer rank rules and traits (#585 slice 2)", () => {
+  const { state, bundle } = compileProductionCampaign();
+  const decoded = fleetManagementFromRulesets(bundle.rulesets);
+  const rules = decoded?.ok === true ? decoded.value.officers : undefined;
+
+  it("authors the officer rank rules and every trait modifier in the ruleset", () => {
+    expect(decoded?.ok).toBe(true);
+    expect(rules?.defaultMinimumRank).toBe("CAPTAIN");
+    expect(Object.keys(rules?.traitModifiers ?? {}).sort()).toEqual([
+      "AGGRESSIVE",
+      "GUNNERY_EXPERT",
+      "LOOSE_CANNON",
+      "ROF_ENTHUSIAST",
+      "TIMID",
+    ]);
+  });
+
+  it("leaves every authored 1880 commander legal under the rank table", () => {
+    let checked = 0;
+    for (const [nationId, nation] of state.snapshot.nations) {
+      for (const division of nation.divisions) {
+        if (division.commanderOfficerId === "VACANT") continue;
+        checked += 1;
+        expect(
+          officerRefusalFor(
+            state.snapshot,
+            nationId,
+            division.divisionId,
+            division.commanderOfficerId,
+            rules,
+          ),
+        ).toBeUndefined();
+      }
+    }
+    expect(checked).toBe(14);
+  });
+
+  it("gives no compiled officer a trait key", () => {
+    for (const nation of state.snapshot.nations.values()) {
+      for (const officer of nation.officers ?? []) expect("traits" in officer).toBe(false);
     }
   });
 });

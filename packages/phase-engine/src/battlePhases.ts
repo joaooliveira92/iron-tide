@@ -20,6 +20,7 @@ import { battleAbsencesFor } from "./battleAbsences.js";
 import { battleMinefieldsOf, battleTerrainOf } from "./battleTerrain.js";
 import { gunQualityRulesForBattle } from "./battleGunQuality.js";
 import { trainingEffectsFor } from "./battleTraining.js";
+import { traitAccuracyFor } from "./officerAssignmentCheck.js";
 import { applyBattleExperience } from "./battleExperience.js";
 import {
   applyDecline,
@@ -400,6 +401,7 @@ function resolveViaTacticalAuto(
         divisions: attacker["divisions"],
         officers: attacker["officers"],
         trainingEffects: trainingEffectsFor(attacker, ctx.fleetManagement),
+        ...traitAccuracyFor(ctx.fleetManagement?.officers),
       },
       defender: {
         nationId: defender["id"],
@@ -408,6 +410,7 @@ function resolveViaTacticalAuto(
         divisions: defender["divisions"],
         officers: defender["officers"],
         trainingEffects: trainingEffectsFor(defender, ctx.fleetManagement),
+        ...traitAccuracyFor(ctx.fleetManagement?.officers),
       },
       strategicWeather,
       campaignSeed: ctx.rng.seed(),
