@@ -55,9 +55,14 @@ describe("1880 authored officers (#585 slice 1)", () => {
     const decode = Schema.decodeUnknownResult(CampaignOfficerSchema);
     const base = { id: "o", nationId: "uk", name: "N", rank: "CAPTAIN", skill: 50 };
     expect(decode(base, { onExcessProperty: "error" })._tag).toBe("Success");
-    expect(decode({ ...base, traits: ["bold"] }, { onExcessProperty: "error" })._tag).toBe(
-      "Failure",
+    const strict = { onExcessProperty: "error" } as const;
+    expect(decode({ ...base, traits: ["bold"] }, strict)._tag).toBe("Failure");
+    expect(decode({ ...base, traits: ["GUNNERY_EXPERT", "LOOSE_CANNON"] }, strict)._tag).toBe(
+      "Success",
     );
+    expect(decode({ ...base, traits: [] }, strict)._tag).toBe("Success");
+    expect(decode({ ...base, traits: ["TIMID", "TIMID"] }, strict)._tag).toBe("Failure");
+    expect(decode({ ...base, traits: ["AGGRESSIVE", "TIMID"] }, strict)._tag).toBe("Failure");
     expect(decode({ ...base, skill: 101 })._tag).toBe("Failure");
     expect(decode({ ...base, rank: "ADMIRAL" })._tag).toBe("Failure");
   });

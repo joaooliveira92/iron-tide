@@ -72,6 +72,8 @@ export {
   CAMPAIGN_DIVISION_FORMATIONS,
   CAMPAIGN_DIVISION_ROLES,
   CAMPAIGN_OFFICER_RANKS,
+  CAMPAIGN_OFFICER_TRAITS,
+  OfficerTraitsSchema,
   CampaignConstructionSchema,
   CampaignDesignSchema,
   CampaignDiplomacySchema,
@@ -234,6 +236,8 @@ export { DerivationSchema, ProvenanceSchema, SourceReferenceSchema } from "./pro
 export type {
   FleetManagementRules,
   FleetManagementRulesDecoded,
+  FleetOfficerRules,
+  OfficerTraitModifiers,
 } from "./fleet-management-rules.js";
 export {
   FLEET_TRAINING_SUBJECTS,

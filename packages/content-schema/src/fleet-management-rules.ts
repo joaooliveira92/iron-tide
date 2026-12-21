@@ -1,5 +1,6 @@
 import { Result, Schema, SchemaIssue } from "effect";
 
+import { CAMPAIGN_OFFICER_RANKS } from "./campaign.js";
 import { CONTENT_DECODE_OPTIONS } from "./decode.js";
 import { ProvenanceSchema } from "./provenance.js";
 
@@ -32,8 +33,39 @@ export const FleetReorganisationPenaltySchema = Schema.Struct({
   experience: points,
 });
 
+const signedBp = Schema.Finite.check(
+  Schema.isInt(),
+  Schema.isBetween({ minimum: -5_000, maximum: 5_000 }),
+);
+
+export const OfficerTraitModifiersSchema = Schema.Struct({
+  accuracyBp: signedBp,
+  rateOfFireBp: signedBp,
+  misunderstoodOrderBp: signedBp,
+});
+
+export const OfficerRankRuleSchema = Schema.Struct({
+  shipTypes: Schema.NonEmptyArray(Schema.NonEmptyString),
+  minimumDivisionShips: positiveInt,
+  minimumRank: Schema.Literals(CAMPAIGN_OFFICER_RANKS),
+});
+
+export const FleetOfficerRulesSchema = Schema.Struct({
+  defaultMinimumRank: Schema.Literals(CAMPAIGN_OFFICER_RANKS),
+  rankRules: Schema.Array(OfficerRankRuleSchema),
+  commanderlessSingleShipTypes: Schema.Array(Schema.NonEmptyString),
+  traitModifiers: Schema.Struct({
+    ROF_ENTHUSIAST: OfficerTraitModifiersSchema,
+    GUNNERY_EXPERT: OfficerTraitModifiersSchema,
+    AGGRESSIVE: OfficerTraitModifiersSchema,
+    TIMID: OfficerTraitModifiersSchema,
+    LOOSE_CANNON: OfficerTraitModifiersSchema,
+  }),
+});
+
 export const FleetManagementRulesSchema = Schema.Struct({
   sectionVersion: Schema.Literal(1),
+  officers: Schema.optionalKey(FleetOfficerRulesSchema),
   divisionCohesion: Schema.Struct({ monthlyGrowth: points, cap: points }),
   divisionExperience: Schema.Struct({
     perBattle: points,
@@ -75,6 +107,8 @@ export const FleetManagementRulesSchema = Schema.Struct({
 });
 
 export type FleetManagementRules = typeof FleetManagementRulesSchema.Type;
+export type FleetOfficerRules = typeof FleetOfficerRulesSchema.Type;
+export type OfficerTraitModifiers = typeof OfficerTraitModifiersSchema.Type;
 
 export type FleetManagementRulesDecoded =
   | { readonly ok: true; readonly value: FleetManagementRules }
