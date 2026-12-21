@@ -90,7 +90,7 @@ function makeRichSnapshot(): CampaignSnapshot {
     activeCandidates: new Map([["basic_steam", "active"]]),
     discoveredTechs: ["basic_steam", "machinery"],
   };
-  gbr.officers = [{ id: "off-1", name: "Test Officer", rank: "CAPTAIN", skill: SafeInt(50) }];
+  gbr.officers = [{ id: "o1", name: "Officer", rank: "CAPTAIN", skill: SafeInt(50), traits: [] }];
   gbr.divisions = [
     {
       divisionId: "div-1",

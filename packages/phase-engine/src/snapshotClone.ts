@@ -222,7 +222,7 @@ const F = {
     "doneWork",
     "dependsOn",
   ),
-  Officer: fields<Officer>()("id", "name", "rank", "skill"),
+  Officer: fields<Officer>()("id", "name", "rank", "skill", "traits"),
   DesignStudy: fields<DesignStudy>()(
     "designStudyId",
     "nationId",

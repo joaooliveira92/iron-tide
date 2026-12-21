@@ -723,6 +723,24 @@ export default list(RulesetManifestSchema, [
     // change with replay re-approval. Removing this section returns the pack to the dormant behaviour.
     fleetManagement: {
       sectionVersion: 1,
+      officers: {
+        defaultMinimumRank: "CAPTAIN",
+        rankRules: [
+          {
+            shipTypes: ["CL", "CA", "B", "BB", "BC", "CV", "CVL"],
+            minimumDivisionShips: 2,
+            minimumRank: "COMMODORE",
+          },
+        ],
+        commanderlessSingleShipTypes: ["DD"],
+        traitModifiers: {
+          ROF_ENTHUSIAST: { accuracyBp: 0, rateOfFireBp: 500, misunderstoodOrderBp: 0 },
+          GUNNERY_EXPERT: { accuracyBp: 500, rateOfFireBp: 0, misunderstoodOrderBp: 0 },
+          AGGRESSIVE: { accuracyBp: 0, rateOfFireBp: 250, misunderstoodOrderBp: 0 },
+          TIMID: { accuracyBp: 0, rateOfFireBp: -250, misunderstoodOrderBp: 0 },
+          LOOSE_CANNON: { accuracyBp: 0, rateOfFireBp: 0, misunderstoodOrderBp: 1000 },
+        },
+      },
       divisionCohesion: {
         monthlyGrowth: 2,
         cap: 90,
@@ -796,7 +814,7 @@ export default list(RulesetManifestSchema, [
               "Special training takes twelve months, at most two subjects, with maintenance surcharges; an annual fleet exercise costs twice the active maintenance (p.53) and large exercises can raise tensions (pp.53, 60); division experience has a slight impact on crew quality in battle",
           },
         ],
-        note: "ADR-0283. The manual gives the twelve-month proficiency, the limit of two subjects, the training maintenance percentages and the doubled exercise cost; the cohesion and experience rates, the reorganisation penalties and the effect sizes of the unsourced subjects are Bluewave balance targets adopted by the owner's delegation (Research discussion #442). Service experience (#583): the manual (p.55) says experience generally goes up over time and gives no rate, so monthlyGrowth 1 and cap 40 are PROVISIONAL Bluewave balance targets with LOW confidence; the cap only stops this passive growth, never an exercise or battle gain, and removing divisionExperience.service restores the exercise-and-battle-only behaviour. ADR-0303: the manual (p.53) says Japan pays less for training and gives no figure; nationCostMultiplierBp is generic nation-keyed data, bounded to 5000-10000, and the japan entry of 8000 (a fifth off the added maintenance only) is a conservative balance target with LOW confidence. Exercise tension (#586): the manual says only that large exercises can raise tensions (pp.53, 60) with no threshold or size, so minShips 4, increase 1 and ceiling 5 (the tension-drift ceiling) are PROVISIONAL Bluewave balance targets with LOW confidence.",
+        note: "ADR-0283. The manual gives the twelve-month proficiency, the limit of two subjects, the training maintenance percentages and the doubled exercise cost; the cohesion and experience rates, the reorganisation penalties and the effect sizes of the unsourced subjects are Bluewave balance targets adopted by the owner's delegation (Research discussion #442). Service experience (#583): the manual (p.55) says experience generally goes up over time and gives no rate, so monthlyGrowth 1 and cap 40 are PROVISIONAL Bluewave balance targets with LOW confidence; the cap only stops this passive growth, never an exercise or battle gain, and removing divisionExperience.service restores the exercise-and-battle-only behaviour. ADR-0303: the manual (p.53) says Japan pays less for training and gives no figure; nationCostMultiplierBp is generic nation-keyed data, bounded to 5000-10000, and the japan entry of 8000 (a fifth off the added maintenance only) is a conservative balance target with LOW confidence. Exercise tension (#586): the manual says only that large exercises can raise tensions (pp.53, 60) with no threshold or size, so minShips 4, increase 1 and ceiling 5 (the tension-drift ceiling) are PROVISIONAL Bluewave balance targets with LOW confidence. Officers (#585 slice 2, Option A): manual pp.56-58 ties command to ship type and division size (a Commander commands a CL or a division of DD, a Captain a CA, B, BB, BC, CV, CVL or a division of DD, a Rear Admiral a division of CL or heavier, no commanding officers for individual destroyers). The repo keeps CAPTAIN, COMMODORE and REAR_ADMIRAL, so CAPTAIN covers the manual's Commander and Captain and COMMODORE and REAR_ADMIRAL both cover its flag-officer tier: a division of two or more CL or heavier ships needs COMMODORE or above, every other command needs CAPTAIN, and a division of one DD takes no commander. The traits are the manual's named set; every modifier magnitude (accuracy 500 bp for GUNNERY_EXPERT, rate of fire 500, 250 and -250 bp, misunderstood-order risk 1000 bp for LOOSE_CANNON) is a PROVISIONAL BALANCE_TARGET with LOW confidence, since the manual gives no figures. Only accuracy has a combat consumer; battles stay dormant (#422).",
       },
     },
     // The gunnery radar section (#292). The manual (pp.121, 127) grounds fire-control radar, blind fire from level 3, and the

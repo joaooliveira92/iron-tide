@@ -393,3 +393,4 @@ export {
 } from "./refitRules.js";
 export { trainingEffectsFor } from "./battleTraining.js";
 export { PEACE_REFUSED, peaceRefusal, type PeaceRefusal } from "./peaceCommands.js";
+export { officerRefusalFor } from "./officerAssignmentCheck.js";

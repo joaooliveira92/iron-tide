@@ -1,3 +1,8 @@
+export function traitsSuffix(traits: readonly string[] | undefined): string {
+  if (traits === undefined || traits.length === 0) return "";
+  return ` · ${traits.map((trait) => humanizeId(trait).toLowerCase()).join(", ")}`;
+}
+
 export function humanizeId(id: string): string {
   const words = id
     .split(/[_\s]+/)

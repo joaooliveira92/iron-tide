@@ -182,6 +182,7 @@ export * from "./budgetConstants.js";
 export * from "./movement.js";
 export * from "./fleetRoute.js";
 export * from "./officers.js";
+export * from "./officerAssignment.js";
 export * from "./readiness.js";
 export * from "./prestige.js";
 export * from "./maintenance.js";

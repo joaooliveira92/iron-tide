@@ -63,6 +63,7 @@ export interface AutoResolverNation {
   divisions: PermanentDivision[];
   officers?: Officer[];
   trainingEffects?: BattleTrainingEffects;
+  traitAccuracyBp?: Readonly<Record<string, number>>;
 }
 
 export interface ProjectBattleInput {
@@ -98,7 +99,12 @@ function commanderAccuracyBp(
   const division = nation.divisions.find((d) => d.shipOrder.includes(unit.assetId));
   if (!division) return 10_000;
   const officer = (nation.officers ?? []).find((o) => o.id === division.commanderOfficerId);
-  return officer ? officerAccuracyBp(Number(officer.skill)) : VACANT_COMMANDER_ACCURACY_BP;
+  if (!officer) return VACANT_COMMANDER_ACCURACY_BP;
+  const traitBp = (officer.traits ?? []).reduce(
+    (sum, trait) => sum + (nation.traitAccuracyBp?.[trait] ?? 0),
+    0,
+  );
+  return officerAccuracyBp(Number(officer.skill), traitBp);
 }
 
 function mainArmamentOf(design: CompiledDesignVersion): CompiledArmamentMount | undefined {

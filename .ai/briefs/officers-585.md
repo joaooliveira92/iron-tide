@@ -1,13 +1,13 @@
-# Task brief: author officers as content, slice 1 of #585
+# Task brief: officer rank rules and traits, slice 2 of #585
 
 ```yaml
 task:
   id: "#585"
-  objective: "Officer rosters come from authored 1880 content, compiled into NationState.officers, with the in-code generator deleted and no gameplay change"
+  objective: "Assigning an officer is refused when the officer rank is below the manual-derived minimum for the division, and officers can carry authored traits with PROVISIONAL declared modifiers, without moving any compiled 1880 outcome"
   repository: "joaooliveira92/iron-tide"
   target_branch: "dev"
-  working_branch: "feat/issue-585-officers"
-  worktree: ".worktrees/feat-officers"
+  working_branch: "feat/issue-585-officers-slice2"
+  worktree: ".worktrees/feat-officers-2"
   machine: "cloud container"
   thread: "claude.ai/code session_01RLaaw5YYyQJGhpbrMjkjDL"
   model: "claude-sonnet-5-5"
@@ -24,29 +24,30 @@ task:
 
 ## Problem
 
-`buildOfficerRoster` generates every nation's officers in code from hard-coded name tables, roster shapes and `skill = 30 + fnv(id) % 61`. Nothing comes from content, which breaks "numbers in content/balance data", and a nation without a table silently receives `FALLBACK_GIVEN` names.
+Slice 1 moved rosters into content but rank is still display-only: any officer can command any division, and nothing differentiates officers beyond one number. The playtest complaint (officers are interchangeable) stands.
 
 ## Evidence
 
-Issue #585 (needs-info), its decision request comment, Part of #562. `packages/campaign/src/officers.ts`, `packages/campaign/src/nationCompilation.ts`. Divisions already reference officers by id (`commanderOfficerId`, for example `off_uk_9`).
+Issue #585 and its owner-delegated decision (comment 7896474011): Option A. Manual pp.56-58: a Commander commands a CL or a division of DD; a Captain a CA, B, BB, BC, CV, CVL or a division of DD; a Rear Admiral a division of CL or heavier; no commanding officers for individual destroyers. Characteristics named in the manual: ROF enthusiast, gunnery expert, aggressive or timid, loose cannon. Code: `packages/phase-engine/src/commands.ts` (`applyOfficerCommand`), `packages/commands/src/divisionValidation.ts`, `apps/desktop/src/main/commands/divisionCommands.ts`.
 
 ## Constraints and non-goals
 
-- Slice 1 only. The owner has not answered the slice 2 decision request on #585 (rank rules, traits, seniority, vocabulary Commodore versus Admiral). Do not implement rank rules, trait effects, promotion, retirement or death. Do not duplicate the decision request.
-- Compiled 1880 rosters keep identical ids, names, ranks, skills and order, so no state, outcome or golden hash moves. A hash move without an understood cause is a stop condition.
-- `traits` is deferred with slice 2: no trait vocabulary exists to validate it against, so authoring a free-form field now would invent one.
-- Combat accuracy constants in `officers.ts` stay; battles stay dormant (#422).
-- Provenance: values carried over from the retired generator are PROVISIONAL (`BALANCE_TARGET`, `LOW`), recorded with a decision comment on #585.
+- Option A only: rank-to-command refusal with a `_tag`-discriminated reason, traits as content limited to the manual's named set, declared PROVISIONAL modifiers in ruleset data.
+- No promotion, retirement, hidden ability, rank rename or seniority (Option B, a separate epic tied to #563). Keep CAPTAIN, COMMODORE, REAR_ADMIRAL; the rank table is expressed over them in ruleset data and recorded in a decision comment on #585.
+- No existing officer receives a trait: which officer gets which trait is unsettled and would move compiled state. Compiled rosters stay byte-identical (`traits` omitted when absent).
+- The refusal gates assignment only. Seeded divisions and later reorganisation are not re-validated; an audit test proves every seeded 1880 commander already satisfies the table.
+- Only existing combat hooks consume modifiers (accuracy); the other declared modifiers have no consumer because battles stay dormant (#422).
+- All values PROVISIONAL (`BALANCE_TARGET`, `LOW`).
 
 ## Acceptance criteria
 
-- Content schema `CampaignOfficerSchema` decoded strictly; `officers.ts` authored for all 14 nations; `pack.json` and the content lock carry it.
-- Parity test from a fixture captured from the retired generator: compiled rosters identical.
-- A nation with no authored officers fails with a compile diagnostic; `FALLBACK_GIVEN` and the generator are deleted.
-- A division whose `commanderOfficerId` is not an authored officer of its nation fails with a diagnostic.
-- Content bundle compatibility version bumped; bundle fixtures updated.
-- Replay corpus re-recorded only if a content or bundle hash moves; one combined approval record states the cause.
-- Reachability ledger evidence for `assign-or-relieve-officer` notes the content source. No new player-facing capability, so no new ledger row. The snap criterion (traits and rank on the card) belongs to slice 2: not run (blocked by the decision).
+- Assigning an officer below the minimum rank for the division (flagship canonical type, ship count) is refused with `OFFICER_RANK_INELIGIBLE` and a tagged reason, in the engine apply step and the desktop command pre-check.
+- `CampaignOfficerSchema.traits` decodes strictly (five literals, no duplicates, not AGGRESSIVE with TIMID); compiled officers carry traits only when authored.
+- Rank table and per-trait modifiers live in the `fleetManagement` ruleset section; a trait changes only its declared modifier.
+- Traits and rank show on the officer card; `traits` survives snapshot clone, persistence and the IPC schema.
+- Deterministic: no RNG, sorted iteration, replay corpus unchanged or one combined approval record stating the cause.
+- Content bundle compatibility version bumped; parity test against the slice 1 roster fixture.
+- Reachability ledger evidence for `assign-or-relieve-officer` updated; `pnpm snap` run if a display allows, else recorded as not run.
 
 ## Approach
 
@@ -54,11 +55,11 @@ agent decides.
 
 ## Required tests
 
-Parity of compiled 1880 rosters against the fixture; schema strict decode; missing-officers diagnostic; unknown commander diagnostic; per-nation count and rank shape retained.
+Rank table cases (single heavy ship, multi-ship heavy, DD division, single DD); seeded 1880 audit; trait schema decode; trait modifier isolation; clone and persistence round trip; desktop pre-check; card rendering.
 
 ## Expected artifacts
 
-PR (draft), decision comment on #585.
+Draft PR, decision comment on #585.
 
 ## Delivery authority
 
@@ -68,12 +69,12 @@ PR (draft), decision comment on #585.
 
 ## Blockers that need a human
 
-Slice 2 decision on #585. A golden hash moving without an understood cause.
+A golden hash moving without an understood cause; seeded rosters needing to change.
 
 ## Downstream work
 
-Slice 2 after the owner decides: rank table in ruleset data, an assignment refusal reason, trait fields on `Officer`, `pnpm snap` evidence.
+Option B (hidden ability, promotion, prestige cost of relief) as a separate epic tied to #563; any Commodore versus Admiral rename as an owner-approved migration.
 
 ## Cleanup
 
-Set the closed state with `pnpm worktrees status feat-officers merged|rejected|archived` after merge.
+Set the closed state with `pnpm worktrees status feat-officers-2 merged|rejected|archived` after merge.
