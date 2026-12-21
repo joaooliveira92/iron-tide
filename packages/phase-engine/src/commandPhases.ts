@@ -468,6 +468,12 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           body as DeclareWarCommand,
           campaignMonth,
         );
+      } else if (body["type"] === "DeclareBlockade") {
+        ctx.snapshot.current = applyDeclareBlockade(
+          ctx.snapshot.current,
+          body as DeclareBlockadeCommand,
+          campaignMonth,
+        );
       } else if (body["type"] === "MoveFleet") {
         ctx.snapshot.current = applyMoveFleet(
           ctx.snapshot.current,

@@ -11,6 +11,7 @@ import type { ExplanationTree } from "@bluewave/events";
 import type { AiCommandGenerator } from "./aiCommandGenerator.js";
 import { decideSubmarinePostureAgainst, liveWarEnemiesOf } from "./submarinePostureBehaviour.js";
 import { decideTradeDuty } from "./tradeDutyBehaviour.js";
+import { decideWarBlockades, explainWarBlockade } from "./blockadeBehaviour.js";
 import { decideWarWithdrawals, explainWarWithdrawal } from "./withdrawalBehaviour.js";
 import {
   decideWarDeclaration,
@@ -134,10 +135,18 @@ export function planWar(
     engaged && withdrawalRatioBp !== undefined
       ? decideWarWithdrawals(snapshot, nationId, primaryEnemyId, withdrawalRatioBp)
       : [];
-  const withdrawingIds = new Set(withdrawals.map((withdrawal) => withdrawal.fleetId));
+  const blockadeMinimumShips = options.rules.blockadeMinimumShips;
+  const blockades =
+    engaged && blockadeMinimumShips !== undefined
+      ? decideWarBlockades(snapshot, nationId, primaryEnemyId, blockadeMinimumShips)
+      : [];
+  const heldIds = new Set([
+    ...withdrawals.map((withdrawal) => withdrawal.fleetId),
+    ...blockades.map((blockade) => blockade.fleetId),
+  ]);
   const sorties = engaged
     ? decideWarSorties(snapshot, nationId, primaryEnemyId, withdrawalRatioBp).filter(
-        (sortie) => !withdrawingIds.has(sortie.fleetId),
+        (sortie) => !heldIds.has(sortie.fleetId),
       )
     : [];
   if (options.tradeProtection !== undefined) {
@@ -171,6 +180,17 @@ export function planWar(
     submit(generator.buildMoveFleetCommand(nationId, withdrawal.fleetId, withdrawal.toAreaId));
     if (plan.accepted.length > before && withdrawalRatioBp !== undefined)
       plan.explanations.push(explainWarWithdrawal(nationId, withdrawalRatioBp, withdrawal));
+  }
+  const declared = new Set<string>();
+  for (const blockade of blockades) {
+    if (blockade.established || declared.has(blockade.areaId)) continue;
+    declared.add(blockade.areaId);
+    const before = plan.accepted.length;
+    submit(generator.buildDeclareBlockadeCommand(nationId, primaryEnemyId, blockade.areaId));
+    if (plan.accepted.length > before && blockadeMinimumShips !== undefined)
+      plan.explanations.push(
+        explainWarBlockade(nationId, primaryEnemyId, blockadeMinimumShips, blockade),
+      );
   }
   for (const sortie of sorties) {
     submit(generator.buildMoveFleetCommand(nationId, sortie.fleetId, sortie.toAreaId));

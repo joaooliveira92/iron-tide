@@ -35,6 +35,12 @@ export {
   explainWarDeclarationThresholds,
   warDeclarationThresholds,
 } from "./warBehaviour.js";
+export type { WarBlockade } from "./blockadeBehaviour.js";
+export {
+  AI_WAR_BLOCKADE_FORMULA,
+  decideWarBlockades,
+  explainWarBlockade,
+} from "./blockadeBehaviour.js";
 export type { WarWithdrawal } from "./withdrawalBehaviour.js";
 export {
   AI_WAR_WITHDRAWAL_FORMULA,

@@ -165,6 +165,23 @@ export function applyDeclareWar<S extends DeclareWarState>(
   return next;
 }
 
+function liftWarBlockades(
+  wars: CampaignSnapshot["wars"],
+  war: CampaignSnapshot["wars"]["wars"][number],
+): BlockadeState[] {
+  const sideOf = (id: string) =>
+    war["attackerSideMembers"].includes(id)
+      ? "attacker"
+      : war["defenderSideMembers"].includes(id)
+        ? "defender"
+        : undefined;
+  return wars["blockadeState"].filter((b) => {
+    const blockader = sideOf(b["blockaderId"]);
+    const blockaded = sideOf(b["blockadedNationId"]);
+    return blockader === undefined || blockaded === undefined || blockader === blockaded;
+  });
+}
+
 export function applyAcceptPeace(
   snapshot: CampaignSnapshot,
   body: AcceptPeaceCommand,
@@ -190,6 +207,7 @@ export function applyAcceptPeace(
       ...snapshot["wars"],
       wars,
       participantMemberships,
+      blockadeState: liftWarBlockades(snapshot["wars"], war),
       ...(remaining === undefined ? {} : { peaceOffers: remaining }),
     },
   };
@@ -357,7 +375,12 @@ export function settleWar<S extends Pick<CampaignSnapshot, "wars" | "politics">>
   );
   let next = {
     ...snapshot,
-    wars: { ...snapshot["wars"], wars, participantMemberships },
+    wars: {
+      ...snapshot["wars"],
+      wars,
+      participantMemberships,
+      blockadeState: liftWarBlockades(snapshot["wars"], war),
+    },
   };
   next = updateRelation(next, war["attackerId"], war["defenderId"], {
     relation: "neutral",

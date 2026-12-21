@@ -1,6 +1,7 @@
 import type {
   BudgetProjectCommand,
   CommandEnvelope,
+  DeclareBlockadeCommand,
   DeclareWarCommand,
   MoveFleetCommand,
   SetResearchPriorityCommand,
@@ -226,6 +227,28 @@ export class AiCommandGenerator {
       issuerParticipantId: nationId,
     };
     return Object.freeze(envelope) as CommandEnvelope<SetTradeDutyCommand>;
+  }
+
+  buildDeclareBlockadeCommand(
+    nationId: string,
+    targetNationId: string,
+    areaId: string,
+  ): CommandEnvelope<DeclareBlockadeCommand> {
+    assertNonEmptyString(nationId, "nationId");
+    assertNonEmptyString(targetNationId, "targetNationId");
+    assertNonEmptyString(areaId, "areaId");
+    const key = this.idempotencyKeyFor(nationId, `DeclareBlockade:${targetNationId}:${areaId}`);
+    const envelope: CommandEnvelope<DeclareBlockadeCommand> = {
+      commandId: this.commandIdFromKey(key),
+      version: AI_ENVELOPE_VERSION,
+      expectedSnapshotHash: this.expectedSnapshotHash,
+      idempotencyKey: key,
+      timestamp: this.deterministicTimestamp(),
+      body: { type: "DeclareBlockade", nationId, targetNationId, areaId },
+      issuerClass: "AI",
+      issuerParticipantId: nationId,
+    };
+    return Object.freeze(envelope) as CommandEnvelope<DeclareBlockadeCommand>;
   }
 
   buildSetSubmarinePolicyCommand(
