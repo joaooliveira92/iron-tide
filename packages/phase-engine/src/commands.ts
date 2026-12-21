@@ -5,23 +5,17 @@ import type {
   NationState,
 } from "@bluewave/campaign";
 import {
-  applyCommanderChange,
-  DIVISION_MEMBERSHIP_CHANGE_INELIGIBLE,
   isTerminalConstructionProjectStatus,
-  monthlyRevenue,
-  researchCap,
   transitionConstructionProject,
   tryTransitionConstructionProject,
-  VACANT,
+  type UnrestEconomyRules,
 } from "@bluewave/campaign";
 import type {
-  AssignOfficerCommand,
   AuthorizeDockExpansionCommand,
   BudgetProjectCommand,
   HaltConstructionCommand,
   OrderConstructionCommand,
   OrderForeignConstructionCommand,
-  RelieveOfficerCommand,
   ResumeConstructionCommand,
   SetAccelerationCommand,
   SetBudgetAllocationCommand,
@@ -40,6 +34,7 @@ import { Result } from "effect";
 import { buildDesignVersion, pricingFor } from "@bluewave/campaign";
 import { startDesignStudy, studyExists } from "./designStudies.js";
 import { fundConstructionProject } from "./constructionFunding.js";
+import { researchBudgetWithinCap } from "./researchBudgetCap.js";
 import {
   constructionResumeTarget,
   type ConstructionResumeTarget,
@@ -101,50 +96,11 @@ export function applySetResearchPriority(
   return { ...currentSnapshot, nations: updatedNations };
 }
 
-export function applyOfficerCommand(
-  currentSnapshot: CampaignSnapshot,
-  body: AssignOfficerCommand | RelieveOfficerCommand,
-  campaignMonth: string,
-  collector: DiagnosticCollector,
-): CampaignSnapshot {
-  const nation = currentSnapshot["nations"].get(body["nationId"]);
-  const idx = nation?.["divisions"].findIndex((d) => d["divisionId"] === body["divisionId"]) ?? -1;
-  if (!nation || idx === -1) {
-    collector.addError(
-      DIVISION_MEMBERSHIP_CHANGE_INELIGIBLE,
-      `Division ${body["divisionId"]} not found`,
-      { stage: "command_collection" },
-    );
-    return currentSnapshot;
-  }
-  let commanderId = VACANT;
-  if (body["type"] === "AssignOfficer") {
-    const known = (nation["officers"] ?? []).some((o) => o["id"] === body["officerId"]);
-    const elsewhere = nation["divisions"].some(
-      (d) =>
-        d["commanderOfficerId"] === body["officerId"] && d["divisionId"] !== body["divisionId"],
-    );
-    if (!known || elsewhere) {
-      collector.addError(
-        "INVALID_COMMAND_PAYLOAD",
-        `Officer ${body["officerId"]} cannot be assigned to ${body["divisionId"]}`,
-        { stage: "command_collection" },
-      );
-      return currentSnapshot;
-    }
-    commanderId = body["officerId"];
-  }
-  const divisions = [...nation["divisions"]];
-  divisions[idx] = applyCommanderChange(divisions[idx]!, commanderId, campaignMonth).division;
-  const nations = new Map(currentSnapshot["nations"]);
-  nations.set(body["nationId"], { ...nation, divisions });
-  return { ...currentSnapshot, nations };
-}
-
 export function applySetBudgetAllocation(
   currentSnapshot: CampaignSnapshot,
   body: SetBudgetAllocationCommand,
   collector: DiagnosticCollector,
+  unrestEconomy?: UnrestEconomyRules,
 ): CampaignSnapshot {
   const nation = currentSnapshot["nations"].get(body["nationId"]);
   if (!nation) {
@@ -153,15 +109,7 @@ export function applySetBudgetAllocation(
     });
     return currentSnapshot;
   }
-  const cap = researchCap(monthlyRevenue(nation["baseResources"], body["appropriationRateBp"]));
-  if ((body["researchBudget"] as number) > (cap as number)) {
-    collector.addError(
-      "RESEARCH_ABOVE_CAP",
-      `Nation ${body["nationId"]} research budget ${String(body["researchBudget"])} exceeds the cap of ${String(cap)} (12% of monthly revenue at ${String(body["appropriationRateBp"])} bp)`,
-      { stage: "command_collection", entityId: body["nationId"] },
-    );
-    return currentSnapshot;
-  }
+  if (!researchBudgetWithinCap(nation, body, collector, unrestEconomy)) return currentSnapshot;
   const updatedNation: NationState = {
     ...nation,
     navalAppropriationRateBp: body["appropriationRateBp"],

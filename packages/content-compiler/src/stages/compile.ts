@@ -175,6 +175,7 @@ function buildCampaignCollections(input: NormalizeOutput): CampaignCollections |
     input.research.length > 0 ||
     input.designs.length > 0 ||
     input.divisions.length > 0 ||
+    input.officers.length > 0 ||
     input.events.length > 0 ||
     input.constructionEvents.length > 0;
   if (!hasCampaign) return undefined;
@@ -187,6 +188,7 @@ function buildCampaignCollections(input: NormalizeOutput): CampaignCollections |
     research: input.research,
     designs: input.designs,
     ...(input.divisions.length > 0 ? { divisions: input.divisions } : {}),
+    ...(input.officers.length > 0 ? { officers: input.officers } : {}),
     ...(input.events.length > 0 ? { events: input.events } : {}),
     ...(input.constructionEvents.length > 0
       ? { constructionEvents: input.constructionEvents }

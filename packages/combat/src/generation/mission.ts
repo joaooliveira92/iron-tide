@@ -33,6 +33,7 @@ export const MISSION_PRIORITIES: Record<BattleMissionType, number> = {
 export const REACHABLE_MISSION_SUBSET_V1: ReadonlySet<BattleMissionType> = new Set([
   "FLEET_BATTLE",
   "CRUISER_BATTLE",
+  "INVASION",
 ]);
 
 export const FLEET_BATTLE_MIN_STRENGTH = 300;
@@ -52,7 +53,12 @@ export function minimumStrengthFor(
   missionType: BattleMissionType,
   minimumStrength: BattleMinimumStrength = DEFAULT_BATTLE_MINIMUM_STRENGTH,
 ): number {
-  if (missionType === "RAIDER_INTERCEPTION" || missionType === "BLOCKADE_BREAKOUT") return 0;
+  if (
+    missionType === "RAIDER_INTERCEPTION" ||
+    missionType === "BLOCKADE_BREAKOUT" ||
+    missionType === "INVASION"
+  )
+    return 0;
   return missionType === "FLEET_BATTLE"
     ? minimumStrength.FLEET_BATTLE
     : minimumStrength.CRUISER_BATTLE;
@@ -171,7 +177,7 @@ export const MISSION_REGISTRY: Record<BattleMissionType, BattleMissionDefinition
   INVASION: {
     missionType: "INVASION",
     priority: MISSION_PRIORITIES.INVASION,
-    opportunityPredicateId: "invasion_unreachable_v1",
+    opportunityPredicateId: "opportunity_invasion_v1",
     sideSelectionPolicyId: "side_selection_v1",
     forceRequirementPolicyId: "invasion_force_v1",
     mandatoryRoles: { ATTACKER: ["CORE"] },

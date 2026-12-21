@@ -1,6 +1,7 @@
 import { canonicalSerialize, sha256Hex } from "@bluewave/deterministic";
 import type { BattleMissionOpportunity } from "./opportunity.js";
 import { getMission, type BattleMissionType } from "./mission.js";
+import { namedScriptedShipIds, type ScriptedEngagement } from "./scripted.js";
 
 export const OPPORTUNITY_ENCOUNTER_V1 = "opportunity_encounter_v1" as const;
 
@@ -76,19 +77,27 @@ export function queuedEncounterShipIds(
 }
 
 export function reservedForOpportunity(
-  opportunity: { encounter?: RaiderEncounter | undefined },
+  opportunity: {
+    encounter?: RaiderEncounter | undefined;
+    scripted?: ScriptedEngagement | undefined;
+  },
   reserved: ReadonlySet<string>,
   held: ReadonlySet<string>,
 ): ReadonlySet<string> {
-  return opportunity.encounter === undefined ? new Set([...reserved, ...held]) : reserved;
+  return opportunity.encounter === undefined && opportunity.scripted === undefined
+    ? new Set([...reserved, ...held])
+    : reserved;
 }
 
 export function encounterShipIds(
-  opportunity: { encounter?: RaiderEncounter | undefined },
+  opportunity: {
+    encounter?: RaiderEncounter | undefined;
+    scripted?: ScriptedEngagement | undefined;
+  },
   nationId: string,
 ): readonly string[] | undefined {
   const encounter = opportunity.encounter;
-  if (encounter === undefined) return undefined;
+  if (encounter === undefined) return namedScriptedShipIds(opportunity, nationId);
   if (nationId === encounter.raiderNationId) return [encounter.raiderShipId];
   if (nationId === encounter.interceptorNationId) return encounter.interceptorShipIds;
   return [];

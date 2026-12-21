@@ -171,6 +171,15 @@ export const DiplomacyCommandBodySchema = Schema.Union([
     type: Schema.Literal("SetSubmarinePolicy"),
     policy: Schema.Literals(SUBMARINE_POLICIES),
   }),
+  Schema.Struct({
+    type: Schema.Literal("SelectInvasionTarget"),
+    warId: nonEmptyString,
+    areaId: nonEmptyString,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("CancelInvasionTarget"),
+    warId: nonEmptyString,
+  }),
 ]);
 
 export const SubmitDiplomacyCommandPayloadSchema = Schema.Struct({

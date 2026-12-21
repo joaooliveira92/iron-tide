@@ -62,6 +62,7 @@ export interface DiplomacyWorkspace {
   readonly toggleChartLayer: (layer: PlotLayer) => void;
   readonly setRowAction: (partnerNationId: string, kind: DiplomacyActionKind) => void;
   readonly setSubmarinePolicy: (policy: SubmarinePolicy) => void;
+  readonly setInvasionTarget: (warId: string, areaId: string | null) => void;
   readonly setBlockadeArea: (areaId: string) => void;
   readonly clearDraft: () => void;
   readonly submit: () => void;
@@ -80,6 +81,7 @@ export function useDiplomacyWorkspace(sessionId: string): DiplomacyWorkspaceResu
     loadError,
     setRowAction,
     setSubmarinePolicy,
+    setInvasionTarget,
     setPeaceAction,
     setPeaceTerms,
     setBlockadeArea,
@@ -209,6 +211,7 @@ export function useDiplomacyWorkspace(sessionId: string): DiplomacyWorkspaceResu
     toggleChartLayer,
     setRowAction,
     setSubmarinePolicy,
+    setInvasionTarget,
     setBlockadeArea,
     clearDraft,
     submit,

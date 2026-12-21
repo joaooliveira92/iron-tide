@@ -97,8 +97,8 @@ describe("replay corpus first-divergence report", () => {
       where: "event",
       entryIndex: 2,
       expected: "a".repeat(64),
-      expectedCount: 84,
-      actualCount: 84,
+      expectedCount: 86,
+      actualCount: 86,
     });
     expect(d.actual).toMatch(/^[0-9a-f]{64}$/);
     expect(d.actual).not.toBe(d.expected);
@@ -113,10 +113,10 @@ describe("replay corpus first-divergence report", () => {
         l.count -= 1;
       }),
     );
-    expect(d).toMatchObject({ where: "event", entryIndex: 83, actual: expect.any(String) });
+    expect(d).toMatchObject({ where: "event", entryIndex: 85, actual: expect.any(String) });
     expect(d.expected).toBe("(missing)");
-    expect(d.expectedCount).toBe(83);
-    expect(d.actualCount).toBe(84);
+    expect(d.expectedCount).toBe(85);
+    expect(d.actualCount).toBe(86);
   });
 
   it("formats a stable, platform-independent report", () => {
@@ -126,7 +126,7 @@ describe("replay corpus first-divergence report", () => {
     expect(report).toContain("month 1");
     expect(report).toContain("event entry 2");
     expect(report).toContain("expected " + "a".repeat(64));
-    expect(report).toContain("ledger length expected 84, actual 84");
+    expect(report).toContain("ledger length expected 86, actual 86");
     expect(report).toContain("actual entry ");
   });
 });
@@ -224,7 +224,7 @@ describe("replay corpus mutation check", () => {
     });
     expect(outcome).toMatchObject({
       ok: false,
-      divergence: { month: 2, where: "financial", entryIndex: 59, expected: "(missing)" },
+      divergence: { month: 2, where: "financial", entryIndex: 61, expected: "(missing)" },
     });
   });
 

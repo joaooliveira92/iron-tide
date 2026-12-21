@@ -77,7 +77,10 @@ export function DivisionCardProvider({
     : (addable[0]?.shipId ?? "");
 
   const availableOfficers = organization.officers.filter(
-    (officer) => officer.divisionId === undefined,
+    (officer) =>
+      officer.divisionId === undefined &&
+      (division.eligibleOfficerIds === undefined ||
+        division.eligibleOfficerIds.includes(officer.officerId)),
   );
   const [officerDraft, setOfficerDraft] = useState("");
   const selectedOfficer = availableOfficers.some((officer) => officer.officerId === officerDraft)

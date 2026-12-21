@@ -65,17 +65,22 @@ export type {
   CampaignDivision,
   CampaignEconomy,
   CampaignFleet,
+  CampaignOfficer,
   CampaignResearch,
 } from "./campaign.js";
 export {
   CAMPAIGN_DIVISION_FORMATIONS,
   CAMPAIGN_DIVISION_ROLES,
+  CAMPAIGN_OFFICER_RANKS,
+  CAMPAIGN_OFFICER_TRAITS,
+  OfficerTraitsSchema,
   CampaignConstructionSchema,
   CampaignDesignSchema,
   CampaignDiplomacySchema,
   CampaignDivisionSchema,
   CampaignEconomySchema,
   CampaignFleetSchema,
+  CampaignOfficerSchema,
   CampaignResearchSchema,
   FleetShipSchema,
 } from "./campaign.js";
@@ -200,7 +205,18 @@ export {
 } from "./research-fields.js";
 export type { PeaceBehaviourRules, PeaceBehaviourRulesDecoded } from "./peace-behaviour.js";
 export { decodePeaceBehaviourRules, PeaceBehaviourRulesSchema } from "./peace-behaviour.js";
-export type { InvasionRules, InvasionRulesDecoded } from "./invasion-rules.js";
+export type {
+  ArmsTreatyClassRule,
+  ArmsTreatyRules,
+  ArmsTreatyRulesDecoded,
+} from "./arms-treaty-rules.js";
+export { ArmsTreatyRulesSchema, decodeArmsTreatyRules } from "./arms-treaty-rules.js";
+export type {
+  InvasionLaunchRules,
+  InvasionRules,
+  InvasionRulesDecoded,
+  SurpriseAttackRules,
+} from "./invasion-rules.js";
 export { decodeInvasionRules, InvasionRulesSchema } from "./invasion-rules.js";
 export type { AiPostureRules, AiPostureRulesDecoded } from "./ai-posture.js";
 export { AiPostureRulesSchema, decodeAiPostureRules } from "./ai-posture.js";
@@ -220,6 +236,8 @@ export { DerivationSchema, ProvenanceSchema, SourceReferenceSchema } from "./pro
 export type {
   FleetManagementRules,
   FleetManagementRulesDecoded,
+  FleetOfficerRules,
+  OfficerTraitModifiers,
 } from "./fleet-management-rules.js";
 export {
   FLEET_TRAINING_SUBJECTS,
@@ -322,7 +340,7 @@ export {
   ResearchReturnsRulesSchema,
   decodeResearchReturnsRules,
 } from "./research-returns-rules.js";
-export type { UnrestRules, UnrestRulesDecoded } from "./unrest-rules.js";
+export type { UnrestEconomyRules, UnrestRules, UnrestRulesDecoded } from "./unrest-rules.js";
 export { decodeUnrestRules, UnrestRulesSchema } from "./unrest-rules.js";
 export type { TensionDriftRules, TensionDriftRulesDecoded } from "./tension-drift-rules.js";
 export { decodeTensionDriftRules, TensionDriftRulesSchema } from "./tension-drift-rules.js";

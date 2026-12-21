@@ -79,11 +79,15 @@ describe("colonyIncomeForNation", () => {
       amount: 150,
       valueBp: 150,
       factorBp: 10_000,
+      timeFactorBp: 10_000,
+      unrestFactorBp: 10_000,
     });
     expect(colonyIncomeForNation(rules, owned, "GBR", base, "1900-01")).toEqual({
       amount: 114,
       valueBp: 150,
       factorBp: 7_600,
+      timeFactorBp: 7_600,
+      unrestFactorBp: 10_000,
     });
   });
 

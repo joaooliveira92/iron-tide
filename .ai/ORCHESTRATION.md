@@ -97,8 +97,8 @@ Before each delegation:
 - **Dev green**: the latest `dev` run is green, else fix `dev` first or give the worker the known failures to exclude.
 - **Live target**: the issue is open, no merged PR or `origin/dev` commit fixes it, no open PR or worktree scope claims it.
 - **Viable**: a read-only `search` pass confirms the acceptance criteria fit the code. A decision-needed issue goes to the user, not a worker.
-- **Sized**: one slice fits about 100k tokens of worker context, else slice it (`to-tickets`) or give final gates to `runner`.
-- **Routed**: Haiku for copy, single-file changes and narrow follow-ups on an existing PR; Sonnet for state shape, content, replays, explanation coverage or more than about 5 files.
+- **Sized**: one slice is one finished capability; if too big, slice vertically (`to-tickets`), never into chores. Final gates go to `runner`.
+- **Routed**: Sonnet or stronger for capabilities; Haiku only for copy and mechanical edits in an existing PR.
 
 The brief holds the issue number, acceptance criteria, likely files and the report format; it links AGENTS.md instead of restating it. Workers run gates in the background, register each task id with `t3_background_wait` (returns at once, keeps the thread Working), read the log after the exit notification, and never sleep or poll.
 
@@ -116,4 +116,4 @@ A report not starting `READY`, `DRAFT`, `BLOCKED` or `DONE` is non-terminal: do 
   rollback in its report.
 - Update traceability (SPRINT-PLAN row done + pointer, `.ai/reports/*`).
 - Run `pnpm dispatch:check <issues>` before each delegation (hook-enforced); delegate only on exit 0.
-- Resolve routine decisions locally; stop only on a stop condition.
+- Resolve routine decisions locally; stop only on a stop condition, and only that task. [Orchestrator rules](../docs/agents/ambition.md#orchestrator).

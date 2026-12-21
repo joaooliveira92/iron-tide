@@ -19,6 +19,8 @@ import { effectiveResearchResources, type ResearchReturnsRules } from "./researc
 import type { CampaignSnapshot, NationState } from "./state.js";
 import { campaignMonthId } from "./timeline.js";
 import { tradeScaledRevenue, type TradeProtectionRules } from "./tradeProtection.js";
+import type { UnrestEconomyRules } from "./unrest.js";
+import { unrestEconomyDrag } from "./unrestEconomy.js";
 
 export type EconomyStatus = "healthy" | "narrow" | "deficit" | "critical";
 
@@ -40,9 +42,20 @@ export interface EconomySettlement {
   readonly researchPaid: number;
 }
 
+export interface OutlookUnrestDrag {
+  readonly unrest: number;
+  readonly startLevel: number;
+  readonly levelsOver: number;
+  readonly growthFactorBp: number;
+  readonly colonyFactorBp: number;
+  readonly colonyDecayFactorBp?: number;
+  readonly researchCapShareBp: number;
+}
+
 export interface EconomyOutlook {
   readonly revenue: number;
   readonly colonyIncome?: number;
+  readonly unrestDrag?: OutlookUnrestDrag;
   readonly obligations: number;
   readonly maintenance: number;
   readonly researchRequested: number;
@@ -100,6 +113,7 @@ export interface EconomyOutlookOptions {
   readonly researchReturns?: ResearchReturnsRules;
   readonly colonyIncome?: ColonyIncomeRules;
   readonly baseGrowth?: BaseGrowthRules;
+  readonly unrestEconomy?: UnrestEconomyRules;
   readonly tradeProtection?: TradeProtectionRules;
 }
 
@@ -116,9 +130,15 @@ export function economyOutlook(
     snapshot["startMonth"],
     snapshot["turnNumber"] as number,
   );
+  const drag = unrestEconomyDrag(options.unrestEconomy, nation);
   const baseResources =
-    stepBaseGrowth(options.baseGrowth, nationId, nation["baseResources"], month)?.base ??
-    nation["baseResources"];
+    stepBaseGrowth(
+      options.baseGrowth,
+      nationId,
+      nation["baseResources"],
+      month,
+      drag.growthFactorBp,
+    )?.base ?? nation["baseResources"];
   const revenue = tradeScaledRevenue(
     monthlyRevenue(baseResources, effectiveAppropriationRateBp(nation, month)),
     options.tradeProtection,
@@ -130,7 +150,7 @@ export function economyOutlook(
     nationMaintenanceAdders(nation, month),
   );
   const obligations = nation["expenses"];
-  const cap = researchCap(revenue);
+  const cap = researchCap(revenue, drag.researchCapShareBp);
 
   const requested = nation["research"]["researchBudget"];
   const hasField =
@@ -139,7 +159,9 @@ export function economyOutlook(
       snapshot["turnNumber"],
       technologyCatalogueOf(snapshot),
     ).length > 0;
-  const research = hasField ? fundedResearch(requested, revenue) : SafeInt.ZERO;
+  const research = hasField
+    ? fundedResearch(requested, revenue, drag.researchCapShareBp)
+    : SafeInt.ZERO;
   let unfundedReason: ResearchUnfundedReason | undefined;
   if ((requested as number) > 0 && !hasField) unfundedReason = "NO_ELIGIBLE_RESEARCH_FIELD";
   else if ((requested as number) > (cap as number)) unfundedReason = "ABOVE_CAP";
@@ -150,6 +172,7 @@ export function economyOutlook(
     nationId,
     baseResources,
     month,
+    drag.colonyFactorBp,
   );
   const colonyAmount = colony?.amount ?? SafeInt.ZERO;
 
@@ -207,6 +230,19 @@ export function economyOutlook(
   return {
     revenue: revenue as number,
     ...(colony === undefined ? {} : { colonyIncome: colony.amount as number }),
+    ...(options.unrestEconomy === undefined
+      ? {}
+      : {
+          unrestDrag: {
+            unrest: drag.unrest,
+            startLevel: options.unrestEconomy.startLevel,
+            levelsOver: drag.levelsOver,
+            growthFactorBp: drag.growthFactorBp,
+            colonyFactorBp: drag.colonyFactorBp,
+            ...(colony === undefined ? {} : { colonyDecayFactorBp: colony.timeFactorBp }),
+            researchCapShareBp: drag.researchCapShareBp,
+          },
+        }),
     obligations: obligations as number,
     maintenance: maintenance as number,
     researchRequested: requested as number,

@@ -46,9 +46,11 @@ const attacker = (
   nationId: string,
   policy: SubmarineTradeAttacker["policy"],
   boats: number,
+  policySet = true,
 ): SubmarineTradeAttacker => ({
   nationId,
   policy,
+  policySet,
   ships: Array.from({ length: boats }, (_, index) => ship(`${nationId}-${String(index)}`, "ss")),
 });
 
@@ -69,6 +71,18 @@ const child = (tree: ExplanationTree, id: string): ExplanationTree => {
 };
 
 describe("submarine trade explanation", () => {
+  it("leaves the Q-ship stage unreduced when the attacker has set no policy (#1113)", () => {
+    const unset = explainSubmarineTrade({
+      ...base,
+      attackers: [attacker("FRA", "PRIZE_RULES", 1, false)],
+    });
+    const set = explainSubmarineTrade({
+      ...base,
+      attackers: [attacker("FRA", "PRIZE_RULES", 1, true)],
+    });
+    expect(unset?.chancesBp.get("FRA")).toBeGreaterThan(set?.chancesBp.get("FRA") ?? 0);
+  });
+
   it("returns nothing without the submarine block or any enemy boat", () => {
     expect(
       explainSubmarineTrade({

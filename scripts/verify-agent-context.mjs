@@ -8,6 +8,7 @@ import { isEntryPoint } from "./lib/paths.mjs";
 const ROOT = resolve(import.meta.dirname, "..");
 const POLICY_PATH = "scripts/data/agent-context-policy.json";
 const MAX_REPORTED = 20;
+const BYTES_PER_TOKEN = 4;
 const NUMERIC_POLICY_KEYS = [
   "catMaxLines",
   "readRangeMaxLines",
@@ -124,21 +125,48 @@ function sortedEntries(root, dir, suffix) {
     .sort();
 }
 
-export function measureAlwaysOnBytes(root) {
-  let total = 0;
+export function rankAlwaysOnSources(root) {
+  const sources = [];
   for (const file of ALWAYS_ON_INSTRUCTION_FILES) {
-    total += Buffer.byteLength(readText(root, file) ?? "");
+    sources.push({ source: file, bytes: Buffer.byteLength(readText(root, file) ?? "") });
   }
   for (const skill of sortedEntries(root, SKILLS_ROOT, "")) {
-    const text = readText(root, `${SKILLS_ROOT}/${skill}/SKILL.md`);
+    const path = `${SKILLS_ROOT}/${skill}/SKILL.md`;
+    const text = readText(root, path);
     if (text === null) continue;
     const frontmatter = frontmatterOf(text);
-    if (!isUserOnlySkill(frontmatter)) total += Buffer.byteLength(frontmatter);
+    if (!isUserOnlySkill(frontmatter)) {
+      sources.push({ source: `${path} (frontmatter)`, bytes: Buffer.byteLength(frontmatter) });
+    }
   }
   for (const agent of sortedEntries(root, AGENTS_ROOT, ".md")) {
-    total += Buffer.byteLength(frontmatterOf(readText(root, `${AGENTS_ROOT}/${agent}`) ?? ""));
+    const path = `${AGENTS_ROOT}/${agent}`;
+    sources.push({
+      source: `${path} (frontmatter)`,
+      bytes: Buffer.byteLength(frontmatterOf(readText(root, path) ?? "")),
+    });
   }
-  return total;
+  return sources
+    .map((entry) => ({ ...entry, estTokens: Math.ceil(entry.bytes / BYTES_PER_TOKEN) }))
+    .sort((a, b) => b.bytes - a.bytes || a.source.localeCompare(b.source));
+}
+
+export function measureAlwaysOnBytes(root) {
+  return rankAlwaysOnSources(root).reduce((total, { bytes }) => total + bytes, 0);
+}
+
+function printAlwaysOnRanking(root) {
+  const rows = rankAlwaysOnSources(root);
+  const total = rows.reduce((sum, row) => sum + row.bytes, 0);
+  const ratchet = JSON.parse(readText(root, POLICY_PATH) ?? "{}").alwaysOnMaxBytes;
+  process.stdout.write("bytes\test_tokens\tsource\n");
+  for (const row of rows) {
+    process.stdout.write(`${row.bytes}\t${row.estTokens}\t${row.source}\n`);
+  }
+  process.stdout.write(
+    `${total}\t${Math.ceil(total / BYTES_PER_TOKEN)}\ttotal, alwaysOnMaxBytes ${ratchet}\n`,
+  );
+  return 0;
 }
 
 function checkAlwaysOnBudget(root, policy, failures) {
@@ -437,8 +465,9 @@ export function run(argv, root = ROOT) {
     if (failures.length === 0) process.stdout.write("handoff ok\n");
     return failures.length === 0 ? 0 : 1;
   }
+  if (argv.includes("--rank")) return printAlwaysOnRanking(root);
   if (argv.length > 0 && !argv.includes("--check")) {
-    process.stderr.write("usage: verify-agent-context.mjs [--check | --handoff <file>]\n");
+    process.stderr.write("usage: verify-agent-context.mjs [--check | --rank | --handoff <file>]\n");
     return 2;
   }
   const failures = checkRepo(root);

@@ -17,6 +17,18 @@ export const FLEET_TRADE_MESSAGES = {
   "fleet.trade.shortfall": "Short by {shortfall} ships ({percent}% of the quota)",
   "fleet.trade.met": "The quota is met.",
   "fleet.trade.pool": "Merchant pool: {percent}% of full strength",
+  "fleet.fleet_trade_quota.submarines": "Ships required by enemy submarines",
+  "fleet.fleet_trade_sinkings.summary": "{value} merchant ships sunk last month",
+  "fleet.trade.submarines":
+    "Enemy submarines in the war: {boats}, adding {term} ships to the quota",
+  "fleet.trade.sinkings":
+    "Last month: {raiders} sunk by raiders, {submarines} by submarines; {sunk} enemy submarines sunk by your patrols, {qships} of your Q-ships lost",
+  "fleet.trade.policy.PRIZE_RULES":
+    "Your submarine policy: prize rules. Change it on the Diplomacy screen.",
+  "fleet.trade.policy.UNRESTRICTED":
+    "Your submarine policy: unrestricted. Sinkings rise, enemy unrest rises and neutral nations grow hostile. Change it on the Diplomacy screen.",
+  "fleet.trade.policy.FLEET_SUPPORT":
+    "Your submarine policy: fleet support. Boats hunt warships, not merchant shipping. Change it on the Diplomacy screen.",
   "fleet.trade.reload": "Reload",
   "fleet.trade.retry": "Retry",
   "fleet.trade.outcomeUnknown": "The outcome of the last request is unknown.",

@@ -29,6 +29,7 @@ export interface DivisionCommanderView {
   readonly name: string;
   readonly rank: string;
   readonly skill: number;
+  readonly traits?: readonly string[];
 }
 
 export interface DivisionSpeedWarningView {
@@ -42,11 +43,13 @@ export interface DivisionOfficerView {
   readonly name: string;
   readonly rank: string;
   readonly skill: number;
+  readonly traits?: readonly string[];
   readonly divisionId?: string;
 }
 
 export interface DivisionView {
   readonly divisionId: string;
+  readonly eligibleOfficerIds?: readonly string[];
   readonly role: string;
   readonly formation: string;
   readonly flagshipShipId: string;
@@ -92,6 +95,9 @@ const cost = (p: { readonly experience: number; readonly cohesion: number }): Di
 });
 
 const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const traitsView = (traits: readonly string[] | undefined): { traits?: readonly string[] } =>
+  traits === undefined || traits.length === 0 ? {} : { traits: [...traits] };
 
 export function buildDivisionScreenView(
   snapshot: CampaignSnapshot,
@@ -142,6 +148,7 @@ export function buildDivisionScreenView(
                 name: officer.name,
                 rank: officer.rank,
                 skill: Number(officer.skill),
+                ...traitsView(officer.traits),
               },
             }),
         experience: Number(division.experience),
@@ -178,6 +185,7 @@ export function buildDivisionScreenView(
         name: officer.name,
         rank: officer.rank,
         skill: Number(officer.skill),
+        ...traitsView(officer.traits),
         ...(divisionId === undefined ? {} : { divisionId }),
       };
     });

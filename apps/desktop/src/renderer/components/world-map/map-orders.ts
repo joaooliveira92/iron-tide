@@ -39,6 +39,7 @@ export interface MapOrders {
   readonly fleets: readonly MapOrderFleet[];
   readonly pending: readonly MapPendingOrder[];
   readonly blockadedMapAreas: ReadonlySet<string>;
+  readonly invasionLines?: readonly string[];
   readonly selectedFleetId: string | null;
   readonly onSelectFleet: (fleetId: string) => void;
   readonly onDrop: (fleetId: string, mapAreaId: string) => void;

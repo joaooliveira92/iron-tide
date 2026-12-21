@@ -6,7 +6,11 @@ import type {
 } from "@bluewave/campaign";
 import { accelerationTermsFor, constructionProjectQueueWithReadouts } from "@bluewave/phase-engine";
 import type { ShipBuildingContent } from "@bluewave/ship-design";
-import { loadBaseGrowthRules, loadTradeProtectionRules } from "../shipBuildingContent.js";
+import {
+  loadBaseGrowthRules,
+  loadTradeProtectionRules,
+  loadUnrestRules,
+} from "../shipBuildingContent.js";
 
 export function economyOutlookOptions(
   snapshot: CampaignSnapshot,
@@ -20,8 +24,10 @@ export function economyOutlookOptions(
   const terms = accelerationTermsFor(content, month);
   const baseGrowth = loadBaseGrowthRules();
   const tradeProtection = loadTradeProtectionRules();
+  const unrestEconomy = loadUnrestRules()?.economy;
   const base: EconomyOutlookOptions = {
     ...(baseGrowth === undefined ? {} : { baseGrowth }),
+    ...(unrestEconomy === undefined ? {} : { unrestEconomy }),
     ...(tradeProtection === undefined ? {} : { tradeProtection }),
     ...(terms === undefined ? {} : { acceleration: terms }),
     ...(researchReturns === undefined ? {} : { researchReturns }),

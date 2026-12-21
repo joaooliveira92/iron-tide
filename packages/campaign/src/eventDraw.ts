@@ -5,6 +5,7 @@ import type {
   GameEvent,
 } from "@bluewave/content-schema";
 import { compareCodePoints } from "@bluewave/deterministic";
+import { navalBudgetOf } from "./tensionDrift.js";
 import type {
   DiplomaticRelation,
   EventResolver,
@@ -60,14 +61,54 @@ export function resolveEventCounterpart(
   return best;
 }
 
+export type EventPeer = Pick<NationState, "id" | "income" | "navalAppropriationRateBp">;
+
 export interface EventEligibilityContext {
-  readonly nation: Pick<NationState, "id" | "governmentType" | "traits">;
+  readonly nation: Pick<NationState, "id" | "governmentType" | "traits"> &
+    Partial<Pick<NationState, "treasury" | "income" | "navalAppropriationRateBp">>;
   readonly history: NationEventHistory;
   readonly month: string;
   readonly relations: readonly DiplomaticRelation[];
+  readonly peers?: readonly EventPeer[];
+}
+
+function partnerNavalBudgetMax(context: EventEligibilityContext): number {
+  const partners = new Set<string>();
+  for (const relation of context.relations) {
+    if (relation.nationA === context.nation.id) partners.add(relation.nationB);
+    else if (relation.nationB === context.nation.id) partners.add(relation.nationA);
+  }
+  let strongest = 0;
+  for (const peer of context.peers ?? []) {
+    if (partners.has(peer.id)) strongest = Math.max(strongest, navalBudgetOf(peer));
+  }
+  return strongest;
+}
+
+function navalPressureOpen(
+  gate: { readonly rivalBudgetBp: number },
+  context: EventEligibilityContext,
+): boolean {
+  const { income, navalAppropriationRateBp } = context.nation;
+  if (income === undefined || navalAppropriationRateBp === undefined) return false;
+  const own = navalBudgetOf({ income, navalAppropriationRateBp });
+  if (own <= 0) return false;
+  return partnerNavalBudgetMax(context) * EVENT_DRAW_RANGE_BP >= own * gate.rivalBudgetBp;
+}
+
+function treasurySurplusOpen(
+  gate: { readonly minMonthsOfIncome: number },
+  nation: EventEligibilityContext["nation"],
+): boolean {
+  const { treasury, income } = nation;
+  if (treasury === undefined || income === undefined || income <= 0) return false;
+  return treasury >= income * gate.minMonthsOfIncome;
 }
 
 export type EventIneligibleReason =
+  | "NATION"
+  | "NAVAL_PRESSURE"
+  | "TREASURY_SURPLUS"
   | "GOVERNMENT_TYPE"
   | "ERA_WINDOW"
   | "TENSION_RANGE"
@@ -86,6 +127,13 @@ export function eventIneligibleReason(
   const { nation, history, month, relations } = context;
   const traits = nation.traits ?? [];
 
+  if (gates.nationIds !== undefined && !gates.nationIds.includes(nation.id)) return "NATION";
+  if (gates.navalPressure !== undefined && !navalPressureOpen(gates.navalPressure, context)) {
+    return "NAVAL_PRESSURE";
+  }
+  if (gates.treasurySurplus !== undefined && !treasurySurplusOpen(gates.treasurySurplus, nation)) {
+    return "TREASURY_SURPLUS";
+  }
   if (gates.governmentTypes !== undefined) {
     if (
       nation.governmentType === undefined ||

@@ -30,6 +30,7 @@ import {
 import { Result } from "effect";
 import { constructionOrderEligibility } from "./orderEligibility.js";
 import { builderDockRecord } from "./foreignConstruction.js";
+import { treatyOrderRejection } from "./treatyOrderCheck.js";
 
 function packagesFor(
   plan: ConstructionPlanRecord | undefined,
@@ -137,6 +138,9 @@ export function resolveOrderTargets(
         `Design ${designVersionId} belongs to ${design["nationId"]}, not player slot ${nationId}`,
       ],
     };
+  const treaty = treatyOrderRejection(snapshot, nation, design);
+  if (treaty !== undefined)
+    return { ok: false, reason: treaty.reason, diagnostics: [treaty.diagnostic] };
   return { ok: true, nation, design };
 }
 

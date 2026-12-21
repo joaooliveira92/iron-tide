@@ -130,6 +130,35 @@ export const CampaignDivisionSchema = Schema.Struct({
   provenance: Schema.optional(ProvenanceSchema),
 });
 
+export const CAMPAIGN_OFFICER_RANKS = ["CAPTAIN", "COMMODORE", "REAR_ADMIRAL"] as const;
+
+export const CAMPAIGN_OFFICER_TRAITS = [
+  "ROF_ENTHUSIAST",
+  "GUNNERY_EXPERT",
+  "AGGRESSIVE",
+  "TIMID",
+  "LOOSE_CANNON",
+] as const;
+
+export const OfficerTraitsSchema = Schema.Array(Schema.Literals(CAMPAIGN_OFFICER_TRAITS)).check(
+  Schema.isUnique(),
+  Schema.makeFilter((traits) =>
+    traits.includes("AGGRESSIVE") && traits.includes("TIMID")
+      ? "an officer cannot be both AGGRESSIVE and TIMID"
+      : undefined,
+  ),
+);
+
+export const CampaignOfficerSchema = Schema.Struct({
+  id: Schema.NonEmptyString,
+  nationId: Schema.NonEmptyString,
+  name: Schema.NonEmptyString,
+  rank: Schema.Literals(CAMPAIGN_OFFICER_RANKS),
+  skill: Schema.Finite.check(Schema.isInt(), Schema.isBetween({ minimum: 0, maximum: 100 })),
+  traits: Schema.optional(OfficerTraitsSchema),
+  provenance: Schema.optional(ProvenanceSchema),
+});
+
 export type CampaignDesign = typeof CampaignDesignSchema.Type;
 export type CampaignFleet = typeof CampaignFleetSchema.Type;
 export type CampaignEconomy = typeof CampaignEconomySchema.Type;
@@ -137,3 +166,4 @@ export type CampaignConstruction = typeof CampaignConstructionSchema.Type;
 export type CampaignResearch = typeof CampaignResearchSchema.Type;
 export type CampaignDiplomacy = typeof CampaignDiplomacySchema.Type;
 export type CampaignDivision = typeof CampaignDivisionSchema.Type;
+export type CampaignOfficer = typeof CampaignOfficerSchema.Type;

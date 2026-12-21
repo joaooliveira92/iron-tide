@@ -1,4 +1,4 @@
-import { colonyIncomeForNation } from "@bluewave/campaign";
+import { colonyIncomeForNation, unrestEconomyDrag } from "@bluewave/campaign";
 import { SafeInt } from "@bluewave/contracts";
 import { budgetChangedEvent, makeLedgerEntry } from "./events.js";
 import type { PhaseContext } from "./pipeline.js";
@@ -17,6 +17,7 @@ export function creditColonyIncome(ctx: PhaseContext, nationId: string): void {
     nationId,
     nation["baseResources"] ?? SafeInt(0),
     ctx.campaignMonth,
+    unrestEconomyDrag(ctx.engineOptions?.unrest?.economy, nation).colonyFactorBp,
   );
   if (step === undefined) return;
 

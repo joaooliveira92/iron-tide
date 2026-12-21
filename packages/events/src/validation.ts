@@ -340,6 +340,30 @@ export const SubmarineWarshipAttackedSchema = Schema.Struct({
   damageBp: basisPoints,
 });
 
+export const TreatyRatifiedSchema = Schema.Struct({
+  kind: Schema.Literal("TreatyRatified"),
+  signedMonth: discoveryMonth,
+  expiresMonth: discoveryMonth,
+  signatories: Schema.Array(nonEmptyString),
+  cancelledProjectCount: nonNegativeSafeInt,
+});
+
+export const TreatyBreachExposedSchema = Schema.Struct({
+  kind: Schema.Literal("TreatyBreachExposed"),
+  nationId: nonEmptyString,
+  month: discoveryMonth,
+  chanceBp: basisPoints,
+  tensionRaised: nonNegativeSafeInt,
+  prestigeLost: nonNegativeSafeInt,
+});
+
+export const TreatyEndedSchema = Schema.Struct({
+  kind: Schema.Literal("TreatyEnded"),
+  month: discoveryMonth,
+  reason: Schema.Literals(["EXPIRED", "WAR", "REPUDIATED"]),
+  rearmamentAlert: Schema.Boolean,
+});
+
 export const RaiderInternedSchema = Schema.Struct({
   kind: Schema.Literal("RaiderInterned"),
   nationId: nonEmptyString,
@@ -465,6 +489,9 @@ export const DomainEventBodySchema = Schema.Union([
   RaiderReleasedSchema,
   NeutralWarEnteredSchema,
   SubmarineWarshipAttackedSchema,
+  TreatyRatifiedSchema,
+  TreatyBreachExposedSchema,
+  TreatyEndedSchema,
 ]);
 
 const eventKindList = [
@@ -508,6 +535,9 @@ const eventKindList = [
   "RaiderReleased",
   "NeutralWarEntered",
   "SubmarineWarshipAttacked",
+  "TreatyRatified",
+  "TreatyBreachExposed",
+  "TreatyEnded",
 ] as const;
 
 export const DomainEventEnvelopeSchema = Schema.Struct({
@@ -564,6 +594,9 @@ export type RaiderInterned = Schema.Schema.Type<typeof RaiderInternedSchema>;
 export type RaiderReleased = Schema.Schema.Type<typeof RaiderReleasedSchema>;
 export type NeutralWarEntered = Schema.Schema.Type<typeof NeutralWarEnteredSchema>;
 export type SubmarineWarshipAttacked = Schema.Schema.Type<typeof SubmarineWarshipAttackedSchema>;
+export type TreatyRatified = Schema.Schema.Type<typeof TreatyRatifiedSchema>;
+export type TreatyBreachExposed = Schema.Schema.Type<typeof TreatyBreachExposedSchema>;
+export type TreatyEnded = Schema.Schema.Type<typeof TreatyEndedSchema>;
 export type PrestigeLossRequested = Schema.Schema.Type<typeof PrestigeLossRequestedSchema>;
 export type RevoltPressureRequested = Schema.Schema.Type<typeof RevoltPressureRequestedSchema>;
 export type ShipDetachedToFleet = Schema.Schema.Type<typeof ShipDetachedToFleetSchema>;

@@ -35,7 +35,6 @@ import {
   applyBudgetProject,
   applyDivisionCommandMonth,
   applyHaltConstruction,
-  applyOfficerCommand,
   applyOrderConstruction,
   applyOrderForeignConstruction,
   applyResumeConstruction,
@@ -44,6 +43,7 @@ import {
   applySetResearchPriority,
   applySubmitDesign,
 } from "./commands.js";
+import { applyOfficerCommand } from "./officerAssignmentCheck.js";
 import { applyMoveFleet } from "./fleetOrders.js";
 import {
   applyDeclareBlockade,
@@ -57,6 +57,7 @@ import { applyReviseProject } from "./reviseProject.js";
 import { applyStartRebuild } from "./startRebuild.js";
 import { applyFleetExerciseCommand } from "./fleetExercise.js";
 import { applyInvasionTargetCommand } from "./invasionTarget.js";
+import { applyRepudiateTreatyCommand } from "./armsTreatyCommand.js";
 import { applySubmarinePolicyCommand } from "./submarinePolicy.js";
 import { applyTradeDutyCommand } from "./tradeDuty.js";
 import { applySpecialTrainingCommand } from "./specialTraining.js";
@@ -94,6 +95,7 @@ function applyPlayerCommand(ctx: PhaseContext, body: CommandBody, commandId: str
   if (applyTradeDutyCommand(ctx, body)) return;
   if (applySubmarinePolicyCommand(ctx, body)) return;
   if (applyInvasionTargetCommand(ctx, body)) return;
+  if (applyRepudiateTreatyCommand(ctx, body)) return;
   applyConstructionCommand(ctx, body, commandId);
 }
 
@@ -117,6 +119,7 @@ function applyAdministrativeCommand(ctx: PhaseContext, body: CommandBody): boole
       body as AssignOfficerCommand | RelieveOfficerCommand,
       campaignMonth,
       collector,
+      ctx.fleetManagement?.officers,
     );
     return true;
   }
@@ -169,6 +172,7 @@ function applyAdministrativeCommand(ctx: PhaseContext, body: CommandBody): boole
       ctx.snapshot.current,
       body as SetBudgetAllocationCommand,
       collector,
+      ctx.engineOptions?.unrest?.economy,
     );
     return true;
   }

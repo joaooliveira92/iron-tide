@@ -10,6 +10,7 @@ import {
   applyExerciseTension,
   BLOCKADE_WAR_SCORE_PER_MONTH,
   NAP_VIOLATION_PENALTY,
+  navalBudgetOf as navalBudgetOfNation,
   planTensionDrift,
   resolveTensionDriftStep,
   TENSION_DRIFT_DRAW_RANGE_BP,
@@ -34,8 +35,9 @@ import { applySubmarineIncidentsForMonth } from "./submarineIncidents.js";
 import { applySubmarineNeutralEntryForMonth } from "./submarineNeutralEntry.js";
 import { applySubmarineWarshipAttacksForMonth } from "./submarineWarshipAttacks.js";
 import { applyTradeProtectionForMonth } from "./tradeProtectionMonth.js";
-import { possessionTransferredEvent } from "./events.js";
+import { transferArea } from "./areaTransfer.js";
 import { applyEventsForMonth } from "./eventDraw.js";
+import { applyArmsTreatyForMonth } from "./armsTreatyMonth.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 import { runPeaceProposals } from "./peaceProposals.js";
 import { planWarExhaustion } from "./warExhaustion.js";
@@ -217,33 +219,17 @@ function cedeArea(
   const war = snapshot.wars.wars.find((w) => w.id === body.warId);
   if (!war) return snapshot;
   const loserId = war.attackerId === body.nationId ? war.defenderId : war.attackerId;
-  const possessions = snapshot.world.possessions ?? [];
-  for (const possession of possessions) {
-    if (possession.areaId !== areaId) continue;
-    sink.append(
-      possessionTransferredEvent(
-        possession.id,
-        areaId,
-        loserId,
-        body.nationId,
-        body.warId,
-        sink.nextSeq(),
-        campaignMonth,
-      ),
-    );
-  }
-  return {
-    ...snapshot,
-    world: {
-      ...snapshot.world,
-      areas: snapshot.world.areas.map((a) =>
-        a.id === areaId ? { ...a, controller: body.nationId } : a,
-      ),
-      possessions: possessions.map((p) =>
-        p.areaId === areaId ? { ...p, nationId: body.nationId } : p,
-      ),
+  return transferArea(
+    snapshot,
+    {
+      areaId,
+      toNationId: body.nationId,
+      fromNationId: loserId,
+      warId: body.warId,
+      campaignMonth,
     },
-  };
+    sink,
+  ).snapshot;
 }
 
 export function applyProposePeace(
@@ -422,7 +408,7 @@ function otherNationOf(relation: DiplomaticRelation, nationId: string): string {
 function navalBudgetOf(nations: ReadonlyMap<string, NationState>, nationId: string): number {
   const nation = nations.get(nationId);
   if (nation === undefined) return 0;
-  return Math.floor((Number(nation.income) * Number(nation.navalAppropriationRateBp)) / 10_000);
+  return navalBudgetOfNation(nation);
 }
 
 function applyTensionDriftForMonth(ctx: PhaseContext): void {
@@ -511,6 +497,7 @@ export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
   if (next !== wars) ctx.snapshot.write("wars", next);
   applyExerciseTensionForMonth(ctx);
   applyTensionDriftForMonth(ctx);
+  applyArmsTreatyForMonth(ctx);
   applyTradeProtectionForMonth(ctx);
   applySubmarineWarshipAttacksForMonth(ctx);
   applySubmarineIncidentsForMonth(ctx);

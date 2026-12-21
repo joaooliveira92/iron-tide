@@ -29,6 +29,7 @@ export * from "./fleetMorale.js";
 export * from "./fuelShortage.js";
 export * from "./tradeProtection.js";
 export * from "./raiderInterception.js";
+export * from "./submarineCounterAttack.js";
 export * from "./submarineThreat.js";
 export * from "./submarineTradeChance.js";
 export * from "./submarineWarshipAttack.js";
@@ -36,9 +37,11 @@ export * from "./submarinePolicy.js";
 export * from "./invasionTarget.js";
 export * from "./warScoreStamp.js";
 export * from "./invasionRange.js";
+export * from "./invasionLaunch.js";
 export * from "./tradeDuty.js";
 export * from "./tradeDutyDesigns.js";
 export * from "./unrest.js";
+export * from "./unrestEconomy.js";
 export * from "./designUnits.js";
 export * from "./fleetSize.js";
 export * from "./snapshotHash.js";
@@ -104,6 +107,38 @@ export type {
   WorldState,
 } from "./state.js";
 export { isShipOperational } from "./state.js";
+export type {
+  ActiveTreaty,
+  ArmsTreatyClass,
+  ArmsTreatyEndReason,
+  TreatyRejection,
+} from "./armsTreatyState.js";
+export {
+  TreatyCaliberExceeded,
+  TreatyDisplacementExceeded,
+  TreatyQuotaExceeded,
+} from "./armsTreatyState.js";
+export {
+  activeTreatyOf,
+  checkOrderAgainstTreaty,
+  classForHull,
+  mayCheat,
+  treatyTonnageKg,
+  type TreatyDesignView,
+  type TreatyOrderVerdict,
+} from "./armsTreaty.js";
+export {
+  addTreatyMonths,
+  conferenceEligible,
+  covertNationIds,
+  endTreaty,
+  monthIndex,
+  planRatification,
+  treatyExpired,
+  warBetweenSignatories,
+  type TreatyCancellation,
+  type TreatyRatificationPlan,
+} from "./armsTreatyLifecycle.js";
 export type { PrestigeLastChange } from "./prestigeLastChange.js";
 export type { DeclineCounterEntry, DeclinedBattleRecord } from "./declineRecords.js";
 export type { PeaceOffer } from "./peaceOffer.js";
@@ -148,6 +183,7 @@ export * from "./budgetConstants.js";
 export * from "./movement.js";
 export * from "./fleetRoute.js";
 export * from "./officers.js";
+export * from "./officerAssignment.js";
 export * from "./readiness.js";
 export * from "./prestige.js";
 export * from "./maintenance.js";

@@ -20,6 +20,7 @@ import type { WarOptionalRecords } from "./warRecords.js";
 import type { PermanentDivision } from "./division.js";
 import type { Officer } from "./officers.js";
 import type { ConstructionProjectStatus } from "./constructionStatus.js";
+import type { ActiveTreaty } from "./armsTreatyState.js";
 import type { ShipReadinessState } from "./readiness.js";
 import type { StationAssignment } from "./stationAssignment.js";
 
@@ -156,6 +157,7 @@ export interface DiplomaticRelation {
 export interface PoliticalState {
   relations: DiplomaticRelation[];
   shells: Record<string, unknown>;
+  activeTreaty?: ActiveTreaty;
 }
 
 export interface BattleInstance {

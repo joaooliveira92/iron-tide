@@ -10,6 +10,7 @@ import type {
   TensionDriftRules,
   WarDeclarationRules,
   AiPostureRules,
+  ArmsTreatyRules,
   InvasionRules,
   UnrestRules,
   BaseGrowthRules,
@@ -56,6 +57,7 @@ import {
   loadWarDeclarationRules,
   loadAiPostureRules,
   loadInvasionRules,
+  loadArmsTreatyRules,
   shipBuildingContentHash,
 } from "../shipBuildingContent.js";
 import { CommandFailed } from "./commandError.js";
@@ -134,6 +136,7 @@ export class ContentArtifact extends Context.Service<
     >;
     readonly loadAiPostureRules: () => Effect.Effect<AiPostureRules | undefined, CommandFailed>;
     readonly loadInvasionRules: () => Effect.Effect<InvasionRules | undefined, CommandFailed>;
+    readonly loadArmsTreatyRules: () => Effect.Effect<ArmsTreatyRules | undefined, CommandFailed>;
     readonly loadEventContent: () => Effect.Effect<EventEngineContent | undefined, CommandFailed>;
     readonly loadConstructionEvents: () => Effect.Effect<
       ConstructionEventRules | undefined,
@@ -215,6 +218,8 @@ export function contentArtifactLayer(
       Effect.try({ try: () => loadWarDeclarationRules(), catch: contentUnavailable }),
     loadAiPostureRules: () =>
       Effect.try({ try: () => loadAiPostureRules(), catch: contentUnavailable }),
+    loadArmsTreatyRules: () =>
+      Effect.try({ try: () => loadArmsTreatyRules(), catch: contentUnavailable }),
     loadInvasionRules: () =>
       Effect.try({ try: () => loadInvasionRules(), catch: contentUnavailable }),
     loadEventContent: () =>

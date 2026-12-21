@@ -1,4 +1,7 @@
+import { UNREST_ECONOMY_MESSAGES } from "./unrest-economy-messages.js";
+
 export const TREASURY_REPORT_MESSAGES = {
+  ...UNREST_ECONOMY_MESSAGES,
   "reports.report_treasury.summary": "Treasury closed at {value}",
   "reports.report_treasury.opening": "Opening treasury",
   "reports.report_treasury.revenue": "Naval appropriation",

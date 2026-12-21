@@ -281,6 +281,12 @@ function writeFixture(fixturePath: string, areasYaml: string, routesYaml = DEFAU
 ]
 `,
   );
+  writeFile(
+    fixturePath,
+    "officers.json",
+    `[\n  { "id": "off_uk_1", "nationId": "uk", "name": "Test Uk", "rank": "CAPTAIN", "skill": 50 },
+  { "id": "off_france_1", "nationId": "france", "name": "Test France", "rank": "CAPTAIN", "skill": 50 }\n]\n`,
+  );
 }
 
 function compileFixture(
@@ -306,6 +312,7 @@ function compileFixture(
       diplomacyFiles: ["diplomacy.json"],
       researchFiles: ["research.json"],
       designFiles: [],
+      officerFiles: ["officers.json"],
     },
     signal,
     collector,
@@ -381,6 +388,7 @@ describe("B-6 strategic weather snapshot surface (campaign)", () => {
           diplomacyFiles: ["diplomacy.json"],
           researchFiles: ["research.json"],
           designFiles: [],
+          officerFiles: ["officers.json"],
         },
         signal,
         collector,

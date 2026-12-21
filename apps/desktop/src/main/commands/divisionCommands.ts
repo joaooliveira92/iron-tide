@@ -1,6 +1,7 @@
 import { buildDivisionScreenView } from "@bluewave/campaign-engine";
 import type { CommandBody } from "@bluewave/commands";
 import { sha256Hex } from "@bluewave/deterministic";
+import { officerRefusalFor } from "@bluewave/phase-engine";
 import { Effect } from "effect";
 import type {
   DivisionCommandBody,
@@ -19,17 +20,39 @@ export const inspectDivisionScreenProgram: CommandHandler<"inspectDivisionScreen
 
     const contentArtifact = yield* ContentArtifact;
     const fleetManagement = yield* contentArtifact.loadFleetManagementRules();
-    const view = buildDivisionScreenView(
+    const base = buildDivisionScreenView(
       record.state.snapshot,
       record.playerSlotId,
       fleetManagement?.reorganisationPenalty,
     );
-    if (!view) {
+    if (!base) {
       return yield* new CommandFailed({
         reason: "UNKNOWN_PLAYER_SLOT",
         diagnostics: [`No nation ${record.playerSlotId} in session ${sessionId}`],
       });
     }
+    const officerRules = fleetManagement?.officers;
+    const view =
+      officerRules === undefined
+        ? base
+        : {
+            ...base,
+            divisions: base.divisions.map((division) => ({
+              ...division,
+              eligibleOfficerIds: base.officers
+                .filter(
+                  (officer) =>
+                    officerRefusalFor(
+                      record.state.snapshot,
+                      record.playerSlotId,
+                      division.divisionId,
+                      officer.officerId,
+                      officerRules,
+                    ) === undefined,
+                )
+                .map((officer) => officer.officerId),
+            })),
+          };
     const value: DivisionScreenProjection = {
       ...view,
       revision: currentRevision(record),
@@ -39,16 +62,35 @@ export const inspectDivisionScreenProgram: CommandHandler<"inspectDivisionScreen
   });
 
 export const submitDivisionCommandProgram: CommandHandler<"submitDivisionCommand"> = (payload) =>
-  submitPlayerCommand({
-    sessionId: payload.sessionId,
-    expectedRevision: payload.expectedRevision,
-    transportRequestId: payload.transportRequestId,
-    build: (record) =>
-      planDivisionCommand(
+  Effect.gen(function* () {
+    const command = payload.command;
+    if (command.type === "AssignOfficer") {
+      const sessions = yield* CampaignSessionStore;
+      const record = yield* sessions.get(payload.sessionId);
+      const contentArtifact = yield* ContentArtifact;
+      const rules = (yield* contentArtifact.loadFleetManagementRules())?.officers;
+      const refusal = officerRefusalFor(
+        record.state.snapshot,
         record.playerSlotId,
-        Number(record.state.snapshot.turnNumber),
-        payload.command,
-      ),
+        command.divisionId,
+        command.officerId,
+        rules,
+      );
+      if (refusal !== undefined) {
+        return {
+          outcome: "rejected" as const,
+          reason: refusal.code,
+          diagnostics: [refusal.message],
+        };
+      }
+    }
+    return yield* submitPlayerCommand({
+      sessionId: payload.sessionId,
+      expectedRevision: payload.expectedRevision,
+      transportRequestId: payload.transportRequestId,
+      build: (record) =>
+        planDivisionCommand(record.playerSlotId, Number(record.state.snapshot.turnNumber), command),
+    });
   });
 
 export function newDivisionId(nationId: string, turn: number, flagshipShipId: string): string {

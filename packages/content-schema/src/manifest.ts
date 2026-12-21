@@ -35,6 +35,7 @@ export const RulesetManifestSchema = Schema.Struct({
   warDeclaration: Schema.optional(Schema.Unknown),
   aiPosture: Schema.optional(Schema.Unknown),
   invasion: Schema.optional(Schema.Unknown),
+  armsTreaty: Schema.optional(Schema.Unknown),
   eventResolution: Schema.optional(Schema.Unknown),
   provenance: Schema.optional(ProvenanceSchema),
 });

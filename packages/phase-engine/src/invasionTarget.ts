@@ -17,7 +17,7 @@ import type { PhaseContext } from "./pipeline.js";
 
 export const INVASION_DORMANT = "INVASION_DORMANT" as const;
 
-function storeTargets(ctx: PhaseContext, targets: readonly InvasionTarget[]): void {
+export function storeInvasionTargets(ctx: PhaseContext, targets: readonly InvasionTarget[]): void {
   const current = ctx.snapshot.current;
   const { invasionTargets: _previous, ...wars } = current.wars;
   ctx.snapshot.current = {
@@ -58,7 +58,7 @@ export function applyInvasionTargetCommand(ctx: PhaseContext, body: CommandBody)
       refuse(error._tag, `No invasion target selected for war ${command.warId}`);
       return true;
     }
-    storeTargets(ctx, withoutInvasionTarget(targets, command.warId, command.nationId));
+    storeInvasionTargets(ctx, withoutInvasionTarget(targets, command.warId, command.nationId));
     return true;
   }
   const evaluated = evaluateInvasionTarget(
@@ -73,7 +73,7 @@ export function applyInvasionTargetCommand(ctx: PhaseContext, body: CommandBody)
     refuse(evaluated.failure._tag, `Invasion target ${command.areaId} refused`);
     return true;
   }
-  storeTargets(
+  storeInvasionTargets(
     ctx,
     withInvasionTarget(targets, {
       warId: command.warId,

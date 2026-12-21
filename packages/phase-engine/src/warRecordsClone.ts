@@ -1,5 +1,6 @@
 import type {
   DeclineCounterEntry,
+  InvasionResult,
   InvasionTarget,
   PeaceOffer,
   WarScoreStamp,
@@ -24,6 +25,7 @@ export const WAR_STATE_FIELDS = fields<WarState>()(
   "declineCounters",
   "peaceOffers",
   "invasionTargets",
+  "invasionResults",
   "warScoreStamps",
 );
 
@@ -71,6 +73,17 @@ export function cloneWarScoreStamps(
   return stamps?.map((stamp) => ({ ...stamp }));
 }
 
+export function cloneInvasionResults(
+  results: readonly InvasionResult[] | undefined,
+): InvasionResult[] | undefined {
+  return results?.map((result) => ({
+    ...result,
+    ...(result.transferredPossessionIds === undefined
+      ? {}
+      : { transferredPossessionIds: [...result.transferredPossessionIds] }),
+  }));
+}
+
 export function clonePeaceOffers(
   offers: readonly PeaceOffer[] | undefined,
 ): PeaceOffer[] | undefined {
@@ -86,5 +99,7 @@ export const WAR_OPTIONAL_RECORD_CLONES = {
   peaceOffers: (offers: unknown) => clonePeaceOffers(offers as PeaceOffer[] | undefined),
   invasionTargets: (targets: unknown) =>
     cloneInvasionTargets(targets as InvasionTarget[] | undefined),
+  invasionResults: (results: unknown) =>
+    cloneInvasionResults(results as InvasionResult[] | undefined),
   warScoreStamps: (stamps: unknown) => cloneWarScoreStamps(stamps as WarScoreStamp[] | undefined),
 };

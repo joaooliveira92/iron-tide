@@ -138,6 +138,10 @@ const FIXTURE = {
 ]
 `,
   diplomacy: ``,
+  officers: `[
+  { "id": "off_uk_1", "nationId": "uk", "name": "Test Uk", "rank": "CAPTAIN", "skill": 50 }
+]
+`,
   research: `
 [
   {
@@ -169,6 +173,7 @@ function writeAllFixtureFiles(fixturePath: string): void {
   writeFile(fixturePath, "constructions.json", FIXTURE.constructions);
   writeFile(fixturePath, "diplomacy.json", FIXTURE.diplomacy);
   writeFile(fixturePath, "research.json", FIXTURE.research);
+  writeFile(fixturePath, "officers.json", FIXTURE.officers);
 }
 
 function compileCampaign(fixtureDir: string): { state: CampaignState; contentHash: string } {
@@ -191,6 +196,7 @@ function compileCampaign(fixtureDir: string): { state: CampaignState; contentHas
       diplomacyFiles: [],
       researchFiles: ["research.json"],
       designFiles: [],
+      officerFiles: ["officers.json"],
     },
     signal,
     collector,

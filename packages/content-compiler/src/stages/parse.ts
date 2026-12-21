@@ -76,6 +76,7 @@ export class ParseStage implements CompilerStage<CompilerInput, ParseOutput> {
       research: input.researchFiles ?? [],
       designs: input.designFiles ?? [],
       divisions: input.divisionFiles ?? [],
+      officers: input.officerFiles ?? [],
       events: input.eventFiles ?? [],
       constructionEvents: input.constructionEventFiles ?? [],
       presentation: input.presentationFiles ?? [],

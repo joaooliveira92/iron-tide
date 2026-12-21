@@ -39,6 +39,14 @@ export const UnrestrictedWarfareRulesSchema = Schema.Struct({
   ),
   incidentBp: bp,
   neutralEntryBp: Schema.optional(bp),
+  unrestPerHit: Schema.optional(
+    Schema.Finite.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: 5 })),
+  ),
+});
+
+export const CounterAttackRulesSchema = Schema.Struct({
+  perAswLevelBp: bp,
+  maxBp: bp,
 });
 
 const shareBp = Schema.Finite.check(
@@ -96,6 +104,7 @@ export const SubmarineThreatRulesSchema = Schema.Struct({
   qShipReductionBp: Schema.optional(bp),
   qShipLoss: Schema.optional(QShipLossRulesSchema),
   qShipTechId: Schema.optional(hullType),
+  counterAttack: Schema.optional(CounterAttackRulesSchema),
   unrestricted: Schema.optional(UnrestrictedWarfareRulesSchema),
   fleetSupport: Schema.optional(FleetSupportRulesSchema),
   warshipAttack: Schema.optional(WarshipAttackRulesSchema),

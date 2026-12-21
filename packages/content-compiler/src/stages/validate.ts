@@ -5,6 +5,7 @@ import {
   CampaignDesignSchema,
   CampaignDiplomacySchema,
   CampaignDivisionSchema,
+  CampaignOfficerSchema,
   CampaignEconomySchema,
   CampaignFleetSchema,
   CampaignResearchSchema,
@@ -33,7 +34,6 @@ import {
   validateAgainstSchema,
   type ContentSchema,
   decodeBattleOfferRules,
-  decodeEventResolutionRules,
   decodeFleetManagementRules,
   decodeGunneryRules,
   decodePresenceRules,
@@ -42,10 +42,12 @@ import type { DiagnosticCollector } from "@bluewave/diagnostics";
 import { validateMissilesRules } from "./validateMissiles.js";
 import { validateNavigationRules } from "./validateNavigation.js";
 import { validateDiplomacyRules } from "./validateDiplomacyRules.js";
+import { validateEventResolutionRules } from "./eventRules.js";
 import { validatePresentation, validateUi } from "./validateObjects.js";
 import { validateTerrain, type TerrainValidated } from "./validateTerrain.js";
 
 import type { CampaignCollections, CompilerStage } from "../index.js";
+import { validateDivisionReferences } from "./validateDivisions.js";
 import type { ParseOutput } from "./parse.js";
 
 export interface ValidateOutput {
@@ -81,6 +83,7 @@ export interface ValidateOutput {
   research?: unknown[];
   designs?: unknown[];
   divisions?: unknown[];
+  officers?: unknown[];
   events?: unknown[];
   constructionEvents?: unknown[];
   terrain?: TerrainValidated;
@@ -191,6 +194,7 @@ const CAMPAIGN_COLLECTIONS: readonly CampaignCollection[] = [
     idField: "id",
   },
   { key: "divisions", schema: CampaignDivisionSchema, label: "Division", idField: "id" },
+  { key: "officers", schema: CampaignOfficerSchema, label: "Officer", idField: "id" },
   { key: "events", schema: EventSchema, label: "Event", idField: "id" },
   {
     key: "constructionEvents",
@@ -286,7 +290,12 @@ export class ValidateStage implements CompilerStage<ParseOutput, ValidateOutput>
     validateComponentUpgradeGraph(catalogue, input, collector);
 
     const campaign = validateCampaignCollections(validated, input, collector);
-    validateEventResolutionRules(validated["rulesets"] ?? [], campaign.events ?? [], collector);
+    validateEventResolutionRules(
+      validated["rulesets"] ?? [],
+      campaign.events ?? [],
+      collector,
+      validated["countries"] ?? [],
+    );
 
     const terrain = validateTerrain(
       input,
@@ -330,6 +339,7 @@ export class ValidateStage implements CompilerStage<ParseOutput, ValidateOutput>
       research: [...campaign.research],
       designs: [...campaign.designs],
       divisions: [...(campaign.divisions ?? [])],
+      officers: [...(campaign.officers ?? [])],
       events: [...(campaign.events ?? [])],
       constructionEvents: [...(campaign.constructionEvents ?? [])],
       ...(terrain !== undefined ? { terrain } : {}),
@@ -516,6 +526,7 @@ function validateCampaignCollections(
     research: out["research"] ?? [],
     designs: out["designs"] ?? [],
     divisions: out["divisions"] ?? [],
+    officers: out["officers"] ?? [],
     events: out["events"] ?? [],
     constructionEvents: out["constructionEvents"] ?? [],
   };
@@ -692,61 +703,7 @@ function validateCampaignReferences(
     }
   }
 
-  const divisions = campaign["divisions"] ?? [];
-  if (divisions.length > 0) {
-    const shipLocation = new Map<string, { nationId: string; areaId: string }>();
-    for (const item of campaign["fleets"] ?? []) {
-      const fleet = item as Record<string, unknown>;
-      const areaId = stringValue(fleet["locationAreaId"]);
-      const fleetNationId = stringValue(fleet["nationId"]);
-      for (const ship of Array.isArray(fleet["ships"]) ? (fleet["ships"] as unknown[]) : []) {
-        const shipId = stringValue((ship as Record<string, unknown>)["id"]);
-        if (shipId !== "") shipLocation.set(shipId, { nationId: fleetNationId, areaId });
-      }
-    }
-    for (const item of divisions) {
-      const division = item as Record<string, unknown>;
-      const divisionId = stringValue(division["id"]);
-      const nationId = stringValue(division["nationId"]);
-      const shipOrder = Array.isArray(division["shipOrder"])
-        ? (division["shipOrder"] as unknown[])
-        : [];
-      const areas = new Set<string>();
-      for (const shipId of shipOrder) {
-        if (typeof shipId !== "string") continue;
-        const located = shipLocation.get(shipId);
-        if (located === undefined) {
-          ref(
-            "divisions",
-            "id",
-            divisionId,
-            "shipOrder",
-            `Division '${divisionId}' references unknown ship '${shipId}'`,
-          );
-          continue;
-        }
-        if (located.nationId !== nationId) {
-          ref(
-            "divisions",
-            "id",
-            divisionId,
-            "shipOrder",
-            `Division '${divisionId}' includes ship '${shipId}' of another nation`,
-          );
-        }
-        areas.add(located.areaId);
-      }
-      if (areas.size > 1) {
-        ref(
-          "divisions",
-          "id",
-          divisionId,
-          "shipOrder",
-          `Division '${divisionId}' ships are not co-located (${[...areas].join(", ")})`,
-        );
-      }
-    }
-  }
+  validateDivisionReferences(campaign, ref);
 
   if (technologyIds.size > 0) {
     for (const item of campaign["research"] ?? []) {
@@ -1332,48 +1289,6 @@ function validateBattleOfferRules(
         stage: "validate",
         entityId: rulesetId,
         remediation: `Author every battleOffers value in ruleset '${rulesetId}', or remove the section to leave it dormant`,
-      },
-    );
-  }
-}
-
-function validateEventResolutionRules(
-  rulesets: readonly unknown[],
-  events: readonly unknown[],
-  collector: DiagnosticCollector,
-): void {
-  const carriers = rulesets.filter(
-    (ruleset) => (ruleset as Record<string, unknown>)["eventResolution"] !== undefined,
-  );
-  if (carriers.length > 1)
-    collector.addError(
-      "EVENT_RESOLUTION_RULES_AMBIGUOUS",
-      `More than one ruleset carries an eventResolution section (${carriers.map((r) => String((r as Record<string, unknown>)["id"])).join(", ")}); exactly one may`,
-      { stage: "validate" },
-    );
-  if (carriers.length === 0 && events.length > 0)
-    collector.addError(
-      "EVENT_RESOLUTION_RULES_MISSING",
-      "The pack authors events but no ruleset carries an eventResolution section",
-      {
-        stage: "validate",
-        remediation:
-          "Author the eventResolution section (default answer delay and AI stance weights) in a ruleset, or remove the events",
-      },
-    );
-  for (const ruleset of rulesets) {
-    const record = ruleset as Record<string, unknown>;
-    if (record["eventResolution"] === undefined) continue;
-    const rulesetId = String(record["id"]);
-    const decoded = decodeEventResolutionRules(record["eventResolution"]);
-    if (decoded.ok) continue;
-    collector.addError(
-      "EVENT_RESOLUTION_RULES_INVALID",
-      `Ruleset '${rulesetId}' eventResolution section is invalid at '${decoded.field}': ${decoded.message}`,
-      {
-        stage: "validate",
-        entityId: rulesetId,
-        remediation: `Author every eventResolution value in ruleset '${rulesetId}', or remove the section and the events`,
       },
     );
   }

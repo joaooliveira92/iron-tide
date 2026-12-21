@@ -19,13 +19,15 @@
       "events/limited-democracy.ts",
       "events/autocratic.ts",
       "events/eastern.ts",
-      "events/crises.ts"
+      "events/crises.ts",
+      "events/pressure.ts"
     ],
     "terrain": ["terrain.ts"],
     "diplomacy": ["diplomacy.ts"],
     "research": ["research.ts"],
     "designs": ["designs.ts"],
     "divisions": ["divisions.ts"],
+    "officers": ["officers.ts"],
     "presentation": ["presentation.ts"],
     "ui": ["ui/en-US.yaml"]
   },

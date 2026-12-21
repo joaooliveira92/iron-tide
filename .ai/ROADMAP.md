@@ -48,4 +48,4 @@ acceptance criteria and evidence live in `.ai/SPRINT-PLAN.md`.
 - A capability counts only when a deterministic test drives it from a compiled
   campaign month and observes authoritative state.
 - Determinism, boundary decoding and the runtime-free renderer are not traded away.
-- Values the manual lacks are researched or escalated, never invented.
+- Values the manual lacks are authored PROVISIONAL with a `Research` discussion; never blockers, never presented as sourced.

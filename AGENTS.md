@@ -8,11 +8,11 @@ Read in order: `README.md`, `.ai/ENGINEERING-CONTRACT.md`, `RULES.md`, `.ai/REQU
 
 ## Agent workflow
 
-- Standing user authorization: use the `search`, `grep`, `audit`, `runner` subagents (`.claude/agents/`) without asking, for repo-wide searches, call-site hunts, diff audits, and test runs over ~30 s. They return paths, one-line summaries, or failures only.
+- Standing user authorization: use the `search`, `grep`, `audit`, `runner` subagents (`.claude/agents/`) without asking, for repo-wide searches, call-site hunts, diff audits, and test runs over ~30 s.
 - Start from the handoff or brief if given; do not re-derive it.
 - Context cap: hooks warn at 150k tokens and block a resume above 200k (`scripts/data/agent-context-policy.json`). At the warning, commit and write the handoff (`handoff` skill). [Context efficiency](docs/agents/context-efficiency.md).
 - `pnpm agent:map <symbol|path>` before reading (read by range); `pnpm verify:affected` before committing; `pnpm heavy <cmd>`, never `sleep`. [Agent tools](docs/agents/agent-tools.md).
-- Size the task, then follow [Delivery](#delivery). **T0** one file, docs or config: no brief. **T1** default: a short [task prompt](.ai/templates/task-prompt.md). **T2** multi-session or foggy: a [task brief](.ai/templates/task-brief.md) and [ORCHESTRATION](.ai/ORCHESTRATION.md). Problem and evidence, then the simplest solution; log routine decisions and continue. [Lifecycle](docs/agents/task-lifecycle.md), [rollback](docs/agents/rollback.md), [access](docs/agents/autonomy-and-access.md). State: `pnpm worktrees status|inbox`.
+- Size the task, then follow [Delivery](#delivery). **T0** one file, docs or config: no brief. **T1** one capability: a short [task prompt](.ai/templates/task-prompt.md). **T2** default for roadmap work: a [task brief](.ai/templates/task-brief.md) and [ORCHESTRATION](.ai/ORCHESTRATION.md). Pick the best design that fully solves it ([Ambition](docs/agents/ambition.md)); log routine decisions. [Lifecycle](docs/agents/task-lifecycle.md), [rollback](docs/agents/rollback.md), [access](docs/agents/autonomy-and-access.md). State: `pnpm worktrees status|inbox`.
 
 ## Rules
 
@@ -42,7 +42,7 @@ Steps 1–2 need no permission.
 2. **Push early** and open a **draft PR into `dev`** (only `pr: none` opts out). Containers are ephemeral.
 3. **Verify**: `pnpm verify:affected` while iterating; `pnpm preflight`, `pnpm test:scripts`, `pnpm check` on the final commit. Await every gate you start; never end a turn with one pending. If a gate cannot run here, CI is the gate: subscribe to the PR.
 4. **Ready** when gates are green, the tree is clean, the subject is Conventional and ACS are met. The PR body lists each gate as `passed`, `failed` or `not run (reason)`.
-5. **Merge** only with the brief's authority, else a human merges. No force-push or history rewrite; no secrets, `.env`, stores, caches, machine config. Delete the branch after merge only.
+5. **Merge** your own PR into `dev` when gates and CI are green, never `main`. No force-push or history rewrite; no secrets, `.env`, stores, caches, machine config. Delete the branch after merge only.
 6. **Report** `READY`, `DRAFT (gates pending: <which>)` or `BLOCKED (<stop condition>)` first, then the PR link and observed versus assumed.
 
 ## Shipping bar
@@ -57,6 +57,6 @@ Playable, Seen (`pnpm snap` for UI), Tunable, Reachable, Explainable, Measured: 
 
 ## Stop conditions
 
-Write a decision request (`.ai/templates/decision-request.md`) and stop when: plausible interpretations change gameplay; design contradicts itself; required high-authority content is missing; repair would fabricate canonical information; migration changes unapproved authoritative outcomes; a fix expands into a deferred subsystem; destructive data or history rewrite is needed; credentials/secrets/signing/publishing are involved; a dependency raises licence/security concern; determinism cannot be demonstrated; a golden hash changes without understood cause.
+Write a decision request (`.ai/templates/decision-request.md`) and stop that task (take the next) when: design contradicts itself; repair would fabricate canonical information; migration changes unapproved authoritative outcomes; a fix expands into a deferred subsystem; destructive data or history rewrite is needed; credentials/secrets/signing/publishing are involved; a dependency raises licence/security concern; determinism cannot be demonstrated; a golden hash changes without understood cause.
 
-Do not stop for routine design choices.
+Do not stop for routine choices, missing sourced numbers (PROVISIONAL) or plausible readings (pick, make tunable).

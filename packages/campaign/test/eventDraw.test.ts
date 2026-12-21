@@ -4,6 +4,7 @@ import type {
   GovernmentType,
   NationTrait,
 } from "@bluewave/content-schema";
+import { SafeInt } from "@bluewave/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   aiStanceWeights,
@@ -176,6 +177,54 @@ describe("eventIneligibleReason", () => {
       eventIneligibleReason(gated, context({ relations: [relation("france", "uk", 7)] })),
     ).toBeUndefined();
     expect(eventIneligibleReason(gated, context({ relations: [] }))).toBe("TENSION_RANGE");
+  });
+
+  it("restricts an event to the named nations", () => {
+    const gated = event({ gates: { nationIds: ["germany"] } });
+    expect(eventIneligibleReason(gated, context())).toBe("NATION");
+    expect(
+      eventIneligibleReason(gated, context({ nation: { id: "germany", traits: [] } })),
+    ).toBeUndefined();
+  });
+
+  it("opens the naval pressure gate only when a partner's naval budget reaches the ratio of ours", () => {
+    const gated = event({ gates: { navalPressure: { rivalBudgetBp: 6_000 } } });
+    const rate = SafeInt(1_000);
+    const peers = (france: number) => [
+      { id: "uk", income: SafeInt(100), navalAppropriationRateBp: rate },
+      { id: "france", income: SafeInt(france), navalAppropriationRateBp: rate },
+      { id: "russia", income: SafeInt(500), navalAppropriationRateBp: rate },
+    ];
+    const own = { id: "uk", traits: [], income: SafeInt(100), navalAppropriationRateBp: rate };
+    expect(eventIneligibleReason(gated, context({ nation: own, peers: peers(59) }))).toBe(
+      "NAVAL_PRESSURE",
+    );
+    expect(
+      eventIneligibleReason(gated, context({ nation: own, peers: peers(60) })),
+    ).toBeUndefined();
+    expect(eventIneligibleReason(gated, context({ nation: own }))).toBe("NAVAL_PRESSURE");
+    expect(
+      eventIneligibleReason(
+        gated,
+        context({ nation: { ...own, income: SafeInt(0) }, peers: peers(1) }),
+      ),
+    ).toBe("NAVAL_PRESSURE");
+  });
+
+  it("opens the treasury surplus gate at the income multiple", () => {
+    const gated = event({ gates: { treasurySurplus: { minMonthsOfIncome: 24 } } });
+    const nation = (treasury: number, income = 30) => ({
+      id: "germany",
+      traits: [],
+      treasury: SafeInt(treasury),
+      income: SafeInt(income),
+    });
+    expect(eventIneligibleReason(gated, context({ nation: nation(719) }))).toBe("TREASURY_SURPLUS");
+    expect(eventIneligibleReason(gated, context({ nation: nation(720) }))).toBeUndefined();
+    expect(eventIneligibleReason(gated, context({ nation: nation(5_000, 0) }))).toBe(
+      "TREASURY_SURPLUS",
+    );
+    expect(eventIneligibleReason(gated, context())).toBe("TREASURY_SURPLUS");
   });
 
   it("enforces required and excluded traits and flags", () => {

@@ -394,13 +394,26 @@
       "player_verb": "Assign or relieve an officer",
       "status": "reachable",
       "engine_package": "phase-engine",
-      "engine_modules": [],
+      "engine_modules": ["officerAssignmentCheck"],
       "engine_symbols": ["applyOfficerCommand"],
       "main_commands": ["inspectDivisionScreen", "submitDivisionCommand"],
       "renderer_screen": "screens/fleet/organization/FleetOrganizationSection.tsx",
       "evidence_test": "apps/desktop/src/renderer/screens/fleet/organization/FleetOrganizationView.test.tsx",
       "decision": null,
       "note": "The fleet organization card lists the officer corps, assigns an unassigned officer to a vacant command and relieves an appointed one."
+    },
+    {
+      "id": "officer-trait-effects",
+      "player_verb": "See an officer trait change battle accuracy",
+      "status": "dormant-by-decision",
+      "engine_package": "combat",
+      "engine_modules": [],
+      "engine_symbols": [],
+      "main_commands": [],
+      "renderer_screen": null,
+      "evidence_test": null,
+      "decision": "#585",
+      "note": "Consumer: battles (#422)."
     },
     {
       "id": "prestige",
@@ -498,28 +511,66 @@
       "decision": null
     },
     {
-      "id": "invasion-target",
-      "player_verb": "Select or cancel an invasion target within range",
+      "id": "arms-treaty",
+      "player_verb": "Be bound by an arms limitation treaty, cheat on it or see it break",
       "status": "dormant-by-decision",
       "engine_package": "phase-engine",
       "engine_modules": [],
-      "engine_symbols": ["applyInvasionTargetCommand"],
+      "engine_symbols": ["applyArmsTreatyForMonth", "applyRepudiateTreatyCommand"],
       "main_commands": [],
       "renderer_screen": null,
       "evidence_test": null,
-      "decision": "#1003"
+      "decision": "#398"
+    },
+    {
+      "id": "invasion-target",
+      "player_verb": "Select or cancel an invasion target within range",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": ["applyInvasionTargetCommand"],
+      "main_commands": ["submitDiplomacyCommand"],
+      "renderer_screen": "screens/diplomacy/components/InvasionPlanPanel.tsx",
+      "evidence_test": "apps/desktop/src/main/commands/diplomacyInvasion.test.ts",
+      "decision": null
     },
     {
       "id": "invasion-range",
       "player_verb": "See how far an invasion can reach and what changes it",
-      "status": "dormant-by-decision",
+      "status": "reachable",
       "engine_package": "campaign-engine",
       "engine_modules": [],
-      "engine_symbols": ["buildStrategicMapView"],
+      "engine_symbols": ["buildInvasionViews"],
+      "main_commands": ["inspectDiplomacyScreen"],
+      "renderer_screen": "screens/diplomacy/components/InvasionPlanPanel.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/diplomacy/components/InvasionPlanPanel.test.tsx",
+      "decision": null
+    },
+    {
+      "id": "invasion-launch-landing",
+      "player_verb": "Watch the navy launch an invasion, fight the escort battle and take the possession",
+      "status": "reachable",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": [],
+      "main_commands": ["commitMonth"],
+      "renderer_screen": "screens/overview/components/MonthReportInvasionSection.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/overview/components/MonthReportInvasionSection.test.tsx",
+      "decision": null,
+      "note": "Launch odds are a PROVISIONAL curve in the 1880 ruleset (invasion.launch). INVASION battles are unavoidable and ride the existing battle offer flow."
+    },
+    {
+      "id": "invasion-surprise-attack",
+      "player_verb": "Open a war with a surprise strike on the enemy fleet at anchor before 1925",
+      "status": "dormant-by-decision",
+      "engine_package": "phase-engine",
+      "engine_modules": [],
+      "engine_symbols": [],
       "main_commands": [],
       "renderer_screen": null,
       "evidence_test": null,
-      "decision": "#1003"
+      "decision": "#1004",
+      "note": "Fires only for nations holding the surprise_attack trait; no 1880 nation is authored with it, so assigning traits needs an owner decision."
     },
     {
       "id": "presence-revolt-pressure",
@@ -1097,6 +1148,32 @@
       "evidence_test": null,
       "decision": null,
       "note": "Test seam used by the debug e2e spec."
+    },
+    {
+      "id": "unrest-economy-drag",
+      "player_verb": "See unrest slow growth, colony income and the research cap on the Treasury screen",
+      "status": "reachable",
+      "engine_package": "campaign-engine",
+      "engine_modules": [],
+      "engine_symbols": ["explainUnrestEconomy"],
+      "main_commands": ["resolveTurn", "inspectCampaign"],
+      "renderer_screen": "screens/treasury/TreasuryScreen.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/treasury/TreasuryScreen.test.tsx",
+      "decision": null,
+      "note": "Decision #1106: unrest drags growth, colony income and the research cap beyond the budget brake; tunable by the unrest economy block (PROVISIONAL)."
+    },
+    {
+      "id": "colony-income-decay",
+      "player_verb": "See colony income and its time decay in the monthly economy outlook",
+      "status": "reachable",
+      "engine_package": "campaign-engine",
+      "engine_modules": [],
+      "engine_symbols": ["explainEconomyNet"],
+      "main_commands": ["resolveTurn", "inspectCampaign"],
+      "renderer_screen": "screens/treasury/TreasuryScreen.tsx",
+      "evidence_test": "apps/desktop/src/renderer/screens/treasury/TreasuryScreen.test.tsx",
+      "decision": null,
+      "note": "Colony income from possession values (#1104), included in the outlook (#1150); values PROVISIONAL."
     }
   ]
 }

@@ -146,6 +146,19 @@ export interface MonthlyReportRevolution {
   readonly governmentAfter: string;
 }
 
+export interface MonthlyReportInvasion {
+  readonly warId: string;
+  readonly invaderId: string;
+  readonly defenderId: string;
+  readonly areaId: string;
+  readonly outcome: string;
+  readonly marginBp: number;
+  readonly probabilityBp: number;
+  readonly battleId?: string;
+  readonly transferredPossessionIds?: readonly string[];
+  readonly explanation?: ExplanationTree;
+}
+
 export interface MonthlyReportUnrestChange {
   readonly reasonCode: string;
   readonly delta: number;
@@ -197,6 +210,7 @@ export interface MonthlyReportEntry {
   readonly unrest?: MonthlyReportUnrest;
   readonly foreignRevolutions?: readonly MonthlyReportRevolution[];
   readonly neutralWars?: readonly MonthlyReportNeutralWar[];
+  readonly invasions?: readonly MonthlyReportInvasion[];
 }
 
 export interface MonthlyReports {

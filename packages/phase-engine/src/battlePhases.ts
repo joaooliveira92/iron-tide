@@ -20,6 +20,7 @@ import { battleAbsencesFor } from "./battleAbsences.js";
 import { battleMinefieldsOf, battleTerrainOf } from "./battleTerrain.js";
 import { gunQualityRulesForBattle } from "./battleGunQuality.js";
 import { trainingEffectsFor } from "./battleTraining.js";
+import { traitAccuracyFor } from "./officerAssignmentCheck.js";
 import { applyBattleExperience } from "./battleExperience.js";
 import {
   applyDecline,
@@ -31,6 +32,14 @@ import {
 } from "./battleOffer.js";
 import { battleOfferAnsweredEvent } from "./events.js";
 import { applyRecordedBattleResult, consumeBattleResult } from "./interruption.js";
+import { runInvasionLaunches } from "./invasionLaunch.js";
+import { settleInvasionBattles } from "./invasionSettle.js";
+import {
+  fleetsHolding,
+  isScriptedManifest,
+  withdrawUnassembledInvasions,
+} from "./scriptedBattles.js";
+import { runSurpriseAttacks } from "./surpriseAttack.js";
 import type { MonthPhase, PhaseContext, PhaseRunOutcome } from "./pipeline.js";
 import { applyRaiderBattleDispositions } from "./raiderBattleDisposition.js";
 import { applyPrestigeChange } from "./prestigeApplication.js";
@@ -52,6 +61,8 @@ export function runBattleGenerationPhase(ctx: PhaseContext): PhaseRunOutcome {
       ? undefined
       : { FLEET_BATTLE: engagement.fleetBattle, CRUISER_BATTLE: engagement.cruiserBattle };
 
+  const scriptedEngagements = [...runInvasionLaunches(ctx), ...runSurpriseAttacks(ctx)];
+
   const generated = generate({
     snapshot: ctx.snapshot.current,
     campaignMonth,
@@ -65,10 +76,13 @@ export function runBattleGenerationPhase(ctx: PhaseContext): PhaseRunOutcome {
     resolveReadiness: (shipId) => resolveCampaignBattleReadiness(ctx.snapshot.current, shipId),
     ...(minimumStrength === undefined ? {} : { minimumStrength }),
     raiderEncounters: ctx.raiderEncounters ?? [],
+    ...(scriptedEngagements.length === 0 ? {} : { scriptedEngagements }),
   });
 
   const surviving = applyEnemyDeclines(ctx, generated);
   const generationResult = applySupportForces(ctx, surviving);
+
+  withdrawUnassembledInvasions(ctx, scriptedEngagements, generationResult.battleIds);
 
   if (generationResult.battleIds.length === 0) return { status: "continue" };
 
@@ -80,8 +94,13 @@ export function runBattleGenerationPhase(ctx: PhaseContext): PhaseRunOutcome {
 
   const newBattles: BattleInstance[] = generationResult.battleIds.map((battleId, i) => {
     const manifest = generationResult.manifests[i]!;
-    const attackerFleetIds = fleetsInArea(manifest.attackerId, manifest.areaId);
-    const defenderFleetIds = fleetsInArea(manifest.defenderId, manifest.areaId);
+    const named = isScriptedManifest(manifest);
+    const attackerFleetIds = named
+      ? fleetsHolding(ctx.snapshot.current, manifest.attackerId, manifest.persistentAssets)
+      : fleetsInArea(manifest.attackerId, manifest.areaId);
+    const defenderFleetIds = named
+      ? fleetsHolding(ctx.snapshot.current, manifest.defenderId, manifest.persistentAssets)
+      : fleetsInArea(manifest.defenderId, manifest.areaId);
     const absences =
       ctx.fleetManagement !== undefined &&
       ctx.playerNationId !== undefined &&
@@ -156,6 +175,10 @@ export function runBattleResolutionPhase(ctx: PhaseContext): PhaseRunOutcome {
     resolveBattle(ctx, battle, resolver, randomEngine);
     if (ctx.interruption?.suspended !== undefined) return { status: "finish", success: true };
   }
+  settleInvasionBattles(
+    ctx,
+    battles.map((b) => b["id"]),
+  );
   applyRaiderBattleDispositions(
     ctx,
     battles.map((b) => b["id"]),
@@ -378,6 +401,7 @@ function resolveViaTacticalAuto(
         divisions: attacker["divisions"],
         officers: attacker["officers"],
         trainingEffects: trainingEffectsFor(attacker, ctx.fleetManagement),
+        ...traitAccuracyFor(ctx.fleetManagement?.officers),
       },
       defender: {
         nationId: defender["id"],
@@ -386,6 +410,7 @@ function resolveViaTacticalAuto(
         divisions: defender["divisions"],
         officers: defender["officers"],
         trainingEffects: trainingEffectsFor(defender, ctx.fleetManagement),
+        ...traitAccuracyFor(ctx.fleetManagement?.officers),
       },
       strategicWeather,
       campaignSeed: ctx.rng.seed(),
@@ -443,13 +468,13 @@ function resolveViaTacticalAuto(
 export const battleGenerationPhase: MonthPhase = {
   id: "battle_generation",
   name: "Battle Generation",
-  permissions: { reads: "all", writes: ["nations", "wars"], rng: true },
+  permissions: { reads: "all", writes: ["nations", "wars", "world"], rng: true },
   run: runBattleGenerationPhase,
 };
 
 export const battleResolutionPhase: MonthPhase = {
   id: "battle_resolution",
   name: "Battle Resolution",
-  permissions: { reads: "all", writes: ["nations", "wars", "politics"], rng: true },
+  permissions: { reads: "all", writes: ["nations", "wars", "politics", "world"], rng: true },
   run: runBattleResolutionPhase,
 };

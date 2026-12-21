@@ -243,7 +243,7 @@ export function invasionRangeReadout(
 ): Result.Result<InvasionRangeReadout, InvasionNotAtWar> {
   const war = snapshot.wars.wars.find((w) => w.id === warId);
   const side = war === undefined ? null : sideOf(war, invaderId);
-  if (war === undefined || war.status !== "ACTIVE" || side === null)
+  if (war === undefined || war.status === "ENDED" || side === null)
     return Result.fail(new InvasionNotAtWar({ warId, invaderId }));
   const friendly = side === "attacker" ? war.attackerSideMembers : war.defenderSideMembers;
   const enemies = side === "attacker" ? war.defenderSideMembers : war.attackerSideMembers;
