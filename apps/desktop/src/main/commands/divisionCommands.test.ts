@@ -590,7 +590,9 @@ describe("division commands", () => {
         payload("officer-rank", add, { expectedRevision: rev + 1, transportRequestId: "add" }),
       );
       await commit("officer-rank", rev + 1);
-      expect((await view("officer-rank")).divisions[0]!.ships.length).toBe(2);
+      const grown = (await view("officer-rank")).divisions[0]!;
+      expect(grown.ships.length).toBe(2);
+      expect(grown.eligibleOfficerIds).not.toContain(captain.officerId);
 
       const assign = { type: "AssignOfficer", divisionId, officerId: captain.officerId } as const;
       const refused = await submitDivisionCommand(

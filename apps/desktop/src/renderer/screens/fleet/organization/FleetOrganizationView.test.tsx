@@ -439,6 +439,20 @@ describe("FleetOrganizationView", () => {
     expect(send).toHaveBeenCalledWith({ type: "RelieveOfficer", divisionId: "div_1" });
   });
 
+  it("offers only officers the engine rank table allows for the division", () => {
+    renderView(
+      makeState({
+        divisions: [division({ eligibleOfficerIds: ["off_2"] })],
+        officers: [
+          { officerId: "off_1", name: "Low Rank", rank: "CAPTAIN", skill: 41 },
+          { officerId: "off_2", name: "High Rank", rank: "COMMODORE", skill: 55 },
+        ],
+      }),
+    );
+    expect(screen.queryByText(/Low Rank/)).toBeNull();
+    expect(screen.getByText(/Commodore High Rank/)).toBeTruthy();
+  });
+
   it("shows the commander's traits on the card and in the officer list", () => {
     renderView(
       makeState({

@@ -20,17 +20,39 @@ export const inspectDivisionScreenProgram: CommandHandler<"inspectDivisionScreen
 
     const contentArtifact = yield* ContentArtifact;
     const fleetManagement = yield* contentArtifact.loadFleetManagementRules();
-    const view = buildDivisionScreenView(
+    const base = buildDivisionScreenView(
       record.state.snapshot,
       record.playerSlotId,
       fleetManagement?.reorganisationPenalty,
     );
-    if (!view) {
+    if (!base) {
       return yield* new CommandFailed({
         reason: "UNKNOWN_PLAYER_SLOT",
         diagnostics: [`No nation ${record.playerSlotId} in session ${sessionId}`],
       });
     }
+    const officerRules = fleetManagement?.officers;
+    const view =
+      officerRules === undefined
+        ? base
+        : {
+            ...base,
+            divisions: base.divisions.map((division) => ({
+              ...division,
+              eligibleOfficerIds: base.officers
+                .filter(
+                  (officer) =>
+                    officerRefusalFor(
+                      record.state.snapshot,
+                      record.playerSlotId,
+                      division.divisionId,
+                      officer.officerId,
+                      officerRules,
+                    ) === undefined,
+                )
+                .map((officer) => officer.officerId),
+            })),
+          };
     const value: DivisionScreenProjection = {
       ...view,
       revision: currentRevision(record),

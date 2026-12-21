@@ -49,6 +49,7 @@ export interface DivisionOfficerView {
 
 export interface DivisionView {
   readonly divisionId: string;
+  readonly eligibleOfficerIds?: readonly string[];
   readonly role: string;
   readonly formation: string;
   readonly flagshipShipId: string;
