@@ -39,6 +39,7 @@ function blockadedWar(attackerWarScore: number): CampaignSnapshot {
           relation: "at_war",
           tension: SafeInt(10),
           nap: false,
+          since: "1880-01",
         },
       ],
       shells: {},
