@@ -13,6 +13,7 @@ import {
   navalBudgetOf as navalBudgetOfNation,
   planTensionDrift,
   resolveTensionDriftStep,
+  SURRENDER_SCORE,
   TENSION_DRIFT_DRAW_RANGE_BP,
   TENSION_DRIFT_STREAM_FAMILY,
   TENSION_PEACE,
@@ -491,10 +492,23 @@ function applyWarExhaustionForMonth(ctx: PhaseContext): void {
   ctx.snapshot.write("politics", snapshot.politics);
 }
 
-export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
+function applyBlockadeScoreForMonth(ctx: PhaseContext): void {
   const wars = ctx.snapshot.read("wars");
-  const next = resolveDiplomacyWars(wars, ctx.campaignMonth);
-  if (next !== wars) ctx.snapshot.write("wars", next);
+  const scored = resolveDiplomacyWars(wars, ctx.campaignMonth);
+  if (scored === wars) return;
+  const politics = ctx.snapshot.read("politics");
+  let snapshot = { wars: scored, politics };
+  for (const war of scored.wars) {
+    if (wars.wars.includes(war)) continue;
+    if (war.attackerWarScore >= SURRENDER_SCORE || war.defenderWarScore >= SURRENDER_SCORE)
+      snapshot = settleWar(snapshot, war.id, ctx.campaignMonth);
+  }
+  ctx.snapshot.write("wars", snapshot.wars);
+  if (snapshot.politics !== politics) ctx.snapshot.write("politics", snapshot.politics);
+}
+
+export function runDiplomacyPhase(ctx: PhaseContext): PhaseRunOutcome {
+  applyBlockadeScoreForMonth(ctx);
   applyExerciseTensionForMonth(ctx);
   applyTensionDriftForMonth(ctx);
   applyArmsTreatyForMonth(ctx);
