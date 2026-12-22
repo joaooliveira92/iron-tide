@@ -710,6 +710,7 @@ describe("Full-slice integration", () => {
       "ai_planning",
       "ai_procurement",
       "appropriation",
+      "base_limits",
       "battle_generation",
       "battle_resolution",
       "fleet_movement",
@@ -726,8 +727,7 @@ describe("Full-slice integration", () => {
     expect(openingPhase.permissions.rng).toBe(false);
     expect(openingPhase.permissions.writes).toEqual([]);
 
-    const commandCollectPhase = monthPipeline.nodes.find((n) => n.id === "command_collection")!;
-    expect(commandCollectPhase.permissions.rng).toBe(false);
+    expect(rngPhases.map((node) => node.id)).not.toContain("command_collection");
   });
 
   it("13. A phase that writes a resource it lacks permission for fails closed with a diagnostic", () => {
