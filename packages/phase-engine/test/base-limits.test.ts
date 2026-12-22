@@ -75,6 +75,48 @@ function peace(count: number, ports: PortData[] = [], loc = BATTLE_AREA): Campai
 const gbrShips = (r: { finalSnapshot: CampaignSnapshot }): Ship[] =>
   r.finalSnapshot.nations.get(ATTACKER_NATION)!.fleets.flatMap((f) => f.ships);
 
+describe("over-base maintenance breakdown", () => {
+  const breakdownRun = (chanceBp: number) =>
+    new MonthExecutor().execute(
+      peace(4, [port(1)]),
+      [],
+      CAMPAIGN_SEED,
+      new DiagnosticCollector(),
+      undefined,
+      {
+        presence: {
+          ...FIXTURE_PRESENCE,
+          baseLimits: { ...FIXTURE_BASE_LIMITS, breakdown: { chanceBp, repairMonths: 3 } },
+        },
+      },
+    );
+  const reasons = (r: ReturnType<typeof breakdownRun>) =>
+    r.eventLedger.all.flatMap((e) =>
+      e.body.kind === "ShipReadinessChanged" && e.body.nationId === ATTACKER_NATION
+        ? [`${e.body.shipId}:${e.body.reason}`]
+        : [],
+    );
+
+  it("sends only over-base ships into repair and reports why", () => {
+    const result = breakdownRun(10_000);
+    expect(gbrShips(result).map((s) => [s.id, s.readiness])).toEqual([
+      ["g1", "ACTIVE"],
+      ["g2", "ACTIVE"],
+      ["g3", "REPAIR"],
+      ["g4", "REPAIR"],
+    ]);
+    expect(reasons(result)).toEqual(["g3:MAINTENANCE_BREAKDOWN", "g4:MAINTENANCE_BREAKDOWN"]);
+  });
+
+  it("never breaks down at zero chance", () => {
+    expect(gbrShips(breakdownRun(0)).every((s) => s.readiness === "ACTIVE")).toBe(true);
+  });
+
+  it("draws the same breakdowns from the same seed", () => {
+    expect(hash(breakdownRun(5_000))).toBe(hash(breakdownRun(5_000)));
+  });
+});
+
 describe("S-5 08: base limits at month end", () => {
   it("flags the ships beyond a small-base area's limit and applies the S-1 crew consequence", () => {
     const ships = gbrShips(run(peace(4, [port(1)]), true));

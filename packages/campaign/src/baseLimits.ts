@@ -7,6 +7,7 @@ export interface BaseLimitRules {
   readonly occupyingStates: readonly ShipReadinessState[];
   readonly maintenanceAdderBp: number;
   readonly crewQualityReduction: number;
+  readonly breakdown?: { readonly chanceBp: number; readonly repairMonths: number } | undefined;
 }
 
 export interface BaseLimitRow {

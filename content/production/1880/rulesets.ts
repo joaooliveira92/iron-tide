@@ -927,6 +927,7 @@ export default list(RulesetManifestSchema, [
         occupyingStates: ["ACTIVE", "RESERVE", "WORKING_UP", "REPAIR"],
         maintenanceAdderBp: 2500,
         crewQualityReduction: 2,
+        breakdown: { chanceBp: 500, repairMonths: 3 },
       },
       provenance: {
         sourceStatus: "BALANCE_TARGET",

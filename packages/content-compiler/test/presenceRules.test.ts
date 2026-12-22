@@ -148,6 +148,9 @@ describe("S-5 presence ruleset section", () => {
       { maintenanceAdderBp: 1.5 },
       { crewQualityReduction: 101 },
       { crewQualityReduction: -1 },
+      { breakdown: { chanceBp: 10_001, repairMonths: 3 } },
+      { breakdown: { chanceBp: 500, repairMonths: 0 } },
+      { breakdown: { chanceBp: 500, repairMonths: 3, extra: 1 } },
       { surprise: 1 },
     ];
     for (const extra of bad) {

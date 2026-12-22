@@ -17,6 +17,18 @@ export const BaseLimitRulesSchema = Schema.Struct({
     Schema.isInt(),
     Schema.isBetween({ minimum: 0, maximum: 100 }),
   ),
+  breakdown: Schema.optional(
+    Schema.Struct({
+      chanceBp: Schema.Finite.check(
+        Schema.isInt(),
+        Schema.isBetween({ minimum: 0, maximum: 10_000 }),
+      ),
+      repairMonths: Schema.Finite.check(
+        Schema.isInt(),
+        Schema.isBetween({ minimum: 1, maximum: 120 }),
+      ),
+    }),
+  ),
 });
 
 const basisPointsRate = Schema.Finite.check(
