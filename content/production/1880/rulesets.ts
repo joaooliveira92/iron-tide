@@ -463,6 +463,7 @@ export default list(RulesetManifestSchema, [
       tensionThreshold: 8,
       minimumNavalStrengthRatioBp: 5_000,
       withdrawalStrengthRatioBp: 5_000,
+      blockadeMinimumShips: 1,
       warExhaustionMonths: 24,
       traitModifiers: {
         surprise_attack: { tensionThresholdOffset: -1, minimumNavalStrengthRatioOffsetBp: -1_000 },

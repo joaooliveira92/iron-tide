@@ -1,4 +1,5 @@
 import { AiPhaseExecutor } from "@bluewave/ai";
+import { compareCodePoints } from "@bluewave/deterministic";
 import { researchPriorityAllocation } from "@bluewave/ship-design";
 import { accelerationTermsFor } from "./constructionAcceleration.js";
 import { TENSION_ALLIANCE, TENSION_PEACE } from "@bluewave/campaign";
@@ -422,8 +423,10 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
           playerNationId: ctx.playerNationId,
           tradeProtection: ctx.engineOptions?.tradeProtection,
         };
-  for (const slot of ctx.slots) {
-    if (slot["type"] !== "ai") continue;
+  const aiSlots = ctx.slots
+    .filter((slot) => slot["type"] === "ai")
+    .sort((a, b) => compareCodePoints(a["nationId"], b["nationId"]));
+  for (const slot of aiSlots) {
     const nationId = slot["nationId"];
     let researchAllocation: Record<string, number> | undefined;
     const profile = shipBuilding?.navalProfileFor(nationId, ctx.campaignMonth) ?? null;
@@ -466,6 +469,12 @@ export function runAiPlanningPhase(ctx: PhaseContext): PhaseRunOutcome {
         ctx.snapshot.current = applyDeclareWar(
           ctx.snapshot.current,
           body as DeclareWarCommand,
+          campaignMonth,
+        );
+      } else if (body["type"] === "DeclareBlockade") {
+        ctx.snapshot.current = applyDeclareBlockade(
+          ctx.snapshot.current,
+          body as DeclareBlockadeCommand,
           campaignMonth,
         );
       } else if (body["type"] === "MoveFleet") {

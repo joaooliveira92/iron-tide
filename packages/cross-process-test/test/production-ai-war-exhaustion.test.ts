@@ -5,7 +5,7 @@ import { compileProductionCampaign } from "../src/production-pack.js";
 import { advance } from "../src/replay-corpus/corpus.js";
 
 const SEED = "production-ai-war-exhaustion";
-const MONTHS = 60;
+const MONTHS = 90;
 const EXHAUSTION_MONTHS = 24;
 
 const { state } = compileProductionCampaign();
@@ -37,7 +37,7 @@ describe("AI-versus-AI war exhaustion on production 1880 (#1021)", () => {
   const history = run(allAi, MONTHS);
   const final = history[MONTHS - 1]!;
 
-  it("leaves neither stalemated war open at month 60", () => {
+  it("leaves neither stalemated war open at month 90", () => {
     const open = openWars(final);
     expect(open).not.toContain("france>germany");
     expect(open).not.toContain("russia>ottoman_empire");
@@ -50,8 +50,12 @@ describe("AI-versus-AI war exhaustion on production 1880 (#1021)", () => {
     expect(first).toBeDefined();
     const war = first!.wars.wars.find((w) => w.id === "war_france_germany_1880-01")!;
     expect(war.endDate).toBeDefined();
-    expect(war.attackerWarScore).toBe(0);
-    expect(war.defenderWarScore).toBe(0);
+    const index = history.indexOf(first!);
+    const before = history[index - EXHAUSTION_MONTHS]!.wars.wars.find(
+      (w) => w.id === "war_france_germany_1880-01",
+    )!;
+    expect(before.attackerWarScore).toBe(war.attackerWarScore);
+    expect(before.defenderWarScore).toBe(war.defenderWarScore);
     expect(Number(first!.turnNumber)).toBeGreaterThanOrEqual(EXHAUSTION_MONTHS);
   });
 
