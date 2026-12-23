@@ -70,6 +70,9 @@ export function presenceFromRulesets(rulesets: readonly unknown[]): PresenceValu
               occupyingStates: [...value.baseLimits.occupyingStates],
               maintenanceAdderBp: value.baseLimits.maintenanceAdderBp,
               crewQualityReduction: value.baseLimits.crewQualityReduction,
+              ...(value.baseLimits.breakdown === undefined
+                ? {}
+                : { breakdown: { ...value.baseLimits.breakdown } }),
             },
           }),
     };
